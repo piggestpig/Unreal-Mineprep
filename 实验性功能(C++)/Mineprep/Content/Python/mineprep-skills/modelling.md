@@ -129,8 +129,9 @@ mesh = model.bake()
 - `SkeletalModel.from_lowpoly(recipe)` and `model.to_lowpoly()` round-trip
   coloured box recipes. Use default PBR values and uniform group scales.
   A per-face UV box has no equivalent LowPolyModel recipe.
-- `to_glb()` returns GLB bytes without the editor.
-  `bake(name=None, *, destination_path='/Game/mc/entity', reload=False)`
+- `to_glb(*, bevel=0.0, normal_mode='smooth')` returns GLB bytes without the editor.
+  Pass `bevel=0.10` (in MC pixels, `1 px = 6.25 cm`; `0.0` disables) for watertight micro-beveled box edges (`normal_mode='smooth'` or `'flat'`).
+  `bake(name=None, *, destination_path='/Game/mc/entity', reload=False, bevel=0.0, normal_mode='smooth')`
   creates a Skeletal Mesh and Skeleton in a new named folder. Open a Level
   Sequence and use Rig to animate it.
 - To replace the skin or edit geometry on a prior bake, call

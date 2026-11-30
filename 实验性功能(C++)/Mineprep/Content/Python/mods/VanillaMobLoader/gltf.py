@@ -188,9 +188,12 @@ def split_head(data):
             owners = []
             for ids, weights in zip(attributes['JOINTS_0'], attributes['WEIGHTS_0']):
                 active = [joints[j] for j, w in zip(ids, weights) if w > 0]
-                if len(active) != 1:
-                    raise ValueError('头身拆分需要刚性蒙皮')
-                owners.append(active[0] in head_nodes)
+                if not active:
+                    raise ValueError('头身拆分检测到无权重顶点')
+                in_head = [node in head_nodes for node in active]
+                if any(in_head) and not all(in_head):
+                    raise ValueError('存在跨越头身边界的蒙皮权重')
+                owners.append(in_head[0])
             indices = [row[0] for row in read(primitive['indices'])]
             kept = []
             for offset in range(0, len(indices), 3):

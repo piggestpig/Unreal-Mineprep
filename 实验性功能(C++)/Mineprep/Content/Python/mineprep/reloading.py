@@ -21,6 +21,9 @@ def reload(*modules):
     widget_cache = widgets.WidgetsCache
     mcvars.ModsInitialized = False
     try:
+        physics = sys.modules.get('mineprep.mob.physics_rig')
+        if physics is not None:
+            physics.cancel_physics_bakes()
         for name in reversed(mods):
             if not modding.unregister_mod(name):
                 raise RuntimeError(f'注销失败，停止重载: {name}')

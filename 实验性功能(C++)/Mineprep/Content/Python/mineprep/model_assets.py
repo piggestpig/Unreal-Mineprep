@@ -141,6 +141,11 @@ def _import(target, path, owner, metadata, allow_pose_change, shared_materials,
         if not slot_names or len(set(slot_names)) != len(slot_names) or not surfaces.keys() >= set(slot_names):
             raise RuntimeError('GLB material slots do not match embedded base-color surfaces')
 
+        existing_recipe = lib.get_metadata_tag(existing, RECIPE) if existing else None
+        allowed_recipes = {owner[RECIPE]}
+        if existing_recipe:
+            allowed_recipes.add(existing_recipe)
+
         def save(asset, content_hash):
             _tag(asset, {SOURCE: owner[SOURCE], RECIPE: owner[RECIPE], CONTENT_HASH: content_hash})
             if not lib.save_loaded_asset(asset):
@@ -150,11 +155,16 @@ def _import(target, path, owner, metadata, allow_pose_change, shared_materials,
             if not lib.does_asset_exist(destination):
                 return None
             asset = unreal.load_asset(destination)
+            asset_recipe = lib.get_metadata_tag(asset, RECIPE) if isinstance(asset, cls) else ''
             if (not isinstance(asset, cls) or lib.get_metadata_tag(asset, SOURCE) != owner[SOURCE]
-                    or lib.get_metadata_tag(asset, RECIPE) != owner[RECIPE]):
+                    or asset_recipe not in allowed_recipes):
                 raise ValueError('GLB material or texture name is occupied. Choose a different save name: ' + destination)
             if lib.get_metadata_tag(asset, CONTENT_HASH) != content_hash:
                 raise ValueError('GLB asset hash collision. Choose a different save name: ' + destination)
+            if asset_recipe != owner[RECIPE]:
+                _tag(asset, {RECIPE: owner[RECIPE]})
+                if not lib.save_loaded_asset(asset):
+                    raise RuntimeError('Failed to save ' + asset.get_path_name())
             return asset
 
         slot_materials = ({slot: shared_materials[slot] for slot in slot_names}
@@ -174,7 +184,7 @@ def _import(target, path, owner, metadata, allow_pose_change, shared_materials,
                     save(texture, texture_hash)
                 published_textures[texture_hash] = texture
             if slot in ('Face2D', 'Face3D') and face_spec is not None:
-                from mineprep.face import create_face2d_material, create_face3d_material
+                from mineprep.mob.face import create_face2d_material, create_face3d_material
                 material_hash, norm_opts = _face_material_recipe(slot, texture_hash, face_spec, face_options)
                 material_dst = f'{folder}/MI_{name}_{slot}_{material_hash[:8]}'
                 instance = reuse(material_dst, unreal.MaterialInstanceConstant, material_hash)
@@ -229,7 +239,7 @@ def _import(target, path, owner, metadata, allow_pose_change, shared_materials,
             '3d' if 'Face3D' in slot_materials else ('2d' if 'Face2D' in slot_materials else None)
         )
         if register_curves or detected_face_mode is not None:
-            from mineprep.face import setup_face_skeleton
+            from mineprep.mob.face import setup_face_skeleton
             setup_face_skeleton(
                 skeleton,
                 register_curves or None,
@@ -255,7 +265,7 @@ def _import(target, path, owner, metadata, allow_pose_change, shared_materials,
 
 
 def _face_material_recipe(slot: str, texture_hash: str, face_spec: dict, face_options=None) -> tuple[str, dict]:
-    from mineprep.face import FACE2D_MATERIAL_VERSION, FACE3D_MATERIAL_VERSION, normalize_face_options
+    from mineprep.mob.face import FACE2D_MATERIAL_VERSION, FACE3D_MATERIAL_VERSION, normalize_face_options
     norm_opts = normalize_face_options(face_options)
     if slot == 'Face2D':
         recipe = json.dumps(
@@ -306,7 +316,7 @@ def sync_face_material_slot(mesh, folder: str, name: str, *, owner: dict, face_m
         else:
             return None
     if instance is None:
-        from mineprep.face import create_face2d_material, create_face3d_material
+        from mineprep.mob.face import create_face2d_material, create_face3d_material
         if slot_name == 'Face2D':
             instance = create_face2d_material(texture, material_dst, face_spec, options=norm_opts)
         else:

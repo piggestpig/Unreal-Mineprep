@@ -26,7 +26,7 @@ Outside Unreal, the public modules use `mineprep.utils.Lazy` as an `unreal` plac
 | Optional localization | [localization.md](localization.md): `i18n`, `I18N`, `collect_i18n`, `check_i18n` |
 | Spawn | `spawn_block/item/mob/preset`, `attach`, `spawn_blocks`, `spawn_structure`, `Blocks`, `structure_parts`, `get_all_blocks` |
 | Mesh | `merge_skm`, `Blocks.bake` |
-| Facial | `mineprep.face` (`FACE_CURVES`, `describe_actor_capabilities`, `supported_face_curves`, `upgrade_face_glb`, `ensure_face2d_material`, `ensure_face3d_material`, `ensure_face3d_post_process_abp`); presets/blink via `mods.MCAnimConverter.ops.apply_face_preset` / `apply_auto_blink` |
+| Facial | `mineprep.mob.face` (`FACE_CURVES`, `describe_actor_capabilities`, `supported_face_curves`, `upgrade_face_glb`, `ensure_face2d_material`, `ensure_face3d_material`, `ensure_face3d_post_process_abp`); presets/blink via `mods.MCAnimConverter.ops.apply_face_preset` / `apply_auto_blink`. The `mineprep.face` public imports remain available. |
 | Modelling | `LowPolyModel` for primitives and instancing, `SkeletalModel` for rigidly skinned boxes and GLB output. [Contracts](modelling.md) |
 | Assets & Config | `uasset`, `uclass`, `bpclass`, `construct`, `copy`, `config`, `paths` |
 | Blueprint libs | `BPLib`, `EditorBPLib`, `BPLibCaller` — call a Blueprint function library by function, attribute, or subscript. Not `unreal.mineprep` |
@@ -365,15 +365,56 @@ r.clear('waist.Location')                  # on a player rig
 - Names: full path, last segment, `parent.Channel` for Control Animation Channels (e.g. `gaze_ctrl.Pupil_Scale`, `gaze_ctrl.Eye_Overflow_X`, `gaze_ctrl.Eye_Overflow_Y`, `face_panel_ctrl.Pupil_Rest_Mode`, `face_panel_ctrl.Show_Brows`), strip `_CONTROL` / `_CURVE_CONTROL`, case-insensitive; `VISUAL_CUE` controls are excluded from `names()` by default; ambiguous → throw
 - Controls accept native UE values plus `(x, y)` tuples for `Vector2D` and `(x, y, z)` tuples for `Position` / `Scale`; FK bones are `EulerTransform` (`Rotator` / `Vector` / `Transform` / `EulerTransform`).
 - Stacking & workflows: `r.priority` gets/sets `ControlRigSequencerLibrary` track priority order (in UE 5.8 `ControlRigLayerInstanceProxy`, **smaller** numbers evaluate later / on top of larger numbers, with UE default `100`, e.g. Body `100` → Face `99`); `r.sections()` lists track sections; `Rig.bake_from_anim(target, rig_class, ...)` bakes active sequence animation onto a Control Rig via Backwards Solve (note: UE disables the component's `SkeletalAnimationTrack`); `r.set_space(...)` / `r.bake_space(...)` switch and bake spaces (`None`/`'world'` or bone/control name); `r.constrain_to(...)` / `r.bake_constraint(...)` manage Sequencer constraints.
-- Shared facial rig: `mineprep.ensure_face_control_rig()` ensures `/Game/Mineprep/生物模型rigs/Rig/CR_MC_Face` (v5: cross-species anchor chain `root → pelvis → body → neck → head_parts → head → real_head`, pure-`W` viewport controls driving all 15 canonical `face_*` curves: `eye_both_ctrl` 2D wide/blink/squint, down-only `eye_l/r_ctrl` blink, `gaze_ctrl` `[-1, 1]` 2D look with `Pupil_Scale` / `Eye_Overflow_X` (`0.5`) / `Eye_Overflow_Y` (`1.0`) / `Eye_Cross`, `face_panel_ctrl` species metadata `Pupil_Rest_Mode` (`-1` inner / `0` center / `+1` outer) + per-direction head margins `Eye_Margin_In` / `Eye_Margin_Out` / `Pupil_Scale_Shift` (keeping 3D pupils flush inside the head boundary even under `Pupil_Scale > 0` while allowing edge-flush full-eye mobs like Chicken/Bee to look inward), `brow_l/r_ctrl` 2D height+tilt, `mouth_ctrl` `"Mouth (Open / Shift)"` / `mouth_expr_ctrl` `"Mouth (Smile / Wide)"`, and continuous branch-free Backwards Solve with exact round-trip within reachable control limits; warns on version mismatch without overwriting user edits unless `rebuild=True`).
+- Shared facial rig: `mineprep.ensure_face_control_rig()` ensures `/Game/Mineprep/生物模型rigs/Rig/CR_MC_Face` (v6: cross-species anchor chain `root → pelvis → body → upper_body → neck → head_parts → head → real_head` so unified bendable torsos carry the panel cleanly, pure-`W` viewport controls driving all 15 canonical `face_*` curves: `eye_both_ctrl` 2D wide/blink/squint, down-only `eye_l/r_ctrl` blink, `gaze_ctrl` `[-1, 1]` 2D look with `Pupil_Scale` / `Eye_Overflow_X` (`0.5`) / `Eye_Overflow_Y` (`1.0`) / `Eye_Cross`, `face_panel_ctrl` species metadata `Pupil_Rest_Mode` (`-1` inner / `0` center / `+1` outer) + per-direction head margins `Eye_Margin_In` / `Eye_Margin_Out` / `Pupil_Scale_Shift` (keeping 3D pupils flush inside the head boundary even under `Pupil_Scale > 0` while allowing edge-flush full-eye mobs like Chicken/Bee to look inward), `brow_l/r_ctrl` 2D height+tilt, `mouth_ctrl` `"Mouth (Open / Shift)"` / `mouth_expr_ctrl` `"Mouth (Smile / Wide)"`, and continuous branch-free Backwards Solve with exact round-trip within reachable control limits; warns on version mismatch without overwriting user edits unless `rebuild=True`).
 - One-call attachment & face-only bake:
   - `mineprep.add_face_rig(target)` (or `actor.face_rig()` / `component.face_rig()`) accepts a whole mob `Actor` or `SkeletalMeshComponent`, checks `describe_actor_capabilities(target)` (metadata first, fallback scanning + `pupil_rest_mode` / `eye_bounds` inference for existing/legacy meshes), warns and returns `None` when unsupported or no Level Sequence is open, otherwise attaches `CR_MC_Face` (`layered=False` for exact WYSIWYG values with zero additive double-counting while passing body bones through unchanged, `priority = min(others) - 1`, default `99`) and auto-configures `Pupil_Rest_Mode`, `Eye_Margin_In/Out`, `Pupil_Scale_Shift`, `Eye_Overflow_X/Y`, `Show_Brows`, and `Show_Mouth` via channel defaults.
   - `mineprep.bake_face_to_rig(target, *, start=None, end=None, step=1)` (or `actor.bake_face_rig()` / `component.bake_face_rig()`) synchronously evaluates underlying `face_*` curves via `SequencerTools.export_anim_sequence` using exact recorded key timestamps (preserving mid-shot section starts and inactive gaps as `0.0`) and bakes them into `CR_MC_Face` **without** disabling unified mobs' body `SkeletalAnimationTrack`. When `CR_MC_Face` is already mounted on a target, `MCAnimConverter.ops.apply_face_preset`, `apply_auto_blink`, and single-eye `face_look_x_l/r` clips automatically write only the affected `CR_MC_Face` controls/sub-channels directly, preserving unrelated hand edits and the untouched eye's existing keyframes without spawning an extra `FKControlRig`.
+
+### Creature body controls
+
+With the shot open in Sequencer, pass an Actor or its main SkeletalMeshComponent (or use the `actor` / `component` handle shortcuts `actor.ik_rig()`, `actor.body_rig()`, `actor.bake_body_rig(start=..., end=...)`, `actor.switch_ik_fk(...)`):
+
+```python
+import mineprep
+
+capabilities = mineprep.describe_body_rig(actor)
+# Recommended one-call entry (checks mesh DefaultAnimatingRig first, else auto-detects biped/quadruped; warns & returns None on unsupported mobs):
+rig = mineprep.add_ik_rig(actor)
+# Direct body rig mount (all limbs default to IK on new shots):
+# rig = mineprep.add_body_rig(actor)
+# For a shot with source animation, bake a display-frame range instead:
+# rig = mineprep.bake_body_to_rig(actor, start=24, end=72)
+
+if capabilities['limbs'].get('left_leg', {}).get('mode') in ('ik_1bone', 'ik_2bone'):
+    mineprep.switch_body_ik_fk(actor, 'left_leg', mode='ik', frame=36)
+```
+
+- `mineprep.add_ik_rig(target)` mirrors `mineprep.add_face_rig(target)` for Blueprint Details-panel buttons: it first inspects `SkeletalMeshComponent.get_default_animating_rig()` (`默认动画Rig` / component override) to mount custom rigs (e.g. Spider, Dragon), otherwise falls back to Mineprep's fixed shared masters `/Game/Mineprep/生物模型rigs/Rig/CR_MC_Biped` (all 31 rigid/smooth/sharp/folded-arm bipeds) and `/Game/Mineprep/生物模型rigs/Rig/CR_MC_Quadruped` (all 37 `quadruped_edit` quadrupeds). Both carry non-destructive `Mineprep.BodyRigVersion` tags (v5; call `mineprep.ensure_body_rig('biped'|'quadruped', rebuild=True)` to rebuild explicitly).
+- Unified 1-bone & 2-bone IK: every limb (`ik_2bone` bendable or `ik_1bone` rigid vanilla biped/quadruped) defaults to `Use IK = True` on new shots and supports `<limb>_ik` (chunky `Box_Thick` cuff), `<limb>_use_ik`, leg `<limb>_foot_roll` (pivoting in the IK control's local forward/right frame so it works at any yaw), and universal `FK ↔ IK` snapping via `switch_body_ik_fk()`. 2-bone limbs additionally expose `<limb>_pole` (`Sphere_Solid` 3D ball, clamped cleanly at `<= 125°` bend) and single-axis Pitch-only `<lower>_fk` hinges; 1-bone limbs use fixed-length singularity-free Aim-IK and auto-hide poles.
+- All `<limb>_ik` and `<limb>_pole` controls are parented under `root_fk`, cubic `RoundedSquare_Thick` / `Square_Thick` / `Box_Thick` shapes match Minecraft geometry and auto-scale to leg height, left/right controls are color-coded, and `Use IK` automatically hides inactive FK/IK Gizmos.
+- Baking writes a new FK section over `[start, end)` and retains the source tracks. Physics is suspended during base-body sampling. Unknown Layered/Additive body tracks require resolving their order first. Disable the new section to return to the source motion. MCAnimConverter's **Body Rig** controls support both biped and quadruped limbs and use the Sequencer selection range for baking.
 - `Rig.key()` uses the same write path as the batch methods.
 - `r.describe()` reads the mesh's reference skeleton, keyed by bone name.
   Each record contains `parent` (or `None`), parent-local `local` and
   component-space `reference` transforms, and the component-space `pivot`
   and unit `axes` (x, y, z). The result is independent of the playhead pose.
+
+### Creature physics
+
+MCAnimConverter's **Control Rig** tab mounts the shared native overlay (`CR_MC_PhysicsOverlay` v4), edits its controls (including `Gravity_Scale`, `Recovery_Time`, `Recover_In_Place`, `Impulse` / `Impulse_Target` trigger, and `scene_collision`/`self_collision`), keys the current frame, resets simulation, and synchronously bakes the selection range (or full playback range when unselected) to `AnimSequence` or `FKControlRig`. See [physics.md](physics.md) for defaults and playback rules.
+
+```python
+info = mineprep.describe_physics_rig(actor)
+physics = mineprep.add_physics_rig(actor, follow_legs=True, world_collision='auto',
+                                   scene_collision=True, self_collision=True)
+physics.key('Follow_Legs', False, time=0)  # Legs retain the animated pose in Follow.
+physics.key('Ragdoll', True, time=60)      # Ragdoll always includes the legs.
+mineprep.apply_physics_impulse(actor, (-450, 0, 260), time=60, part='head')  # Localized knockback.
+result = mineprep.bake_physics(actor, '/Game/Animations/AN_Physics', start=24, end=120,
+                               apply_to_track=True)  # Synchronous dict {'body', 'head', 'sections', ...}
+# Or bake synchronously onto an editable FKControlRig:
+# fk_rig = mineprep.bake_physics_to_fk(actor, start=24, end=120)
+```
 
 `r.get(name, time=None)` returns the control value through the same name resolution and time conversion as `set` / `key`: integer = frame, float = seconds at the sequence display rate, omitted / `None` = current local playhead. It does not call setters or add keys.
 

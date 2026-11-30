@@ -219,6 +219,44 @@ struct FMineprepDisabledBodyPair
 	FName BodyB = NAME_None;
 };
 
+/** 物理资产中单个刚体的只读摘要 */
+USTRUCT(BlueprintType)
+struct FMineprepPhysicsBodyInfo
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Mineprep|Physics")
+	FName BoneName = NAME_None;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Mineprep|Physics")
+	EMineprepBodyPhysicsMode PhysicsMode = EMineprepBodyPhysicsMode::Default;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Mineprep|Physics")
+	bool bCollisionEnabled = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Mineprep|Physics")
+	bool bConsiderForBounds = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Mineprep|Physics")
+	int32 ShapeCount = 0;
+};
+
+/** 物理资产的只读结构摘要（刚体、约束与显式禁用碰撞对） */
+USTRUCT(BlueprintType)
+struct FMineprepPhysicsAssetInfo
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Mineprep|Physics")
+	TArray<FMineprepPhysicsBodyInfo> Bodies;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Mineprep|Physics")
+	TArray<FMineprepPhysicsJoint> Joints;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Mineprep|Physics")
+	TArray<FMineprepDisabledBodyPair> DisabledPairs;
+};
+
 
 UCLASS()
 class Umineprep : public UBlueprintFunctionLibrary
@@ -373,6 +411,14 @@ class Umineprep : public UBlueprintFunctionLibrary
 		const TArray<FMineprepDisabledBodyPair>& DisabledPairs,
 		FString& OutError,
 		bool bOverwriteExisting = true);
+
+	/**
+	 * 只读查询物理资产的刚体、约束与显式禁用碰撞对，避免 Python 端全量遍历编辑器内存对象。
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Mineprep|实验性功能(C++)")
+	static FMineprepPhysicsAssetInfo InspectPhysicsAsset(
+		UPhysicsAsset* PhysicsAsset,
+		FString& OutError);
 
 
 };

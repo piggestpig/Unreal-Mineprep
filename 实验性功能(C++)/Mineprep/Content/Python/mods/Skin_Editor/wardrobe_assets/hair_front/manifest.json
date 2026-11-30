@@ -1,0 +1,55 @@
+{
+  "id": "hair_front",
+  "name_zh": "胸前长发",
+  "name_en": "Front Chest Hair",
+  "slot": "hair_front",
+  "anchor": "upper_body",
+  "source": "glb",
+  "glb_file": "model.glb",
+  "tintable": true,
+  "default_physics": "dynamics",
+  "fixed_bones": [
+    "root"
+  ],
+  "dynamic_chains": [
+    [
+      "front_l_1",
+      "front_l_2",
+      "front_l_3",
+      "front_l_4",
+      "front_l_tip"
+    ],
+    [
+      "front_r_1",
+      "front_r_2",
+      "front_r_3",
+      "front_r_4",
+      "front_r_tip"
+    ]
+  ],
+  "default_offset": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "default_rotation": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "default_scale": 1.0,
+  "bevel": 0.0,
+  "allow_sync_body_material": true,
+  "description_zh": "经典方块对称胸前双缕长发（11 骨 / 2 条动态链），挂载于上胸骨骼避免低头穿胸，支持与长发 2 等后发自由叠戴及整像素同步身体材质。",
+  "description_en": "Classic blocky symmetrical chest front hair strands (11 bones / 2 chains), anchored to upper_body to prevent chest clipping and layer freely with back hairstyles.",
+  "tags": [
+    "hair",
+    "hair_front",
+    "front",
+    "chest",
+    "voxel",
+    "dynamics",
+    "collision",
+    "skin_uv"
+  ]
+}

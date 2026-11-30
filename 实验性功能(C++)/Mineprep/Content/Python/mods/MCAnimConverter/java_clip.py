@@ -44,6 +44,36 @@ def _resample(sampled, count, rate):
         yield poses
 
 
+def _edit_mapping(parents, reference):
+    mapping = dict(zip(parents, parents))
+    target = biped.edit_target_parents(reference)
+    if target is None:
+        return mapping
+    profile, required, optional = target
+    for name, parent in required.items():
+        source = parents.get(name)
+        allowed = {parent}
+        if parent == 'pelvis':
+            allowed.add('root')
+        elif parent == 'body':
+            allowed.add('root')
+        elif parent == 'upper_body' and profile == 'biped':
+            allowed.update(('root', 'body'))
+        if name not in parents or source not in allowed:
+            raise ValueError(f'{profile} Java source hierarchy does not match: {name}')
+        parents[name] = parent
+    for name, parent in optional.items():
+        if name in parents and reference.get(name, {}).get('parent') == parent:
+            source = parents[name]
+            if source == 'root' or (name == 'arms' and parent == 'upper_body' and source == 'body'):
+                parents[name] = parent
+    for name in ('pelvis', 'upper_body') if profile == 'biped' else ('pelvis',):
+        if name in reference and name not in parents:
+            parents[name] = reference[name]['parent']
+            mapping[name] = None
+    return mapping
+
+
 def compile_clip(data, reference, output_fps):
     bones = data['bones']
     names = [bone['name'] for bone in bones]
@@ -55,30 +85,13 @@ def compile_clip(data, reference, output_fps):
         if type(parent) is not int or parent >= index or parent < -1:
             raise ValueError(f'Invalid Java parent for {name}')
         parents[name] = None if parent == -1 else names[parent]
-    mapping = dict(zip(names, names))
     local = data.get('space') == 'local_trs'
-    edit_target = biped.edit_target_parents(reference) if 'pelvis' not in parents else None
-    if edit_target is not None:
-        if local:
-            raise ValueError('Local TRS clip needs the original bind hierarchy')
-        profile, required_parents, optional_parents = edit_target
-        for name, parent in required_parents.items():
-            if name == 'root':
-                expected_sources = (None,)
-            elif parent == 'pelvis':
-                expected_sources = ('root',)
-            elif parent == 'body':
-                expected_sources = ('root', 'body')
-            else:
-                expected_sources = (parent,)
-            if name not in parents or parents[name] not in expected_sources:
-                raise ValueError(f'{profile} Java source hierarchy does not match: {name}')
-            parents[name] = parent
-        for name, parent in optional_parents.items():
-            if parents.get(name) == 'root' and reference.get(name, {}).get('parent') == parent:
-                parents[name] = parent
-        parents['pelvis'] = 'root'
-        mapping['pelvis'] = None
+    matches = all(reference.get(name, {}).get('parent', '') == parent for name, parent in parents.items())
+    if local and not matches:
+        raise ValueError('Local TRS clip needs the original bind hierarchy')
+    needs_upper = 'upper_body' in reference and 'upper_body' not in parents
+    mapping = (_edit_mapping(parents, reference) if not local and (not matches or needs_upper)
+               else dict(zip(names, names)))
     for name, parent in parents.items():
         if name not in reference or reference[name]['parent'] != parent:
             raise ValueError(f'Java clip hierarchy does not match: {name}')

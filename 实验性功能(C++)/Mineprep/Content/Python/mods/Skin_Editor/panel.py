@@ -3,24 +3,26 @@ import unreal
 import mineprep
 from functools import partial
 from mineprep import i18n
-from . import ops, paint, util
-from .props import SkinEditorOptions, SkinPaintTools, SkinCodeTools, SkinBatchTools
+from . import ops, paint, util, wardrobe_panel
+from .props import SkinEditorOptions, SkinPaintTools, SkinCodeTools, SkinBatchTools, WardrobeOptions
 
 PAGES = (
     i18n('编辑材质', 'Edit Materials'),
     i18n('绘制皮肤', 'Paint Skin'),
+    i18n('装扮', 'Wardrobe'),
 )
 TAB_DIM = 0.4
 
 
 class SkinEditor(mineprep.Mod):
-    _label_ = i18n('皮肤&表情编辑器', 'Skin & Face Editor')
+    _label_ = i18n('皮肤&装扮编辑器', 'Skin & Wardrobe Editor')
 
     def __init__(self, context=None):
         self.options = SkinEditorOptions()
         self.paint_tools = SkinPaintTools()
         self.code_tools = SkinCodeTools()
         self.batch_tools = SkinBatchTools()
+        self.wardrobe_options = WardrobeOptions()
         self._sel_hook = None
         self._syncing = False
         self._tabs = []
@@ -35,6 +37,7 @@ class SkinEditor(mineprep.Mod):
         self._actor_spin = None
         self._pad = None
         self._batch = None
+        self._wardrobe = None
         super().__init__(context)
 
     def draw(self, context=None):
@@ -43,7 +46,7 @@ class SkinEditor(mineprep.Mod):
         tabs = header.row(align=(1, 2))
         self._tabs = []
         self._pages = layout.switcher(align=(0, 0), fill=1)
-        builders = (self._draw_materials, self._draw_paint)
+        builders = (self._draw_materials, self._draw_paint, self._draw_wardrobe)
         for i, (label, build) in enumerate(zip(PAGES, builders)):
             btn = tabs.button(
                 label, align=1, padding=(4, 2), size=12,
@@ -218,6 +221,10 @@ class SkinEditor(mineprep.Mod):
         right.prop(self.batch_tools)
         self._batch = right
         right.hide(not self.paint_tools.Advanced)
+
+    def _draw_wardrobe(self, layout: mineprep.Layout):
+        self._wardrobe = wardrobe_panel.WardrobeTab(self, self.wardrobe_options)
+        self._wardrobe.build(layout)
 
     def _is_key(self, bound, key):
         return bool(bound) and unreal.InputLibrary.equal_equal_key_key(key, bound)

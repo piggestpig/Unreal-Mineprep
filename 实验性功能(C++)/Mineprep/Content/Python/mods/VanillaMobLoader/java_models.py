@@ -55,7 +55,7 @@ def find(entries, root, prefer_java):
 
 def face_spec_for(path: Path):
     """Return the configured facial template (refined against embedded PNG) for a Java GLB, or None."""
-    from mineprep.face import get_face_spec
+    from mineprep.mob.face import get_face_spec
     from mineprep.model import embedded_base_color_surfaces
 
     raw = path.read_bytes()
@@ -64,12 +64,19 @@ def face_spec_for(path: Path):
     return get_face_spec(path.stem, primary_png)
 
 
-def import_source(path, cache, profile=None, *, face_mode='none', face_spec=None, face_options=None):
+def import_source(path, cache, profile=None, *, face_mode='none', face_spec=None, face_options=None,
+                  bend_mode='none', bevel=0.0, extrude_mode='none'):
     """Keep the imported GLB version available for reimport and later splitting."""
-    from mineprep.face import normalize_face_mode, upgrade_face_glb
+    from mineprep.bevel import DEFAULT_OVERLAY_BONES, bevel_glb, normalize_bevel
+    from mineprep.mob.face import normalize_face_mode, upgrade_face_glb
     from mineprep.model import cache_model_source, humanoid_edit_glb, quadruped_edit_glb
+    from .bend import BEND_PROFILES, bendable_glb, normalize_bend_mode
+    from .extrude import extrude_overlay_glb, normalize_extrude_mode
 
     face_mode = normalize_face_mode(face_mode)
+    bend_mode = normalize_bend_mode(bend_mode)
+    bevel_px = normalize_bevel(bevel)
+    extrude_mode = normalize_extrude_mode(extrude_mode)
     builders = {
         'biped': ('humanoid_edit', humanoid_edit_glb),
         'quadruped_edit': ('quadruped_edit', quadruped_edit_glb),
@@ -82,26 +89,58 @@ def import_source(path, cache, profile=None, *, face_mode='none', face_spec=None
                 raise ValueError(f'Unknown edit rig profile: {profile}')
             folder, build = builders[profile]
             data = build(data)
+        # Bevel clean solid 6-face boxes BEFORE extrude, face & bend so Face2D/Face3D fit watertightly
+        # inside the beveled front quad and bendable_glb slices vertical strips cleanly.
+        if bevel_px > 0.0:
+            data = bevel_glb(
+                data,
+                bevel_px=bevel_px,
+                exclude_bones=DEFAULT_OVERLAY_BONES,
+                skip_transparent_boxes=True,
+                normal_mode='smooth',
+            )
+            folder = f'{folder}_bevel_{int(round(bevel_px * 1000)):03d}'
+        if extrude_mode != 'none':
+            data = extrude_overlay_glb(data, mode=extrude_mode)
+            folder = f'{folder}_extrude_{extrude_mode}'
+        # Upgrade face before procedural bend so `upgrade_face_glb` operates on unmodified single-weight quads
+        # and never flattens smooth-bend dual bone weights (while `bendable_glb` preserves face morphs/colors).
         if face_mode != 'none' and face_spec is not None:
             data = upgrade_face_glb(data, face_spec, mode=face_mode, options=face_options)
             folder = f'{folder}_face_{face_mode}'
+        if bend_mode != 'none' and profile in BEND_PROFILES:
+            data = bendable_glb(data, profile=profile, mode=bend_mode)
+            folder = f'{folder}_bend_{bend_mode}'
         directory = Path(cache).resolve() / 'resources' / 'generated' / folder
         return cache_model_source(directory, path.name, data)
     except Exception as exc:
         raise ValueError(f'{path}: {exc}') from exc
 
 
-def split_source(path, cache, *, face_mode='none', face_spec=None, face_options=None):
-    from mineprep.face import normalize_face_mode, upgrade_face_glb
+def split_source(path, cache, *, face_mode='none', face_spec=None, face_options=None,
+                 bend_mode='none', bevel=0.0, extrude_mode='none'):
+    from mineprep.bevel import normalize_bevel
+    from mineprep.mob.face import normalize_face_mode, upgrade_face_glb
     from mineprep.model import cache_model_source
+    from .bend import normalize_bend_mode
+    from .extrude import normalize_extrude_mode
     from .gltf import split_head
 
     face_mode = normalize_face_mode(face_mode)
+    bend_mode = normalize_bend_mode(bend_mode)
+    bevel_px = normalize_bevel(bevel)
+    extrude_mode = normalize_extrude_mode(extrude_mode)
     parts = split_head(path.read_bytes())
     folder = 'head_split'
+    if bevel_px > 0.0:
+        folder = f'{folder}_bevel_{int(round(bevel_px * 1000)):03d}'
+    if extrude_mode != 'none':
+        folder = f'{folder}_extrude_{extrude_mode}'
+    if bend_mode != 'none':
+        folder = f'{folder}_bend_{bend_mode}'
     if face_mode != 'none' and face_spec is not None:
         parts['head'] = upgrade_face_glb(parts['head'], face_spec, mode=face_mode, options=face_options)
-        folder = f'head_split_face_{face_mode}'
+        folder = f'{folder}_face_{face_mode}'
     directory = Path(cache) / 'resources' / 'generated' / folder
     return {part: cache_model_source(directory, path.stem + '_' + part + '.glb', data)
             for part, data in parts.items()}

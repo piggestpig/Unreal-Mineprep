@@ -27,6 +27,15 @@ _JOINT_LIMITS = (
     ('right_arm', 'body', 75.0, 65.0, 40.0),
 )
 
+_BIPED_BEND_SUBLIMBS = (
+    # (child, parent, miter_bone, swing1_deg, swing2_deg, twist_deg)
+    ('upper_body', 'body', 'body_miter', 35.0, 30.0, 30.0),
+    ('left_forearm', 'left_arm', 'left_arm_miter', 65.0, 15.0, 45.0),
+    ('right_forearm', 'right_arm', 'right_arm_miter', 65.0, 15.0, 45.0),
+    ('left_shin', 'left_leg', 'left_leg_miter', 65.0, 15.0, 20.0),
+    ('right_shin', 'right_leg', 'right_leg_miter', 65.0, 15.0, 20.0),
+)
+
 _MIN_BOX_SIZE_CM = 1.0
 
 
@@ -202,7 +211,7 @@ def _shrink_initial_limb_box(bone_name: str, bmin: list[float], bmax: list[float
     lmax = list(bmax)
     ext = [max(lmax[i] - lmin[i], _MIN_BOX_SIZE_CM) for i in range(3)]
 
-    if bone_name == 'body':
+    if bone_name in ('body', 'upper_body'):
         # Slightly narrower laterally than vertically so shoulders/hips clear neighboring limbs
         ux, uy, uz = _mat4_transform_vector(inv_comp_m, (0.0, 0.0, 1.0))
         up_axis = max(range(3), key=lambda k: abs((ux, uy, uz)[k]))
@@ -258,7 +267,7 @@ def _shrink_initial_limb_box(bone_name: str, bmin: list[float], bmax: list[float
         lmin[i] += half_inset
         lmax[i] -= half_inset
 
-    is_leg = bone_name in ('left_leg', 'right_leg')
+    is_leg = bone_name in ('left_leg', 'right_leg', 'left_shin', 'right_shin')
     # Determine which face along p_axis is proximal (pivot side vs distal hand/foot).
     if lmin[p_axis] < -1.0 and lmax[p_axis] > 1.0:
         # Mesh straddles pivot along p_axis (e.g., iron_golem legs rising above hip pivot):
@@ -374,12 +383,17 @@ def _resolve_component_overlaps(limb_boxes: dict[str, tuple[list[float], list[fl
         # Higher weight => avoid trimming this bone when paired with an appendage (e.g. body vs head/arms).
         trim_resistance = {
             'body': 1.4,
+            'upper_body': 1.35,
             'head': 1.15,
             'arms': 1.0,
             'left_arm': 0.85,
             'right_arm': 0.85,
+            'left_forearm': 0.85,
+            'right_forearm': 0.85,
             'left_leg': 0.90,
             'right_leg': 0.90,
+            'left_shin': 0.90,
+            'right_shin': 0.90,
         }
     normalized_skip = {tuple(sorted(pair)) for pair in (skip_pairs or ())}
 
@@ -546,17 +560,23 @@ def compute_biped_physics_layout(bounds_records: list[dict], *,
     arms_subtree = _collect_bone_subtree(by_name, 'arms')
     has_arms_bounds = any(by_name[n].get('has_bounds') for n in arms_subtree)
     has_folded_arms = has_arms_bounds if use_folded_arms is None else (bool(use_folded_arms) and has_arms_bounds)
-    active_limbs = ('body', 'head', 'arms', 'left_leg', 'right_leg') if has_folded_arms else BIPED_LIMB_BONES
-    missing = [b for b in (BIPED_PROXY_BONES + active_limbs) if b not in by_name]
+    base_limbs = ('body', 'head', 'arms', 'left_leg', 'right_leg') if has_folded_arms else BIPED_LIMB_BONES
+    missing = [b for b in (BIPED_PROXY_BONES + base_limbs) if b not in by_name]
     if missing:
         raise ValueError(f'Missing required biped bones: {missing}')
 
     no_bounds = [
-        b for b in active_limbs
+        b for b in base_limbs
         if not (has_arms_bounds if b == 'arms' else by_name[b].get('has_bounds'))
     ]
     if no_bounds:
         raise ValueError(f'Missing vertex bounds for limb bones: {no_bounds}')
+
+    active_sublimbs = [
+        spec for spec in _BIPED_BEND_SUBLIMBS
+        if spec[1] in base_limbs and spec[0] in by_name and by_name[spec[0]].get('has_bounds')
+    ]
+    active_limbs = tuple(base_limbs) + tuple(spec[0] for spec in active_sublimbs)
 
     comp_mats = _compute_component_matrices(bounds_records)
     inv_comp_mats = {name: _mat4_inverse_affine(m) for name, m in comp_mats.items()}
@@ -567,6 +587,24 @@ def compute_biped_physics_layout(bounds_records: list[dict], *,
             orig_bounds[b] = _merge_folded_arms_bounds(by_name, comp_mats, inv_comp_mats)
         else:
             orig_bounds[b] = (list(by_name[b]['local_min']), list(by_name[b]['local_max']))
+
+    # In sharp-bend mode, the joint midpoint ring is weighted 100% to a sibling leaf `*_miter` bone.
+    # Union the miter ring AABB into both its parent (upper segment) and child (lower segment) so each
+    # physics box spans the full segment length right up to the elbow/knee/waist crease.
+    for child, parent, miter, *_ in active_sublimbs:
+        if miter in by_name and by_name[miter].get('has_bounds'):
+            m_corners = tuple(_box_corners(by_name[miter]['local_min'], by_name[miter]['local_max']))
+            for target_bone in (parent, child):
+                xform = _mat4_mul(inv_comp_mats[target_bone], comp_mats[miter])
+                tmin, tmax = orig_bounds[target_bone]
+                for c in m_corners:
+                    lx, ly, lz = _mat4_transform_point(xform, c)
+                    tmin[0] = min(tmin[0], lx)
+                    tmin[1] = min(tmin[1], ly)
+                    tmin[2] = min(tmin[2], lz)
+                    tmax[0] = max(tmax[0], lx)
+                    tmax[1] = max(tmax[1], ly)
+                    tmax[2] = max(tmax[2], lz)
 
     comp_all_z = []
     for b in active_limbs:
@@ -580,12 +618,23 @@ def compute_biped_physics_layout(bounds_records: list[dict], *,
     ll_cmin, ll_cmax = _local_box_to_component_aabb(*orig_bounds['left_leg'], comp_mats['left_leg'])
     rl_cmin, rl_cmax = _local_box_to_component_aabb(*orig_bounds['right_leg'], comp_mats['right_leg'])
     hip_z = max(ll_cmax[2], rl_cmax[2])
-    leg_h = max(1.0, hip_z - min(ll_cmin[2], rl_cmin[2]))
+    leg_min_z = min(ll_cmin[2], rl_cmin[2])
+    for shin in ('left_shin', 'right_shin'):
+        if shin in orig_bounds:
+            scmin, _ = _local_box_to_component_aabb(*orig_bounds[shin], comp_mats[shin])
+            leg_min_z = min(leg_min_z, scmin[2])
+    leg_h = max(1.0, hip_z - leg_min_z)
     torso_cmin, torso_cmax = _local_box_to_component_aabb(
         orig_bounds['body'][0], orig_bounds['body'][1], comp_mats['body']
     )
-    body_h = max(1.0, torso_cmax[2] - torso_cmin[2])
-    if (hip_z - torso_cmin[2]) > 0.30 * leg_h and (torso_cmax[2] - hip_z) >= 0.45 * body_h:
+    if 'upper_body' in orig_bounds:
+        ucmin, ucmax = _local_box_to_component_aabb(*orig_bounds['upper_body'], comp_mats['upper_body'])
+        full_torso_cmin = [min(torso_cmin[i], ucmin[i]) for i in range(3)]
+        full_torso_cmax = [max(torso_cmax[i], ucmax[i]) for i in range(3)]
+    else:
+        full_torso_cmin, full_torso_cmax = list(torso_cmin), list(torso_cmax)
+    body_h = max(1.0, full_torso_cmax[2] - full_torso_cmin[2])
+    if (hip_z - torso_cmin[2]) > 0.30 * leg_h and (full_torso_cmax[2] - hip_z) >= 0.45 * body_h:
         ux, uy, uz = _mat4_transform_vector(inv_comp_mats['body'], (0.0, 0.0, 1.0))
         up_axis = max(range(3), key=lambda k: abs((ux, uy, uz)[k]))
         tx = 0.5 * (torso_cmin[0] + torso_cmax[0])
@@ -597,8 +646,14 @@ def compute_biped_physics_layout(bounds_records: list[dict], *,
         else:
             bmax[up_axis] = min(bmax[up_axis], local_hip[up_axis])
         torso_cmin, torso_cmax = _local_box_to_component_aabb(bmin, bmax, comp_mats['body'])
+        if 'upper_body' in orig_bounds:
+            ucmin, ucmax = _local_box_to_component_aabb(*orig_bounds['upper_body'], comp_mats['upper_body'])
+            full_torso_cmin = [min(torso_cmin[i], ucmin[i]) for i in range(3)]
+            full_torso_cmax = [max(torso_cmax[i], ucmax[i]) for i in range(3)]
+        else:
+            full_torso_cmin, full_torso_cmax = list(torso_cmin), list(torso_cmax)
 
-    torso_center = [0.5 * (torso_cmin[i] + torso_cmax[i]) for i in range(3)]
+    torso_center = [0.5 * (full_torso_cmin[i] + full_torso_cmax[i]) for i in range(3)]
 
     limb_boxes = {}
     for b in active_limbs:
@@ -607,10 +662,18 @@ def compute_biped_physics_layout(bounds_records: list[dict], *,
             b, bmin, bmax, comp_mats[b], inv_comp_mats[b], torso_center, char_height
         )
 
+    torso_top = 'upper_body' if 'upper_body' in orig_bounds else 'body'
     target_gap = _clamp(0.015 * char_height, 1.5, 3.5)
-    skip_pairs = {('arms', 'body')} if has_folded_arms else None
+    skip_pairs: set[tuple[str, str]] = set()
+    if has_folded_arms:
+        skip_pairs.add(('arms', torso_top))
+        if torso_top != 'body':
+            skip_pairs.add(('arms', 'body'))
+    for child, parent, *_ in active_sublimbs:
+        skip_pairs.add((child, parent))
     _resolve_component_overlaps(
-        limb_boxes, orig_bounds, comp_mats, inv_comp_mats, target_gap, skip_pairs=skip_pairs
+        limb_boxes, orig_bounds, comp_mats, inv_comp_mats, target_gap,
+        skip_pairs=skip_pairs or None,
     )
 
     # Estimate limb mass order of magnitude (volume in m^3 * 1000 * 0.25 mass_scale) for proxy mass matching
@@ -672,11 +735,20 @@ def compute_biped_physics_layout(bounds_records: list[dict], *,
         })
 
     if has_folded_arms:
-        joint_specs = [
+        raw_joints = [
             spec for spec in _JOINT_LIMITS if spec[0] not in ('left_arm', 'right_arm')
         ] + [('arms', 'body', 20.0, 15.0, 15.0)]
     else:
-        joint_specs = list(_JOINT_LIMITS)
+        raw_joints = list(_JOINT_LIMITS)
+
+    joint_specs = [
+        (child, torso_top if parent == 'body' else parent, s1, s2, tw)
+        for child, parent, s1, s2, tw in raw_joints
+    ]
+    sublimb_pairs = set()
+    for child, parent, _miter, s1, s2, tw in active_sublimbs:
+        joint_specs.append((child, parent, s1, s2, tw))
+        sublimb_pairs.add((child, parent))
 
     joints = [
         {
@@ -689,14 +761,17 @@ def compute_biped_physics_layout(bounds_records: list[dict], *,
             'swing2_limit_degrees': s2,
             'twist_motion': 'limited',
             'twist_limit_degrees': tw,
-            'disable_collision': (has_folded_arms and child == 'arms' and parent == 'body'),
+            'disable_collision': (
+                (has_folded_arms and child == 'arms' and parent == torso_top)
+                or (child, parent) in sublimb_pairs
+            ),
             'enable_projection': True,
         }
         for child, parent, s1, s2, tw in joint_specs
     ]
 
     # Disable internal collision for root against every other body while keeping mutual limb collision enabled.
-    # Folded `arms` hug `body` directly so self-collision between them is also disabled.
+    # Folded `arms` hug torso directly, and split bend sub-limbs hinge directly on their parent segment.
     # (pelvis already sets collision_enabled=False globally.)
     disabled_pairs = [
         tuple(sorted(('root', b['bone_name'])))
@@ -704,7 +779,11 @@ def compute_biped_physics_layout(bounds_records: list[dict], *,
         if b['bone_name'] != 'root'
     ]
     if has_folded_arms:
-        disabled_pairs.append(('arms', 'body'))
+        disabled_pairs.append(tuple(sorted(('arms', torso_top))))
+        if torso_top != 'body':
+            disabled_pairs.append(('arms', 'body'))
+    for child, parent in sublimb_pairs:
+        disabled_pairs.append(tuple(sorted((child, parent))))
 
     return {
         'boxes': boxes,

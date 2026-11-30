@@ -7,10 +7,14 @@
 from __future__ import annotations
 
 import ast
+import base64
+from datetime import datetime
 import json
 import math
 import os
+from pathlib import Path
 import re
+import struct
 import traceback
 import uuid
 from typing import Any
@@ -472,6 +476,128 @@ def run_code(code: str, loglevel: int = 1) -> str:
     return _pack(ok, result if ok else None, logs, error, truncations)
 
 
+_DEFAULT_CAPTURE_ANNOTATIONS = {
+    'classFilter': {'refPath': '/Script/Engine.Actor'},
+    'gridExtent': 0,
+    'gridHeight': 0,
+    'gridSpacing': 0,
+    'maxLabelDistance': 0,
+    'maxLabels': 0,
+}
+
+
+def _parse_triplet(raw: str, keys: tuple[str, str, str]) -> dict[str, float] | None:
+    text = str(raw or '').strip()
+    if not text or text.lower() in ('current', 'auto', 'none', 'null'):
+        return None
+    try:
+        parsed = json.loads(text)
+    except Exception:
+        parts = [p.strip() for p in text.strip('()[]').split(',') if p.strip()]
+        if len(parts) != 3:
+            raise ValueError(f'Expected 3 numbers or JSON object for {keys}, got: {text!r}')
+        return {k: float(v) for k, v in zip(keys, parts)}
+    if isinstance(parsed, dict):
+        return {k: float(parsed[k]) for k in keys if k in parsed}
+    if isinstance(parsed, (list, tuple)) and len(parsed) == 3:
+        return {k: float(v) for k, v in zip(keys, parsed)}
+    raise ValueError(f'Invalid {keys} value: {text!r}')
+
+
+def _png_dimensions(png_bytes: bytes) -> tuple[int, int]:
+    if len(png_bytes) >= 24 and png_bytes[:8] == b'\x89PNG\r\n\x1a\n':
+        return struct.unpack('>II', png_bytes[16:24])
+    return 0, 0
+
+
+def _exec_editor_tool(tool_name: str, payload: dict[str, Any]) -> dict[str, Any]:
+    res = unreal.ToolsetRegistry.execute_tool(
+        'EditorToolset.EditorAppToolset',
+        tool_name,
+        json.dumps(payload),
+    )
+    if res.error:
+        raise RuntimeError(f'EditorAppToolset.{tool_name} failed: {res.error}')
+    if not res.is_complete:
+        raise RuntimeError(f'EditorAppToolset.{tool_name} did not complete synchronously')
+    data = json.loads(res.value) if res.value else {}
+    return data.get('returnValue', data) if isinstance(data, dict) else {}
+
+
+def capture_viewport_to_file(
+    output_path: str = '',
+    location: str | dict[str, float] | tuple[float, float, float] | list[float] = '',
+    rotation: str | dict[str, float] | tuple[float, float, float] | list[float] = '',
+    show_ui: bool = False,
+    annotations_json: str | dict[str, Any] = '',
+) -> dict[str, Any]:
+    """Capture the active level viewport via EditorAppToolset and save directly to a PNG file."""
+    loc_dict = (
+        {k: float(location[k]) for k in ('x', 'y', 'z')}
+        if isinstance(location, dict)
+        else ({k: float(v) for k, v in zip(('x', 'y', 'z'), location)} if isinstance(location, (list, tuple)) else _parse_triplet(location, ('x', 'y', 'z')))
+    )
+    rot_dict = (
+        {k: float(rotation[k]) for k in ('pitch', 'yaw', 'roll')}
+        if isinstance(rotation, dict)
+        else ({k: float(v) for k, v in zip(('pitch', 'yaw', 'roll'), rotation)} if isinstance(rotation, (list, tuple)) else _parse_triplet(rotation, ('pitch', 'yaw', 'roll')))
+    )
+
+    # Preserve active viewport camera whenever location or rotation is omitted.
+    if loc_dict is None or rot_dict is None:
+        cam = _exec_editor_tool('GetCameraTransform', {})
+        if loc_dict is None:
+            loc_dict = cam.get('location') or {'x': 0.0, 'y': 0.0, 'z': 0.0}
+        if rot_dict is None:
+            rot_dict = cam.get('rotation') or {'pitch': 0.0, 'yaw': 0.0, 'roll': 0.0}
+
+    if isinstance(annotations_json, dict):
+        annotations = annotations_json
+    elif str(annotations_json or '').strip() and str(annotations_json).strip().lower() not in ('none', 'null', 'auto', 'default'):
+        annotations = json.loads(str(annotations_json))
+    else:
+        annotations = dict(_DEFAULT_CAPTURE_ANNOTATIONS)
+
+    capture = _exec_editor_tool('CaptureViewport', {
+        'bShowUI': bool(show_ui),
+        'captureTransform': {'location': loc_dict, 'rotation': rot_dict},
+        'annotations': annotations,
+    })
+    img_info = capture.get('image') if isinstance(capture, dict) else None
+    b64_data = img_info.get('data', '') if isinstance(img_info, dict) else ''
+    if not b64_data:
+        raise RuntimeError('CaptureViewport returned empty image data')
+    if ',' in b64_data[:80]:
+        b64_data = b64_data.split(',', 1)[1]
+    png_bytes = base64.b64decode(b64_data)
+
+    raw_path = str(output_path or '').strip()
+    if raw_path and raw_path.lower() not in ('auto', 'none', 'null', 'default'):
+        target = Path(raw_path)
+        if not target.suffix:
+            target = target.with_suffix('.png')
+    else:
+        stamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+        shot_dir = Path(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_saved_dir())) / 'Screenshots' / 'MCP'
+        target = shot_dir / f'viewport_{stamp}_{uuid.uuid4().hex[:6]}.png'
+
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(png_bytes)
+    width, height = _png_dimensions(png_bytes)
+
+    return {
+        'ok': True,
+        'path': target.resolve().as_posix(),
+        'bytes': len(png_bytes),
+        'width': width,
+        'height': height,
+        'cameraLocation': capture.get('cameraLocation', loc_dict),
+        'cameraRotation': capture.get('cameraRotation', rot_dict),
+        'cameraFOV': capture.get('cameraFOV'),
+        'labeledActors': capture.get('labeledActors', []),
+    }
+
+
 @unreal.uclass()
 class PythonTools(unreal.ToolsetDefinition):
     """供 MCP 客户端调用的编辑器 Python 工具。"""
@@ -494,6 +620,45 @@ class PythonTools(unreal.ToolsetDefinition):
             print 和引擎日志统一放在 logs 中；内容截断时附带 truncated 和截断详情。
             结果是 asynctask 句柄时返回 pending 状态，并把句柄存在 _async。"""
         return run_code(code, loglevel)
+
+    @toolset_registry.tool_call
+    @staticmethod
+    def capture_viewport(
+        output_path: str = 'auto',
+        location: str = 'current',
+        rotation: str = 'current',
+        show_ui: bool = False,
+        annotations_json: str = 'none',
+    ) -> str:
+        """截取关卡视口并直接保存为本地 PNG 文件，返回轻量路径与相机元数据（避免传输大段 Base64）。
+
+        内部调用 EditorToolset.EditorAppToolset.CaptureViewport 并在编辑器进程内落盘。
+
+        Args:
+            output_path: 保存路径（.png）。默认 'auto'（或留空）时自动保存到 Saved/Screenshots/MCP/。
+            location: 可选机位坐标，支持 'x,y,z' 或 JSON '{"x":..,"y":..,"z":..}'；默认 'current' 沿用当前视口相机。
+            rotation: 可选机位旋转，支持 'pitch,yaw,roll' 或 JSON '{"pitch":..,"yaw":..,"roll":..}'；默认 'current' 沿用当前视口相机。
+            show_ui: 是否保留编辑器 UI 覆层（默认 False）。
+            annotations_json: 可选 ViewportAnnotationConfig JSON 字符串；默认 'none' 关闭网格与标签。
+
+        Returns:
+            JSON，包含 ok、path、bytes、width、height、cameraLocation、cameraRotation、cameraFOV、error。"""
+        try:
+            return json.dumps(
+                capture_viewport_to_file(
+                    output_path=output_path,
+                    location=location,
+                    rotation=rotation,
+                    show_ui=show_ui,
+                    annotations_json=annotations_json,
+                ),
+                ensure_ascii=False,
+            )
+        except Exception as exc:
+            return json.dumps(
+                {'ok': False, 'error': f'{type(exc).__name__}: {exc}'},
+                ensure_ascii=False,
+            )
 
     @toolset_registry.tool_call
     @staticmethod

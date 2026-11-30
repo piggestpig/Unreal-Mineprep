@@ -8,7 +8,7 @@ import math
 from pathlib import Path
 import random
 
-from mineprep.face import FACE_CURVES
+from mineprep.mob.face import FACE_CURVES
 from .library import parse_localized_text
 
 PRESETS_PATH = Path(__file__).with_name('Anim') / 'custom' / 'Face' / 'presets.json'

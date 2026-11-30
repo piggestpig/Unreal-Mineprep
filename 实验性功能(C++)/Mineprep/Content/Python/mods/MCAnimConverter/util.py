@@ -8,6 +8,8 @@ import re
 import mineprep
 import unreal
 
+from mineprep.animation import write_anim_tracks
+
 SEQ_DIR = '/Game/mc/anim'
 
 
@@ -306,90 +308,20 @@ def _check_existing_anim_rate(path, skeleton, target_tuple):
 
 
 def open_or_create_anim(name, skeleton, *, fps=None, preview_mesh=None):
+    from mineprep import sequencer_tools
+
     path = _asset_path(name)
-    directory, asset_name = path.rsplit('/', 1)
     target_rate = normalize_frame_rate(fps) if fps is not None else None
     target_tuple = (int(target_rate.numerator), int(target_rate.denominator)) if target_rate else None
     if unreal.EditorAssetLibrary.does_asset_exist(path):
         return _check_existing_anim_rate(path, skeleton, target_tuple)
-    unreal.EditorAssetLibrary.make_directory(directory)
-    factory = unreal.AnimSequenceFactory()
-    factory.set_editor_property('target_skeleton', skeleton)
-    if preview_mesh is not None:
-        factory.set_editor_property('preview_skeletal_mesh', preview_mesh)
-    asset_tools = unreal.AssetToolsHelpers.get_asset_tools()
-    if target_rate is not None:
-        settings = unreal.get_default_object(unreal.AnimationSettings)
-        orig_rate = settings.get_editor_property('default_frame_rate')
-        settings.set_editor_property('default_frame_rate', target_rate)
-        try:
-            anim = asset_tools.create_asset(asset_name, directory, unreal.AnimSequence, factory)
-        finally:
-            settings.set_editor_property('default_frame_rate', orig_rate)
-    else:
-        anim = asset_tools.create_asset(asset_name, directory, unreal.AnimSequence, factory)
+    anim = sequencer_tools._create_anim_sequence(path, skeleton, rate=target_rate, preview_mesh=preview_mesh)
     if not isinstance(anim, unreal.AnimSequence):
         mineprep.throw('无法创建动画序列: ' + path)
     if target_tuple is not None:
         dm_tuple, ptfr_tuple = _anim_frame_rates(anim)
         if dm_tuple != target_tuple or ptfr_tuple != target_tuple:
             raise RuntimeError(f'创建动画帧率不一致: 期望 {target_tuple}，实际 data={dm_tuple} platform={ptfr_tuple}')
-    return anim
-
-
-def write_anim_tracks(anim, reference, animated_tracks, frame_count, *, float_curves=None, save=True):
-    """向 AnimSequence 写入全骨骼局部轨道与可选浮点表情曲线；未动画骨骼保持绑定姿势。"""
-    nframes = max(1, int(frame_count))
-    nkeys = nframes + 1
-    ctrl = anim.controller
-    dm = unreal.load_object(None, anim.get_editor_property('data_model_interface').get_path_name())
-    dm_rate = dm.get_frame_rate()
-    fps_val = dm_rate.numerator / dm_rate.denominator
-    ctrl.open_bracket('Export MCAnimConverter AnimSequence', should_transact=False)
-    try:
-        ctrl.remove_all_bone_tracks(should_transact=False)
-        ctrl.remove_all_curves_of_type(unreal.RawCurveTrackTypes.RCT_FLOAT, should_transact=False)
-        if int(dm.get_number_of_frames()) != nframes:
-            ctrl.set_number_of_frames(unreal.FrameNumber(nframes), should_transact=False)
-        for bone_name, ref_entry in reference.items():
-            transforms = animated_tracks.get(bone_name)
-            if transforms is None:
-                transforms = [ref_entry['local']] * nkeys
-            elif len(transforms) != nkeys:
-                raise ValueError(f'{bone_name}: 采样键数 {len(transforms)} 与目标帧数 {nkeys} 不一致')
-            pos_keys = []
-            rot_keys = []
-            scale_keys = []
-            prev_q = None
-            for tf in transforms:
-                pos_keys.append(tf.translation)
-                q = tf.rotation
-                if prev_q is not None and (prev_q.x * q.x + prev_q.y * q.y + prev_q.z * q.z + prev_q.w * q.w) < 0.0:
-                    q = unreal.Quat(-q.x, -q.y, -q.z, -q.w)
-                rot_keys.append(q)
-                scale_keys.append(tf.scale3d)
-                prev_q = q
-            bname = unreal.Name(bone_name)
-            ctrl.add_bone_curve(bname, should_transact=False)
-            ctrl.set_bone_track_keys(bname, pos_keys, rot_keys, scale_keys, should_transact=False)
-        for curve_name, values in (float_curves or {}).items():
-            vals = list(values)
-            if len(vals) == 1 and nkeys == 2:
-                vals = [vals[0], vals[0]]
-            if len(vals) != nkeys:
-                raise ValueError(f'{curve_name}: 曲线采样键数 {len(vals)} 与目标帧数 {nkeys} 不一致')
-            cid = unreal.AnimationCurveIdentifierExtensions.set_curve_identifier(
-                unreal.AnimationCurveIdentifier(),
-                unreal.Name(curve_name),
-                unreal.RawCurveTrackTypes.RCT_FLOAT,
-            )
-            ctrl.add_curve(cid, should_transact=False)
-            rkeys = [unreal.RichCurveKey(time=i / fps_val, value=float(v)) for i, v in enumerate(vals)]
-            ctrl.set_curve_keys(cid, rkeys, should_transact=False)
-    finally:
-        ctrl.close_bracket(should_transact=False)
-    if save and not unreal.EditorAssetLibrary.save_loaded_asset(anim, only_if_is_dirty=False):
-        raise RuntimeError('保存动画失败: ' + anim.get_path_name())
     return anim
 
 

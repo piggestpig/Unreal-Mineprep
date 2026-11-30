@@ -1,0 +1,48 @@
+{
+  "id": "hair_long_2",
+  "name_zh": "长发 2",
+  "name_en": "Long Hair 2",
+  "slot": "hair",
+  "anchor": "head",
+  "source": "glb",
+  "glb_file": "model.glb",
+  "tintable": true,
+  "default_physics": "dynamics",
+  "fixed_bones": [
+    "root"
+  ],
+  "dynamic_chains": [
+    [
+      "back_1",
+      "back_2",
+      "back_3",
+      "back_4",
+      "back_5",
+      "back_tip"
+    ]
+  ],
+  "default_offset": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "default_rotation": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "default_scale": 1.0,
+  "bevel": 0.0,
+  "allow_sync_body_material": true,
+  "description_zh": "经典方块浮雕一体后发披风（7 骨 / 1 条动态链），保留原版 6×17 像素阶梯轮廓，支持整像素安全 MC 皮肤 UV 与一键同步身体材质。",
+  "description_en": "Classic blocky voxel relief back-cape long hair (7 bones / 1 chain), preserving the 6x17 stepped silhouette with whole-pixel MC skin head-hair UVs.",
+  "tags": [
+    "hair",
+    "long",
+    "voxel",
+    "cape",
+    "dynamics",
+    "collision",
+    "skin_uv"
+  ]
+}

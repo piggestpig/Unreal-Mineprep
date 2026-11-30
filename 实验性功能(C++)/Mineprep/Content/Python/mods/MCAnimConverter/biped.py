@@ -91,17 +91,22 @@ def _validate_edit_target(reference, profile, required, optional=None):
 
 
 def validate_target(reference):
-    """Ensure the target skeleton matches the reparented Mineprep biped (open or folded arms)."""
+    """Ensure the target skeleton matches the reparented Mineprep biped (rigid or Tier-2 bendable, open or folded arms)."""
+    upper_parents = ('body', 'upper_body')
     core = {
-        name: parent for name, (parent, _) in TARGET_BONES.items()
-        if name not in ('left_arm', 'right_arm')
+        'root': None,
+        'pelvis': 'root',
+        'body': 'pelvis',
+        'head': upper_parents,
+        'left_leg': 'pelvis',
+        'right_leg': 'pelvis',
     }
+    optional = {'upper_body': ('body',)}
     if 'left_arm' in reference or 'right_arm' in reference:
-        required = {**core, 'left_arm': 'body', 'right_arm': 'body'}
-        optional = {'arms': ('body',)}
+        required = {**core, 'left_arm': upper_parents, 'right_arm': upper_parents}
+        optional['arms'] = upper_parents
     else:
-        required = {**core, 'arms': 'body'}
-        optional = None
+        required = {**core, 'arms': upper_parents}
     _validate_edit_target(reference, 'biped', required, optional)
 
 
@@ -117,15 +122,19 @@ def edit_target_parents(reference):
     if any(b in reference for b in ('left_arm', 'right_arm', 'arms', 'left_leg', 'right_leg')):
         validate_target(reference)
         required = {
-            name: parent for name, (parent, _) in TARGET_BONES.items()
+            name: (reference[name]['parent'] if name in ('head', 'left_arm', 'right_arm') else parent)
+            for name, (parent, _) in TARGET_BONES.items()
             if name != 'pelvis' and name in reference
         }
         if 'arms' in reference and 'left_arm' not in required:
-            required['arms'] = 'body'
+            required['arms'] = reference['arms']['parent']
+        optional = {'arms': reference['arms']['parent'] if 'arms' in reference else 'body'}
+        if 'upper_body' in reference:
+            optional['upper_body'] = 'body'
         return (
             'biped',
             required,
-            {'arms': 'body'},
+            optional,
         )
     if any(b in reference for b in ('left_front_leg', 'right_front_leg', 'left_hind_leg', 'right_hind_leg')):
         validate_quadruped_edit(reference)
@@ -200,6 +209,8 @@ def compile_controls(reference, samples, count, *, ignore_missing_bones=False):
             yield pose
 
     mapping = {name: source for name, (_, source) in TARGET_BONES.items() if name in reference}
+    if 'upper_body' in reference:
+        mapping['upper_body'] = None
     return retarget.transfer(reference, source_ref, source_frames(), mapping)
 
 

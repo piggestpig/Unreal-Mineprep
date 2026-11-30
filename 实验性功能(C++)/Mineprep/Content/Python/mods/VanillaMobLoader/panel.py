@@ -43,10 +43,19 @@ class VanillaMobLoader(mineprep.Mod):
         if saved_face == 'none':
             saved_face = 'off'
         self.face_mode = saved_face if saved_face in ('off', '2d', '3d') else '2d'
+        saved_bend = settings.get('bend_mode', 'off')
+        if saved_bend == 'none':
+            saved_bend = 'off'
+        self.bend_mode = saved_bend if saved_bend in ('off', 'sharp', 'smooth') else 'off'
+        saved_extrude = settings.get('extrude_mode', 'off')
+        if saved_extrude == 'none':
+            saved_extrude = 'off'
+        self.extrude_mode = saved_extrude if saved_extrude in ('off', 'all', 'head', 'body') else 'off'
         self.options.SavePath = settings.get('save_path') or composition.DEFAULT_SAVE_PATH
         self.options.PreferJava = settings.get('prefer_java', True)
         self.options.TrySplitHead = settings.get('try_split_head', self.face_mode in ('2d', '3d'))
-        from mineprep.face import DEFAULT_FACE_OPTIONS, hex_to_linear_rgba
+        self.options.Bevel = float(settings.get('bevel', 0.0))
+        from mineprep.mob.face import DEFAULT_FACE_OPTIONS, hex_to_linear_rgba
         self.options.EyeDepth = float(settings.get('eye_depth', 0.12))
         self.options.MouthDepth = float(settings.get('mouth_depth', 0.22))
         self.options.UseTeeth = bool(settings.get('use_teeth', False))
@@ -58,7 +67,16 @@ class VanillaMobLoader(mineprep.Mod):
         self.options.BrowThickness = float(settings.get('brow_thickness', 0.08))
         self.options.BrowHeight = float(settings.get('brow_height', 0.50))
         self.options.BrowFollowBlink = bool(settings.get('brow_blink_follow', False))
-        self.options.SaveName = str(settings.get('save_name', composition.automatic_name(self.selected_entries(), self.face_mode)))
+        self.options.SaveName = str(settings.get('save_name', composition.automatic_name(self.selected_entries(), self.face_mode, self.bend_mode, self.options.Bevel, self.extrude_mode)))
+        try:
+            self.main_split_ratio = max(0.35, min(0.85, float(settings.get('main_split_ratio', 0.72))))
+        except (TypeError, ValueError):
+            self.main_split_ratio = 0.72
+        try:
+            self.right_split_ratio = max(0.15, min(0.80, float(settings.get('right_split_ratio', 0.48))))
+        except (TypeError, ValueError):
+            self.right_split_ratio = 0.48
+        self._split_save_due = 0.0
         self.query = ''
 
         self.rows = []
@@ -125,17 +143,36 @@ class VanillaMobLoader(mineprep.Mod):
         body = root.row(fill=1, align=(0, 0), padding=0)
         self.categories = body.sizebox(150, align=(0, 0), padding=(0, 4)).scrollbox(align=(0, 0)).col()
 
-        middle = body.col(fill=1, align=(0, 0), padding=(8, 4))
+        self.main_splitter = body.splitter(
+            ratio=self.main_split_ratio,
+            vertical=False,
+            limits=(0.35, 0.85),
+            fill=1,
+            on_changed=self._main_split_changed,
+        )
+
+        middle = self.main_splitter.first.col(fill=1, align=(0, 0), padding=(8, 4))
         self.heading = middle.text('', size=15)
         self.grid_scroll = middle.scrollbox(fill=1, align=(0, 0), padding=0, clip=True)
         self.grid = self.grid_scroll.col(padding=0)
 
-        right = body.sizebox(260, align=(0, 0), padding=(4, 4)).col(align=(0, 0))
-        self.details_scroll = right.scrollbox(fill=1, align=(0, 0), clip=True)
+        self.right_splitter = self.main_splitter.second.splitter(
+            ratio=self.right_split_ratio,
+            vertical=True,
+            limits=(0.15, 0.80),
+            fill=1,
+            padding=(4, 4),
+            on_changed=self._right_split_changed,
+        )
+        self.details_scroll = self.right_splitter.first.scrollbox(fill=1, align=(0, 0), clip=True)
         self.details = self.details_scroll.col()
         self._create_detail_widgets()
-        right.prop(self.options, on_property_changed=self._options_changed)
-        face_row = right.row(padding=(2, 3))
+
+        right_bottom = self.right_splitter.second.col(fill=1, align=(0, 0), padding=0)
+        options_scroll = right_bottom.scrollbox(fill=1, align=(0, 0), clip=True)
+        options_col = options_scroll.col(align=(0, 0), padding=0)
+        options_col.prop(self.options, on_property_changed=self._options_changed)
+        face_row = options_col.row(padding=(2, 3))
         face_row.text(i18n('面部表情', 'Face Rig'), size=11, align=(1, 2))
         # Note: Unreal FName('none') == NAME_None, which UComboBoxKey.AddOption ignores! Use 'off' for the None option.
         self.face_combo = face_row.combo(
@@ -148,10 +185,35 @@ class VanillaMobLoader(mineprep.Mod):
             fill=1,
             on_selection_changed=self._face_mode_changed,
         )
-        self.load_button = right.button(i18n('放置生物', 'Place Mob'), size=12, on_clicked=self.load_entity)
+        bend_row = options_col.row(padding=(2, 3))
+        bend_row.text(i18n('四肢弯曲', 'Limb Bend'), size=11, align=(1, 2))
+        self.bend_combo = bend_row.combo(
+            {
+                'off': i18n('关闭', 'Off'),
+                'sharp': i18n('硬弯', 'Sharp'),
+                'smooth': i18n('平滑', 'Smooth'),
+            },
+            selected=self.bend_mode,
+            fill=1,
+            on_selection_changed=self._bend_mode_changed,
+        )
+        extrude_row = options_col.row(padding=(2, 3))
+        extrude_row.text(i18n('外层挤出', '3D Outer Layer'), size=11, align=(1, 2))
+        self.extrude_combo = extrude_row.combo(
+            {
+                'off': i18n('关闭', 'Off'),
+                'all': i18n('全部', 'All'),
+                'head': i18n('仅头部', 'Head Only'),
+                'body': i18n('仅身体', 'Body Only'),
+            },
+            selected=self.extrude_mode,
+            fill=1,
+            on_selection_changed=self._extrude_mode_changed,
+        )
+        self.load_button = right_bottom.button(i18n('放置生物', 'Place Mob'), size=12, on_clicked=self.load_entity)
         self.load_button.set_is_enabled(False)
-        self.reload_button = right.button(i18n('重新导入生物', 'Reimport Mob'), size=12,
-                                          on_clicked=self.reload_entity)
+        self.reload_button = right_bottom.button(i18n('重新导入生物', 'Reimport Mob'), size=12,
+                                                 on_clicked=self.reload_entity)
         self.reload_button.set_is_enabled(False)
 
         self.status = root.text('', size=11, wrap=True)
@@ -244,7 +306,7 @@ class VanillaMobLoader(mineprep.Mod):
         valid = [k for k in self.selected_keys if self.catalog and k in self.catalog.by_key]
         if valid != self.selected_keys:
             self.selected_keys = valid
-            self.options.SaveName = composition.automatic_name(self.selected_entries(), self.face_mode)
+            self.options.SaveName = composition.automatic_name(self.selected_entries(), self.face_mode, self.bend_mode, self.options.Bevel, self.extrude_mode)
         count = sum(self.category == 'ALL' or e.category == self.category
                     for e in self.catalog.entries) if self.catalog else 0
         self.heading.set_text(f'{label(self.category)} · {count}')
@@ -259,27 +321,65 @@ class VanillaMobLoader(mineprep.Mod):
         self._update_status()
 
     def _save(self):
-        from mineprep.face import linear_rgba_to_hex
+        from mineprep.mob.face import linear_rgba_to_hex
         previous = {} if self.catalog else load_settings()
         if not save_settings(previous.get('category', self.category), previous.get('selected', self.selected_keys),
                              save_path=self.options.SavePath, save_name=self.options.SaveName,
                              expansion=self.options.LayerExpansion, random_scale=self.options.RandomScale,
                              prefer_java=self.options.PreferJava, try_split_head=self.options.TrySplitHead,
-                             face_mode=self.face_mode,
+                             bevel=float(self.options.Bevel),
+                             face_mode=self.face_mode, bend_mode=self.bend_mode, extrude_mode=self.extrude_mode,
                              eye_depth=self.options.EyeDepth, mouth_depth=self.options.MouthDepth,
                              use_teeth=bool(self.options.UseTeeth),
                              mouth_cavity_color=linear_rgba_to_hex(self.options.MouthCavityColor),
                              brow_thickness=self.options.BrowThickness, brow_height=self.options.BrowHeight,
-                             brow_blink_follow=bool(self.options.BrowFollowBlink)):
+                             brow_blink_follow=bool(self.options.BrowFollowBlink),
+                             main_split_ratio=self.main_split_ratio,
+                             right_split_ratio=self.right_split_ratio):
             self._status = str(i18n('设置未保存：缓存目录不可写', 'Settings not saved: cache is not writable'))
+
+    def _main_split_changed(self, ratio):
+        self.main_split_ratio = float(ratio)
+        self._split_save_due = time.monotonic() + 0.3
+
+    def _right_split_changed(self, ratio):
+        self.right_split_ratio = float(ratio)
+        self._split_save_due = time.monotonic() + 0.3
+
+    def _auto_name_candidates(self, entries):
+        return {
+            composition.automatic_name(entries, fm, bm, bv, em)
+            for fm in ('off', 'none', '2d', '3d')
+            for bm in ('off', 'none', 'sharp', 'smooth')
+            for bv in (0.0, 0.1)
+            for em in ('off', 'none', 'all', 'head', 'body')
+        }
 
     def _face_mode_changed(self, key, _reason=None):
         new_mode = str(key) if str(key) in ('off', '2d', '3d') else '2d'
         entries = self.selected_entries()
-        auto_candidates = {composition.automatic_name(entries, m) for m in ('off', 'none', '2d', '3d')}
+        auto_candidates = self._auto_name_candidates(entries)
         self.face_mode = new_mode
         if entries and (not self.options.SaveName or self.options.SaveName in auto_candidates):
-            self.options.SaveName = composition.automatic_name(entries, new_mode)
+            self.options.SaveName = composition.automatic_name(entries, new_mode, self.bend_mode, self.options.Bevel, self.extrude_mode)
+        self._save()
+
+    def _bend_mode_changed(self, key, _reason=None):
+        new_mode = str(key) if str(key) in ('off', 'sharp', 'smooth') else 'off'
+        entries = self.selected_entries()
+        auto_candidates = self._auto_name_candidates(entries)
+        self.bend_mode = new_mode
+        if entries and (not self.options.SaveName or self.options.SaveName in auto_candidates):
+            self.options.SaveName = composition.automatic_name(entries, self.face_mode, new_mode, self.options.Bevel, self.extrude_mode)
+        self._save()
+
+    def _extrude_mode_changed(self, key, _reason=None):
+        new_mode = str(key) if str(key) in ('off', 'all', 'head', 'body') else 'off'
+        entries = self.selected_entries()
+        auto_candidates = self._auto_name_candidates(entries)
+        self.extrude_mode = new_mode
+        if entries and (not self.options.SaveName or self.options.SaveName in auto_candidates):
+            self.options.SaveName = composition.automatic_name(entries, self.face_mode, self.bend_mode, self.options.Bevel, new_mode)
         self._save()
 
     def select(self, key):
@@ -298,7 +398,7 @@ class VanillaMobLoader(mineprep.Mod):
         else:
             self.selected_keys = [key]
         if old != self.selected_keys:
-            self.options.SaveName = composition.automatic_name(self.selected_entries(), self.face_mode)
+            self.options.SaveName = composition.automatic_name(self.selected_entries(), self.face_mode, self.bend_mode, self.options.Bevel, self.extrude_mode)
         if self.catalog.variants.get(key):
             if not additive and key in self.expanded:
                 self.expanded.remove(key)
@@ -377,6 +477,13 @@ class VanillaMobLoader(mineprep.Mod):
     def _options_changed(self, name):
         if str(name) == 'ShowDetails' and getattr(self, '_detail_info', None):
             self._detail_info.hide(not self.options.ShowDetails)
+        if str(name) == 'Bevel':
+            entries = self.selected_entries()
+            auto_candidates = self._auto_name_candidates(entries)
+            if entries and (not self.options.SaveName or self.options.SaveName in auto_candidates):
+                self.options.SaveName = composition.automatic_name(
+                    entries, self.face_mode, self.bend_mode, self.options.Bevel, self.extrude_mode
+                )
         self._save()
 
     def reload_entity(self):
@@ -435,12 +542,20 @@ class VanillaMobLoader(mineprep.Mod):
                     source = 'Java GLB' if result['source'] == 'java_glb' else 'CEM'
                     if result.get('rig_profile'):
                         source += ' / FK'
+                    if result.get('bend_mode') and result['bend_mode'] != 'none':
+                        source += f" / {result['bend_mode'].capitalize()}"
                     if result.get('face_mode') and result['face_mode'] != 'none':
                         source += f" / {result['face_mode'].upper()}"
+                    if result.get('bevel', 0.0) > 0.0:
+                        source += f" / Bevel {result['bevel']:g}"
+                    ext_mode = result.get('extrude_mode')
+                    if ext_mode and ext_mode != 'none':
+                        ext_label = {'all': 'Extrude', 'head': 'ExtrudeHead', 'body': 'ExtrudeBody'}.get(ext_mode, ext_mode)
+                        source += f" / {ext_label}"
                     if result['head_mesh'] is not None:
                         source += ' / ' + str(i18n('头身分离', 'Split head'))
                     self._status = (str(i18n('已更新：', 'Updated: ') if reload else i18n('已放置：', 'Placed: '))
-                                    + result['name'] + ' · ' + source)
+                                    + f"{result['name']} ({name}) · " + source)
                     if result['warnings']:
                         self._status += ' · ' + '; '.join(result['warnings'])
                 except Exception as exc:
@@ -449,7 +564,7 @@ class VanillaMobLoader(mineprep.Mod):
                 finally:
                     self._finish_build()
 
-            from mineprep.face import linear_rgba_to_hex
+            from mineprep.mob.face import linear_rgba_to_hex
             face_opts = {
                 'eye_depth': self.options.EyeDepth,
                 'mouth_depth': self.options.MouthDepth,
@@ -463,6 +578,7 @@ class VanillaMobLoader(mineprep.Mod):
                 save_path=self.options.SavePath, name=name, layer_expansion=self.options.LayerExpansion,
                 random_scale=self.options.RandomScale, reload=reload, prefer_java=self.options.PreferJava,
                 try_split_head=self.options.TrySplitHead, face=self.face_mode, face_options=face_opts,
+                bend=self.bend_mode, bevel=float(self.options.Bevel), extrude=self.extrude_mode,
                 cache=self.store.cache, on_progress=progress,
                 on_conflict=conflict, on_stall=stalled, on_done=finished)
         except Exception as exc:
@@ -602,7 +718,8 @@ class VanillaMobLoader(mineprep.Mod):
 
     def _images_tick(self):
         # 优先加载当前选中项与滚动视口附近的缩略图
-        columns = max(1, int(max(124, self._size[0] - 460) / 130))
+        middle_w = max(124, int((self._size[0] - 180) * self.main_split_ratio))
+        columns = max(1, int(middle_w / 130))
         start = max(0, int(self.grid_scroll.get_scroll_offset() / 156) * columns - columns)
         candidates = self.rows[start:start + columns * 8]
         chosen = self.catalog.by_key.get(self.selected) if self.catalog else None
@@ -638,6 +755,9 @@ class VanillaMobLoader(mineprep.Mod):
                 self.frame.set_width_override(desired[0])
                 self.frame.set_height_override(desired[1])
 
+            if self._split_save_due and time.monotonic() >= self._split_save_due:
+                self._split_save_due = 0.0
+                self._save()
             if self.refreshing:
                 return
             if self._search_due and time.monotonic() >= self._search_due:
@@ -651,6 +771,9 @@ class VanillaMobLoader(mineprep.Mod):
     def destruct(self):
         if self.closed:
             return
+        if self._split_save_due:
+            self._split_save_due = 0.0
+            self._save()
         self.closed = True
         if self._refresh_job is not None:
             self._refresh_job.destroy()

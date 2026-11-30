@@ -283,30 +283,80 @@
       "zh-Hant": "{kind} 執行失敗",
       "zh-Hant-HK": "{kind} 執行失敗"
     },
+    "color 和 params 的每一项应是数字，或 1 到 4 个分量": {
+      "zh": "color 和 params 的每一项应是数字，或 1 到 4 个分量",
+      "en": "Each color or params entry must be a number, or 1 to 4 components",
+      "zh-Hant": "color 和 params 的每一項應是數字，或 1 到 4 個分量"
+    },
+    "params 应是与 points 对齐的序列": {
+      "zh": "params 应是与 points 对齐的序列",
+      "en": "params must be a sequence aligned with points",
+      "zh-Hant": "params 應是與 points 對齊的序列"
+    },
+    "params 比 points 长，多出的项已忽略": {
+      "zh": "params 比 points 长，多出的项已忽略",
+      "en": "params is longer than points; extra entries were ignored",
+      "zh-Hant": "params 比 points 長，多出的項已忽略"
+    },
+    "颜色索引超出范围: {index}": {
+      "zh": "颜色索引超出范围: {index}",
+      "en": "Color index out of range: {index}",
+      "zh-Hant": "顏色索引超出範圍: {index}"
+    },
     "FireworkProps.Path": {
       "zh": "表格路径",
       "en": "Table Path",
       "zh-Hant": "表格路徑"
+    },
+    "FireworkProps.AutoUpdate": {
+      "zh": "自动更新预览图",
+      "en": "Auto Update Preview",
+      "zh-Hant": "自動更新預覽圖"
+    },
+    "FireworkProps.Colors": {
+      "zh": "颜色",
+      "en": "Colors",
+      "zh-Hant": "顏色"
     },
     "FireworkProps.A": {
       "zh": "A",
       "en": "A",
       "zh-Hant": "A"
     },
+    "FireworkProps.RotationA": {
+      "zh": "A旋转",
+      "en": "A Rotation",
+      "zh-Hant": "A旋轉"
+    },
     "FireworkProps.B": {
       "zh": "B",
       "en": "B",
       "zh-Hant": "B"
+    },
+    "FireworkProps.RotationB": {
+      "zh": "B旋转",
+      "en": "B Rotation",
+      "zh-Hant": "B旋轉"
     },
     "FireworkProps.C": {
       "zh": "C",
       "en": "C",
       "zh-Hant": "C"
     },
+    "FireworkProps.RotationC": {
+      "zh": "C旋转",
+      "en": "C Rotation",
+      "zh-Hant": "C旋轉"
+    },
     "FireworkProps.D": {
       "zh": "D",
       "en": "D",
       "zh-Hant": "D"
+    },
+    "FireworkProps.RotationD": {
+      "zh": "D旋转",
+      "en": "D Rotation",
+      "zh-Hant": "D旋轉"
     },
     "FireworkProps.category.烟花": {
       "zh": "烟花",

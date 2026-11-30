@@ -1942,6 +1942,27 @@ def _sequence_range_frames(start, end, rate):
     return first, last
 
 
+def _create_anim_sequence(path, skeleton, *, rate=None, preview_mesh=None):
+    directory, name = path.rsplit('/', 1)
+    unreal.EditorAssetLibrary.make_directory(directory)
+    factory = unreal.AnimSequenceFactory()
+    factory.target_skeleton = skeleton
+    if preview_mesh is not None:
+        factory.preview_skeletal_mesh = preview_mesh
+    tools = unreal.AssetToolsHelpers.get_asset_tools()
+    if rate is None:
+        return tools.create_asset(name, directory, unreal.AnimSequence, factory)
+    # Set the rate before the factory initializes the animation data model.
+    # The controller refuses to convert between incompatible rates later.
+    settings = unreal.get_default_object(unreal.AnimationSettings)
+    previous = settings.get_editor_property('default_frame_rate')
+    settings.set_editor_property('default_frame_rate', rate)
+    try:
+        return tools.create_asset(name, directory, unreal.AnimSequence, factory)
+    finally:
+        settings.set_editor_property('default_frame_rate', previous)
+
+
 def create_sequence(name, *, fps, duration, open_editor):
     rate = _sequence_rate(fps)
     first, last = _sequence_range_frames(0, duration, rate)

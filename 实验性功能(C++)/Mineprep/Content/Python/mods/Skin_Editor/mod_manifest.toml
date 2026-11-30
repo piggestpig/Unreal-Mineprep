@@ -1,0 +1,12 @@
+schema_version = 2
+Name = ["皮肤&装扮编辑器", "Skin & Wardrobe Editor"]
+Description = ["编辑选中角色的皮肤纹理、头部材质与头发/帽子等角色装扮", "Edit skin textures, head materials, and character wardrobe (hair, hats, accessories)"]
+Version = "2.1"
+CreatedBy = "Pig"
+Credits = "[MC Skin Converter](https://util.gflash.eu/mcskinconverter/)"
+EnabledByDefault = true
+ReloadWithMineprep = true
+Priority = 1
+
+[build]
+paths_exclude_pattern = ["/blender/", "/blockbench/", "*.blend", "*.blend1", "*.bbmodel"]

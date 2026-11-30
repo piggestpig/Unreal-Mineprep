@@ -4,9 +4,10 @@
 
 要在 UE 里从零放置生物并添加动作，见 [制作速查](QUICKSTART.md)。
 
-- **界面与选片**。面板分为「动作导入」与「表情预设」双标签页，右上角支持「跟随视口选中角色 (`FollowSelection`)」自动切换目标，骨架不匹配时直接在屏幕 `warn` 提示：
+- **界面与选片**。面板分为「动作导入」、「表情预设」与「控制绑定」三标签页，右上角共享「跟随视口选中角色 (`FollowSelection`)」自动切换目标，骨架不匹配时直接在屏幕 `warn` 提示：
   - **动作导入**：支持按来源（全部 / 自制 / 原版 / 外部文件）、骨架分类与关键词搜索浏览本地化短名称列表，并在右侧查看完整片段键、骨架类型与循环属性；支持勾选「分层绑定 (`UseLayeredRig`)」叠加写入，「显示高级选项」下暴露「跳过缺失骨骼」「骨架模式」与「直出采样帧率」，支持直接点击「直出动画资产」无头导出 `AnimSequence`。
   - **表情预设 & 自动眨眼**：内置 21 个跨物种 15 曲线预设（`Anim/custom/Face/presets.json`，涵盖 10 情绪 / 7 视线 / 4 眨眼，含独立 `face_pupil_scale` 与 `face_eye_wide`），情绪预设默认采用 `reset_scope="emotion"` 非破坏性写入（只重置情绪曲线，保留预设未显式指定的视线与自动眨眼），支持「点击预设自动应用 (`AutoApply`)」以及单帧姿势或淡入/保持/淡出过渡；并提供稀疏关键帧、双眼同步、支持闭眼停留（`hold_closed`）的一键程序化自然眨眼生成器（`ops.apply_face_preset` / `ops.apply_auto_blink`）。
+  - **控制绑定**：左栏集中提供 **身体绑定**（挂载、区间烘焙、肢体 FK/IK 切换）、**表情绑定**（快捷挂载与烘焙）与 **物理绑定**（核心参数与碰撞模式）；右栏提供 **物理效果与碰撞**（重力倍率、默认 `0.35s` 倒地平滑起身、击飞冲量与当前帧施加按钮、场景碰撞/自碰撞挂载解耦开关）以及 **物理烘焙与自动落轨**。
 - **Java**。每个 `.clip.json` 自带 `clip`、`bones`（名称和父级索引）、`bind`、`fps` 与 `frames`。普通片段沿用列主序 ModelPart 矩阵，可用于对应 Java 模型或 VanillaMobLoader 的编辑骨架（`biped` 与 `quadruped_edit`）。带 `space="local_trs"` 的片段保存局部位移、四元数和三轴缩放，要求目标层级和绑定姿势与源一致。青蛙鼓腮和吐舌使用此格式（暂不开启 `skeleton_mode` 与 `ignore_missing_bones`，但支持 `bones` 写入遮罩）。
 - **Bedrock（多模式与共有骨骼）**。支持数值常量、线性（`linear`）、Catmull-Rom 平滑曲线（`catmullrom`）及数值 `pre/post` 跳变（含纯数字字符串）。跳变写在序列的相邻 tick 上，烘焙资产按序列显示帧率采样；MoLang 表达式、时间轴事件和游戏控制器超出当前范围。`apply_animation(..., bones=None, ignore_missing_bones=False, skeleton_mode=None)` 提供三条显式语义路径：
   - `skeleton_mode='biped'`（默认，含 `bedrock_player` 索引条目）：使用已知玩家参考骨架重定向至 VanillaMobLoader 人形骨架（兼容 `left_arm` / `left_leg` 等 snake_case，并支持仅含抱臂 `arms` 的村民系人形；复用含双臂的动作时传入 `ignore_missing_bones=True` 可跳过缺失双臂）；校验失败直接报错，不静默回退为 `local`。
@@ -89,6 +90,25 @@ ops.apply_animation(custom_clip, actor, sequence=seq.target, clip='agent_wave')
 `bake_animation(..., start=None, end=None)` 统一采用半开区间 `[start, end)`（`int` 为帧、`float` 为秒，省略边界沿用原播放范围），身体与 Head 使用相同范围烘焙为从零开始播放的 `AnimSequence`，并在 `try/finally` 中恢复序列原播放范围。返回值仍为 `{'body': AnimSequence, 'head': AnimSequence或None}`，拆分头部追加 `_Head`。
 
 复用时在新的 Level Sequence 中可直接把 `bake_animation` 返回的字典（或 `head=`）交给现有 Actor 句柄成对播放：`mineprep.actor(actor).play_anim(assets, start=0, end=...)`（`assets['head']` 为 `None` 时自动只播身体）；支持 `rate` / `reverse` / `clip_start` / `clip_end` / `clip_offset` 与 `fade_in` / `fade_out` / `crossfade` / `ease`（写入前预检并对称同步邻接交叉过渡曲线；独立空轨淡入/淡出保持原有 `animation_mode` 不变并在未激活 `AnimationBlueprint` 时打印提示），也可用 `mineprep.sections(sec).set_clip(...)` / `.fade(1.0, 1.0)` 调整已有片段，或传 `target='Head'` 单独上轨。完整示例见制作速查。
+
+### 身体精修与物理绑定
+
+「控制绑定」页签集中提供身体 Rig 的挂载、区间烘焙和当前帧 FK/IK 切换，表情 Rig 的快捷挂载与烘焙，以及物理绑定的挂载、重置、参数打键、当前帧按部位施加冲量、原位起身、场景/自碰撞解耦和同步瞬间烘焙（默认勾选「烘焙后自动落轨并停用物理绑定」，未拉选区时自动烘焙整段播放范围；亦支持一键「烘焙到 FK 绑定」继续手修骨骼）。
+物理参数先在面板中编辑，再点击「当前帧打键」写入轨道；已有绑定再次挂载时保留参数键。
+
+```python
+rig = mineprep.add_physics_rig(actor, follow_legs=False, scene_collision=True, self_collision=True)
+rig.key('Ragdoll', False, time=0)
+rig.key('Ragdoll', True, time=60)
+mineprep.apply_physics_impulse(actor, (-450, 0, 260), time=60, part='head')
+rig.key('Ragdoll', False, time=130)  # 默认 Recovery_Time=0.35s + Recover_In_Place=True 原位平滑起身
+result = mineprep.bake_physics(actor, '/Game/Animations/AN_Fall', start=0, end=180, apply_to_track=True)
+# 同步瞬间返回 {'body', 'head', 'sections', ...}；亦可 mineprep.bake_physics_to_fk(actor)
+```
+
+跟随默认轻度混合、不接触场景；Ragdoll 使用原生 PhysicsAsset 关节并开启自动场景碰撞；退出 Ragdoll 默认在落地点原位平滑拉回动画姿势（`Recover_In_Place=False` 回到动画原点，`Recovery_Time=0` 切回即时硬复位）。
+实时物理依赖顺播历史；倒拖与稳定交付使用烘焙动画。烘焙严格遵循半开区间 `[start, end)`（不把 `end` 帧姿势混入尾键）；开启 `apply_to_track=True` 时，全段/尾段烘焙会自动落轨并停用或裁边冲突 Control Rig（保留 Absolute `CR_MC_Face`），而中段/前段子区间为避免破坏区间外物理连续性会仅导出资产并保留原轨。「烘焙到 FK 绑定」同样基于预热采样写入组件级独立 FK Section，绝不删除原有身体、物理或表情轨。
+场景网格必须具有有效物理碰撞。参数、区间与分离头约定见 [物理绑定文档](../../mineprep-skills/physics.md)。
 
 ### 无 UI 直写 AnimSequence
 

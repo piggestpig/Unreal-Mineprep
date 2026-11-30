@@ -1,7 +1,7 @@
 """生物模型导入与放置选项。"""
 import unreal
 import mineprep
-from mineprep import face
+from mineprep.mob import face
 from .composition import DEFAULT_SAVE_PATH
 
 _DEFAULT_MOUTH_CAVITY_RGBA = face.hex_to_linear_rgba(face.DEFAULT_FACE_OPTIONS['mouth_cavity_color'])
@@ -11,6 +11,8 @@ class LoaderOptions(mineprep.PropertyGroup):
     ShowDetails: bool = False
     PreferJava: bool = (True, {'ToolTip': '单选且找到对应的本地 Java GLB 时使用层级骨架。多选组合及缺少 GLB 时使用 CEM。'})
     TrySplitHead: bool = (False, {'ToolTip': '尝试从本地 Java GLB 拆出头部，保留一体模型，并共享材质和贴图。不能拆分时沿用一体模型。'})
+    Bevel: float = (0.0, {'ClampMin': 0.0, 'ClampMax': 0.40, 'UIMax': 0.40, 'Delta': 0.02,
+        'ToolTip': '角色实心盒圆角微倒角半径（MC 模型像素，0 为关闭，推荐 0.10；仅处理实心主体并跳过透明外层壳）'})
     SavePath: str = DEFAULT_SAVE_PATH
     SaveName: str = ''
     EyeDepth: float = (0.12, {'ClampMin': 0.02, 'UIMax': 0.5, 'Delta': 0.01,

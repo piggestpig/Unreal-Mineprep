@@ -10,12 +10,12 @@ else:
     from mineprep import i18n
 
 mod_info = {
-    'Name': i18n('皮肤&表情编辑器', 'Skin & Face Editor'),
+    'Name': i18n('皮肤&装扮编辑器', 'Skin & Wardrobe Editor'),
     'Description': i18n(
-        '编辑选中角色的皮肤纹理与头部材质',
-        'Edit skin textures and head materials on selected characters',
+        '编辑选中角色的皮肤纹理、头部材质与头发/帽子等角色装扮',
+        'Edit skin textures, head materials, and character wardrobe (hair, hats, accessories)',
     ),
-    'Version': '2.0',
+    'Version': '2.1',
     'CreatedBy': 'Pig',
     'Credits': '[MC Skin Converter](https://util.gflash.eu/mcskinconverter/)',
     'EnabledByDefault': True,
@@ -33,6 +33,9 @@ def unregister():
     import sys
     from . import panel
     panel.SkinEditor.unregister()
-    for sub in ('api', 'panel', 'ops', 'paint', 'props', 'util', 'snippets'):
+    for sub in (
+        'api', 'panel', 'ops', 'paint', 'props', 'util', 'snippets',
+        'wardrobe_catalog', 'wardrobe_models', 'wardrobe_ops', 'wardrobe_physics', 'wardrobe_panel',
+    ):
         sys.modules.pop(f'{__name__}.{sub}', None)
         globals().pop(sub, None)

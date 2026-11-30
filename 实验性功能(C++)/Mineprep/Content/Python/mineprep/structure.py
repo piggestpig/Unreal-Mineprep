@@ -1566,6 +1566,7 @@ def spawn_structure(source='', loc=(0,0,0), rot=(0,0,0), gpu=0, cull=0, merge=0,
             actor = unreal.EditorLevelLibrary.spawn_actor_from_class(loaded_class, loc, rot)
             ism = actor.root_component
             ism.set_editor_property('StaticMesh', meshes[model_name])
+            ism.set_editor_property('multi_body_overlap', True)
             ism.clear_instances()
             add_packed_instances(ism, payload)
             actor.set_folder_path(filename)

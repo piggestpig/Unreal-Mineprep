@@ -1213,8 +1213,13 @@ def _write_facet_mesh(mesh, dynamic, subsystem):
     subsystem.set_lod_build_settings(mesh, 0, build)
 
 
-def _mesh_scene_steps(meshes, complex_collision, flat_shading, report, task):
+_COLLISION_POLICY_TAG = 'Mineprep.CollisionPolicy'
+_SIMPLE_AND_COMPLEX_POLICY = 'SimpleAndComplex'
+
+
+def _mesh_scene_steps(meshes, complex_collision, flat_shading, report, task, *, complex_meshes=None):
     subsystem = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
+    allow_complex = None if complex_meshes is None else set(complex_meshes)
     for number, mesh in enumerate(meshes, 1):
         task.stage(f'网格 {number}/{len(meshes)} · {mesh.get_name()}')
         path = mesh.get_path_name()
@@ -1224,13 +1229,18 @@ def _mesh_scene_steps(meshes, complex_collision, flat_shading, report, task):
             if reason:
                 report['skipped'].append(dict(mesh=path, step='flat_shading', reason=reason))
         body = mesh.get_editor_property('body_setup')
-        desired = (unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE if complex_collision
+        mesh_complex = complex_collision if (allow_complex is None or mesh in allow_complex) else None
+        if (mesh_complex is True
+                and unreal.EditorAssetLibrary.get_metadata_tag(mesh, _COLLISION_POLICY_TAG) == _SIMPLE_AND_COMPLEX_POLICY):
+            report['skipped'].append(dict(mesh=path, step='complex_collision', reason='protected_simple_collision'))
+            mesh_complex = None
+        desired = (unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE if mesh_complex
                    else unreal.CollisionTraceFlag.CTF_USE_SIMPLE_AND_COMPLEX)
-        change_collision = (complex_collision is not None and body is not None
+        change_collision = (mesh_complex is not None and body is not None
                             and body.get_editor_property('collision_trace_flag') != desired)
-        if complex_collision is not None and body is None:
+        if mesh_complex is not None and body is None:
             report['skipped'].append(dict(mesh=path, step='complex_collision', reason='missing_body_setup'))
-        if complex_collision is False and body is not None and (
+        if mesh_complex is False and body is not None and (
                 subsystem.get_simple_collision_count(mesh) + subsystem.get_convex_collision_count(mesh) == 0):
             report['warnings'].append(dict(mesh=path, reason='missing_simple_collision'))
         if dynamic is not None or change_collision:
@@ -1263,10 +1273,23 @@ def _scene_steps(components, collision, complex_collision, flat_shading,
     try:
         yield
         ordinary = tuple(c for c in components if _ordinary_component(c, scope))
-        meshes = tuple(dict.fromkeys(c.static_mesh for c in ordinary
-                       if isinstance(c, unreal.StaticMeshComponent) and c.static_mesh))
-        if flat_shading or complex_collision is not None:
-            yield from _mesh_scene_steps(meshes, complex_collision, flat_shading, report, task)
+        # Only non-instanced StaticMeshComponents receive complex_collision changes; ISM/HISM
+        # block meshes keep SimpleAndComplex so UE 5.8 ControlRigPhysics can collide with them.
+        complex_meshes = tuple(dict.fromkeys(
+            c.static_mesh for c in ordinary
+            if isinstance(c, unreal.StaticMeshComponent)
+            and not isinstance(c, unreal.InstancedStaticMeshComponent)
+            and c.static_mesh
+        ))
+        meshes = tuple(dict.fromkeys(
+            c.static_mesh for c in ordinary
+            if isinstance(c, unreal.StaticMeshComponent) and c.static_mesh
+            and (flat_shading or c.static_mesh in complex_meshes)
+        ))
+        if meshes and (flat_shading or complex_collision is not None):
+            yield from _mesh_scene_steps(
+                meshes, complex_collision, flat_shading, report, task, complex_meshes=complex_meshes,
+            )
         owners = set()
         for number, component in enumerate(ordinary, 1):
             task.stage(f'组件 {number}/{len(ordinary)} · {component.get_name()}')
@@ -1282,6 +1305,8 @@ def _scene_steps(components, collision, complex_collision, flat_shading,
                             owner.set_actor_enable_collision(True)
                             owners.add(owner)
                         component.set_collision_profile_name('BlockAll' if collision else 'NoCollision')
+                        if collision and isinstance(component, unreal.InstancedStaticMeshComponent):
+                            component.set_editor_property('multi_body_overlap', True)
                         actions.append('collision')
                     if set_wpo:
                         component.set_evaluate_world_position_offset_in_ray_tracing(ray_tracing_wpo)

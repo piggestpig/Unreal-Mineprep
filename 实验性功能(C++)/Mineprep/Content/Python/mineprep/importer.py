@@ -95,6 +95,8 @@ _UVLOCK_MODEL_NAMES_CACHE = None
 # 样式 key → 已建碰撞的原型网格路径。仅当前编辑器会话有效。
 _MESH_STYLE_VERSION = 4
 _MESH_STYLE_CACHE = {}
+COLLISION_POLICY_TAG = "Mineprep.CollisionPolicy"
+SIMPLE_AND_COMPLEX_POLICY = "SimpleAndComplex"
 
 
 def _get_mesh_pool():
@@ -625,7 +627,7 @@ def _create_texture_material(texture_asset, destination_path, asset_name, *, two
     return material
 
 
-def _create_static_mesh_asset(dynamic_mesh, asset_path, materials=None) -> unreal.StaticMesh:
+def _create_static_mesh_asset(dynamic_mesh, asset_path, materials=None, *, preserve_normals=False) -> unreal.StaticMesh:
     """由 DynamicMesh 生成 StaticMesh 资产"""
     static_mesh = _load_asset_if_exists(asset_path, unreal.StaticMesh)
     if static_mesh is None:
@@ -638,9 +640,19 @@ def _create_static_mesh_asset(dynamic_mesh, asset_path, materials=None) -> unrea
         if static_mesh is None:
             raise RuntimeError(f"Failed to create Static Mesh asset: {asset_path}")
 
+    if preserve_normals:
+        try:
+            sm_sub = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
+            build_settings = sm_sub.get_lod_build_settings(static_mesh, 0)
+            build_settings.recompute_normals = False
+            sm_sub.set_lod_build_settings(static_mesh, 0, build_settings)
+        except Exception:
+            pass
+
     copy_options = unreal.GeometryScriptCopyMeshToAssetOptions(
         replace_materials = True if materials else False,
         new_materials = list(materials) if materials else None,
+        emit_transaction = False,
     )
 
     write_lod = unreal.GeometryScriptMeshWriteLOD()
@@ -868,6 +880,22 @@ def _model_data_is_full_cube(model_data) -> bool:
     """合并 parent 后的模型是否含完整正方体（可有 overlay 等额外 element）"""
     elements = model_data.get("elements") or []
     return any(_element_is_full_cube(el) for el in elements)
+
+
+def _model_is_simple_cube(model_data) -> bool:
+    """六面完整正方体且所有元素均在 0~16 方块盒内（适合直接用单个盒体碰撞并锁定 SimpleAndComplex）。"""
+    elements = model_data.get("elements") or []
+    if not _model_data_is_full_cube(model_data):
+        return False
+    eps = 0.01
+    for el in elements:
+        lo = el.get("from")
+        hi = el.get("to")
+        if not lo or not hi or len(lo) != 3 or len(hi) != 3:
+            return False
+        if any(float(v) < -eps or float(v) > 16.0 + eps for v in (*lo, *hi)):
+            return False
+    return True
 
 
 def _mesh_selection_from_triangles(mesh, triangle_ids):
@@ -1317,12 +1345,12 @@ def _uv_key(uv_corners) -> tuple:
     return tuple((_q(uv.x), _q(uv.y)) for uv in uv_corners)
 
 
-def _style_key(collected) -> tuple:
+def _style_key(collected, *, bevel=0.0) -> tuple:
     """几何样式 key。不含贴图路径和方块名。"""
     if collected[0] == "fluid":
         return (_MESH_STYLE_VERSION, MODEL_FRAME, "fluid", _q(collected[1]))
     _, uv_mode, faces = collected
-    return (
+    base = (
         _MESH_STYLE_VERSION,
         MODEL_FRAME,
         uv_mode,
@@ -1331,6 +1359,9 @@ def _style_key(collected) -> tuple:
             for face in faces
         ),
     )
+    if bevel > 0.0:
+        return (*base, "bevel", _q(bevel))
+    return base
 
 
 def _texture_files_in_slot_order(faces) -> list:
@@ -1376,7 +1407,7 @@ def _remember_style(style_key, asset_path, saved) -> None:
         _MESH_STYLE_CACHE[style_key] = asset_path
 
 
-def _clone_styled_mesh(style_key, target_path, materials):
+def _clone_styled_mesh(style_key, target_path, materials, *, simple_cube=False, bevel=0.0):
     """复制同一样式的原型网格并换材质。失败时返回 None，由调用方改为新建。"""
     proto = _MESH_STYLE_CACHE.get(style_key)
     if not proto or not unreal.EditorAssetLibrary.does_asset_exist(proto):
@@ -1394,6 +1425,11 @@ def _clone_styled_mesh(style_key, target_path, materials):
         mesh.set_material(index, material)
     unreal.EditorAssetLibrary.set_metadata_tag(mesh, 'MineprepModelFrame', MODEL_FRAME)
     unreal.EditorAssetLibrary.set_metadata_tag(mesh, 'MineprepMeshStyleVersion', str(_MESH_STYLE_VERSION))
+    if simple_cube:
+        unreal.EditorAssetLibrary.set_metadata_tag(mesh, COLLISION_POLICY_TAG, SIMPLE_AND_COMPLEX_POLICY)
+    if bevel > 0.0:
+        from mineprep.bevel import BEVEL_META_WIDTH
+        unreal.EditorAssetLibrary.set_metadata_tag(mesh, BEVEL_META_WIDTH, f'{float(bevel):.4g}')
     unreal.EditorAssetLibrary.save_loaded_asset(mesh)
     unreal.log(f"import_block (json): duplicated style from {proto}")
     return mesh
@@ -1444,10 +1480,132 @@ def _fluid_dynamic_mesh(height_ratio):
     return target_mesh
 
 
-def _dynamic_mesh_from_faces(uv_mode, faces):
-    """由已收集的面构建 DynamicMesh"""
+def _face_uv_alpha(face_name, uv_mode) -> float:
+    """计算方块单面在当前 uv_mode 下的顶点色 Alpha 编码（与 _append_block_face 一致）。"""
+    if uv_mode == UV_UNCHANGED:
+        return 1.0
+    alpha = UV_FACE_AXIS_ALPHA.get(face_name)
+    if alpha is None:
+        return 1.0
+    if uv_mode == UV_LOCKED and face_name in FLUID_HORIZONTAL_FACES:
+        return 0.98
+    return float(alpha)
+
+
+def _append_beveled_block_element(target_mesh, elem_faces, bevel_cm, uv_mode) -> bool:
+    """将完整 6 面方块 element 以微倒角水密盒写入 DynamicMesh；非 6 面或退化盒返回 False。"""
+    from mineprep.bevel import _extract_box_from_triangles, bevel_box
+
+    if len(elem_faces) != 6 or len({f["face_name"] for f in elem_faces}) != 6:
+        return False
+
+    raw_pos, raw_uv, raw_tris = [], [], []
+    face_meta_by_normal_key = {}
+    tex_size = _image_size(elem_faces[0]["texture_file"])
+
+    for face in elem_faces:
+        base = len(raw_pos)
+        verts = face["vertices"]
+        uvs = face["uv_corners"]
+        pts = [(float(v.x), float(v.y), float(v.z)) for v in verts]
+        uv_pts = [(float(u.x), float(u.y)) for u in uvs]
+        raw_pos.extend(pts)
+        raw_uv.extend(uv_pts)
+        # UE left-handed quad winding has (p1-p0)x(p2-p0) pointing inward; flip to right-handed
+        # CCW for _extract_box_from_triangles / bevel_box, then flip back on submission.
+        raw_tris.append((base, base + 2, base + 1))
+        raw_tris.append((base, base + 3, base + 2))
+        e1 = (pts[2][0] - pts[0][0], pts[2][1] - pts[0][1], pts[2][2] - pts[0][2])
+        e2 = (pts[1][0] - pts[0][0], pts[1][1] - pts[0][1], pts[1][2] - pts[0][2])
+        nx = e1[1] * e2[2] - e1[2] * e2[1]
+        ny = e1[2] * e2[0] - e1[0] * e2[2]
+        nz = e1[0] * e2[1] - e1[1] * e2[0]
+        nl = math.sqrt(nx * nx + ny * ny + nz * nz)
+        if nl < 1e-9:
+            return False
+        face_alpha = _face_uv_alpha(face["face_name"], uv_mode)
+        face_meta_by_normal_key[(round(nx / nl, 2), round(ny / nl, 2), round(nz / nl, 2))] = (
+            int(face["slot"]),
+            face_alpha,
+        )
+
+    spec = _extract_box_from_triangles(raw_tris, raw_pos, raw_uv)
+    if spec is None:
+        return False
+    center, axes, half_extents, face_quads = spec
+    if min(half_extents) <= bevel_cm * 1.25:
+        return False
+
+    tagged_quads = {}
+    for (axis, sign), (q_pos, q_uv, _extra) in face_quads.items():
+        n = tuple(axes[axis][k] * sign for k in range(3))
+        nkey = (round(n[0], 2), round(n[1], 2), round(n[2], 2))
+        meta = face_meta_by_normal_key.get(nkey)
+        if meta is None:
+            # Nearest normal match fallback for rotated elements
+            meta = max(
+                face_meta_by_normal_key.items(),
+                key=lambda item: item[0][0] * n[0] + item[0][1] * n[1] + item[0][2] * n[2],
+            )[1]
+        tagged_quads[(axis, sign)] = (q_pos, q_uv, meta)
+
+    bev = bevel_box(
+        center, axes, half_extents, tagged_quads, bevel_cm,
+        tex_size=tex_size, normal_mode='smooth', uv_inset_texels=0.5,
+    )
+    pos_list, nrm_list, uv_list = bev['positions'], bev['normals'], bev['uvs']
+    # Group by (slot, alpha) so vertices inherit their parent face's UV axis Alpha with clean color seams.
+    by_slot_alpha = {}
+    for tri, meta in zip(bev['triangles'], bev['triangle_extras']):
+        by_slot_alpha.setdefault(meta, []).append(tri)
+
+    for (slot, alpha), slot_tris in by_slot_alpha.items():
+        remap, s_verts, s_nrms, s_uvs, s_tris = {}, [], [], [], []
+        for a, b, c in slot_tris:
+            mapped = []
+            for vi in (a, c, b):  # Flip back to UE left-handed outward winding
+                nv = remap.get(vi)
+                if nv is None:
+                    nv = len(s_verts)
+                    remap[vi] = nv
+                    p, n, u = pos_list[vi], nrm_list[vi], uv_list[vi]
+                    s_verts.append(unreal.Vector(p[0], p[1], p[2]))
+                    s_nrms.append(unreal.Vector(n[0], n[1], n[2]))
+                    s_uvs.append(unreal.Vector2D(u[0], u[1]))
+                mapped.append(nv)
+            s_tris.append(unreal.IntVector(mapped[0], mapped[1], mapped[2]))
+        buffers = unreal.GeometryScriptSimpleMeshBuffers(
+            vertices=s_verts,
+            triangles=s_tris,
+            normals=s_nrms,
+            uv0=s_uvs,
+            vertex_colors=[unreal.LinearColor(1.0, 1.0, 1.0, float(alpha))] * len(s_verts),
+        )
+        unreal.GeometryScript_MeshEdits.append_buffers_to_mesh(target_mesh, buffers, material_id=int(slot))
+    return True
+
+
+def _dynamic_mesh_from_faces(uv_mode, faces, *, bevel=0.0):
+    """由已收集的面构建 DynamicMesh；bevel > 0 时对完整 6 面盒元素施加微倒角（厘米 = bevel * 6.25）。"""
     target_mesh = _new_dynamic_mesh()
     uv_tris_by_alpha = {0.92: [], 0.94: [], 0.96: [], 0.98: []}
+    bevel_cm = float(bevel or 0.0) * (BLOCK_SIZE_CM / 16.0)
+
+    if bevel_cm > 0.0:
+        by_elem = {}
+        for face in faces:
+            by_elem.setdefault(face.get("element_index", 0), []).append(face)
+        for elem_faces in by_elem.values():
+            if _append_beveled_block_element(target_mesh, elem_faces, bevel_cm, uv_mode):
+                continue
+            for face in elem_faces:
+                _append_block_face(
+                    target_mesh, face["face_name"], face["vertices"],
+                    face["uv_corners"], face["slot"], uv_mode, uv_tris_by_alpha,
+                )
+        _finish_uv_colors(target_mesh, uv_tris_by_alpha)
+        return target_mesh
+
     for face in faces:
         _append_block_face(
             target_mesh,
@@ -1508,7 +1666,7 @@ def _collect_block_model(model_path, model_data, fluid_level=0):
     slot_of = {}
     faces = []
 
-    for element in elements:
+    for element_index, element in enumerate(elements):
         bounds_from = element.get("from")
         bounds_to = element.get("to")
         if not bounds_from or not bounds_to:
@@ -1547,6 +1705,7 @@ def _collect_block_model(model_path, model_data, fluid_level=0):
                 face_indices.reverse()
 
             faces.append({
+                "element_index": element_index,
                 "from": from_key,
                 "to": to_key,
                 "rotation": rotation_key,
@@ -1571,27 +1730,39 @@ def _collect_block_model(model_path, model_data, fluid_level=0):
     return ("block", uv_mode, faces)
 
 
-def _dynamic_mesh_from_collected(collected):
+def _dynamic_mesh_from_collected(collected, *, bevel=0.0):
     """由收集结果构建 DynamicMesh。物品不在此处理。"""
     if collected[0] == "fluid":
         return _fluid_dynamic_mesh(collected[1])
     _, uv_mode, faces = collected
-    return _dynamic_mesh_from_faces(uv_mode, faces)
+    return _dynamic_mesh_from_faces(uv_mode, faces, bevel=bevel)
 
 
 def _first_static_mesh(imported_assets) -> unreal.StaticMesh:
     """从导入结果中取第一个 StaticMesh"""
     return next((asset for asset in imported_assets if isinstance(asset, unreal.StaticMesh)), None)
 
-def _generate_collision(mesh, count=4, verts=16, precision=100000):
-    """为 StaticMesh 生成凸包碰撞，完成后保存，使碰撞写入资产"""
+def _generate_collision(mesh, count=4, verts=16, precision=100000, *, box_only=False):
+    """为 StaticMesh 生成碰撞并保存：六面完整方块用简单盒体并标记 SimpleAndComplex，其余生成凸包。"""
     mesh_subsystem = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
-    mesh_subsystem.set_convex_decomposition_collisions(
-        mesh,
-        hull_count=count,
-        max_hull_verts=verts,
-        hull_precision=precision,
-    )
+    if box_only:
+        mesh_subsystem.remove_collisions(mesh)
+        shape_enum = getattr(unreal, "ScriptCollisionShapeType", unreal.ScriptingCollisionShapeType)
+        mesh_subsystem.add_simple_collisions(mesh, shape_enum.BOX)
+        body = mesh.get_editor_property("body_setup")
+        if body is not None:
+            body.set_editor_property(
+                "collision_trace_flag",
+                unreal.CollisionTraceFlag.CTF_USE_SIMPLE_AND_COMPLEX,
+            )
+        unreal.EditorAssetLibrary.set_metadata_tag(mesh, COLLISION_POLICY_TAG, SIMPLE_AND_COMPLEX_POLICY)
+    else:
+        mesh_subsystem.set_convex_decomposition_collisions(
+            mesh,
+            hull_count=count,
+            max_hull_verts=verts,
+            hull_precision=precision,
+        )
     return unreal.EditorAssetLibrary.save_loaded_asset(mesh)
     
 
@@ -1664,11 +1835,17 @@ def import_block(
     max_resolution=128,
     reload=False,
     fluid_level=0,
+    bevel=0.0,
 ) -> unreal.StaticMesh:
-    """从模型路径或名称导入方块网格；支持 fluid_level，旧 UV 编码需 reload=True。"""
+    """从模型路径或名称导入方块网格；支持 fluid_level 与显式可选微倒角 bevel（MC 像素，默认 0 关闭；适合近景独立道具）。"""
+    from mineprep.bevel import BEVEL_META_WIDTH, normalize_bevel
+
+    bevel_px = normalize_bevel(bevel)
     source, source_name, destination_path = _resolve_import_source(filepath, "block", destination_path)
     suffix = source.suffix.lower()
     base_name = _sanitize_asset_name(asset_name or source_name)
+    if bevel_px > 0.0 and asset_name is None:
+        base_name = f"{base_name}_b{int(round(bevel_px * 100)):02d}"
 
     if suffix == ".json":
         try:
@@ -1695,6 +1872,11 @@ def import_block(
                     if category == 'block' and unreal.EditorAssetLibrary.get_metadata_tag(
                             existing_mesh, 'MineprepMeshStyleVersion') != str(_MESH_STYLE_VERSION):
                         raise ValueError(f'{target_mesh_path}: mesh UV encoding is outdated; re-import with reload=True')
+                    if category == 'block':
+                        want_bevel_tag = f'{bevel_px:.4g}' if bevel_px > 0.0 else ''
+                        have_bevel_tag = unreal.EditorAssetLibrary.get_metadata_tag(existing_mesh, BEVEL_META_WIDTH)
+                        if have_bevel_tag != want_bevel_tag:
+                            raise ValueError(f'{target_mesh_path}: bevel setting changed ({have_bevel_tag!r} != {want_bevel_tag!r}); re-import with reload=True')
                     unreal.log(f"import_block (json): Asset already exists, skipping: {target_mesh_path}")
                     return existing_mesh
 
@@ -1711,28 +1893,32 @@ def import_block(
                     reload=reload,
                 )
 
-            style_key = _style_key(collected)
+            style_key = _style_key(collected, bevel=bevel_px)
             if collected[0] == "fluid":
                 texture_files = [collected[2], collected[3]]
             else:
                 texture_files = _texture_files_in_slot_order(collected[2])
             materials = _materials_for_files(texture_files, destination_path, reload=reload)
 
+            is_simple_cube = (collected[0] == "block" and _model_is_simple_cube(model_data))
             if not reload:
-                cloned = _clone_styled_mesh(style_key, target_mesh_path, materials)
+                cloned = _clone_styled_mesh(style_key, target_mesh_path, materials, simple_cube=is_simple_cube, bevel=bevel_px)
                 if cloned is not None:
                     return cloned
 
-            dynamic_mesh = _dynamic_mesh_from_collected(collected)
+            dynamic_mesh = _dynamic_mesh_from_collected(collected, bevel=bevel_px)
             try:
                 mesh_asset = _create_static_mesh_asset(
                     dynamic_mesh,
                     target_mesh_path,
                     materials,
+                    preserve_normals=(bevel_px > 0.0),
                 )
                 unreal.EditorAssetLibrary.set_metadata_tag(mesh_asset, 'MineprepModelFrame', MODEL_FRAME)
                 unreal.EditorAssetLibrary.set_metadata_tag(mesh_asset, 'MineprepMeshStyleVersion', str(_MESH_STYLE_VERSION))
-                _remember_style(style_key, target_mesh_path, _generate_collision(mesh_asset))
+                if bevel_px > 0.0:
+                    unreal.EditorAssetLibrary.set_metadata_tag(mesh_asset, BEVEL_META_WIDTH, f'{bevel_px:.4g}')
+                _remember_style(style_key, target_mesh_path, _generate_collision(mesh_asset, box_only=is_simple_cube))
                 unreal.log(f"import_block created from json: {mesh_asset.get_path_name()}")
                 return mesh_asset
             finally:

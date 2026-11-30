@@ -12,35 +12,52 @@ from . import names
 DEFAULT_SAVE_PATH = '/Game/mc/entity/'
 
 
-def automatic_name(entries, face_mode='none'):
+def automatic_name(entries, face_mode='none', bend_mode='none', bevel=0.0, extrude_mode='none'):
     seen, words = set(), []
     for entry in entries:
         for word in clean_name(entry.id).split('_'):
             words.append('' if word in seen else word)
             seen.add(word)
     base = '_'.join(words).strip('_')[:90]
-    if base and len(entries) == 1 and face_mode in ('2d', '3d'):
-        return f'{base}_{face_mode.upper()}'
+    if base and len(entries) == 1:
+        suffixes = []
+        if bend_mode in ('smooth', 'sharp'):
+            suffixes.append(bend_mode.capitalize())
+        if face_mode in ('2d', '3d'):
+            suffixes.append(face_mode.upper())
+        if float(bevel or 0.0) > 0.0:
+            suffixes.append('Bevel')
+        if extrude_mode == 'all':
+            suffixes.append('Extrude')
+        elif extrude_mode == 'head':
+            suffixes.append('ExtrudeHead')
+        elif extrude_mode == 'body':
+            suffixes.append('ExtrudeBody')
+        if suffixes:
+            return base + '_' + '_'.join(suffixes)
     return base
 
 
-def recipe(entries, expansion, random_scale=0.):
+def recipe(entries, expansion, random_scale=0., bevel=0.0):
     if not math.isfinite(expansion) or expansion < 0:
         raise ValueError('Invalid expansion')
     if not math.isfinite(random_scale) or random_scale < 0:
         raise ValueError('Invalid random scale')
-    if len(entries) == 1 and random_scale == 0:
+    bevel = round(float(bevel or 0.0), 4)
+    if len(entries) == 1 and random_scale == 0 and bevel == 0.0:
         return entries[0].key
     payload = {'entries':[e.key for e in entries], 'expansion':round(expansion,8)}
     if random_scale:
         payload['random'] = round(random_scale, 8)
+    if bevel > 0.0:
+        payload['bevel'] = bevel
     return json.dumps(payload, separators=(',',':'))
 
 
-def aggregate_entry(entries, name, expansion, random_scale=0.):
+def aggregate_entry(entries, name, expansion, random_scale=0., bevel=0.0):
     display = ' + '.join(e.name for e in entries)
     return replace(entries[0], id=name, name=display,
-                   key=recipe(entries, expansion, random_scale), model=' + '.join(e.model for e in entries),
+                   key=recipe(entries, expansion, random_scale, bevel), model=' + '.join(e.model for e in entries),
                    translations=names.translations(display),
                    search_text=names.normalize(name + ' ' + ' '.join(e.search_text for e in entries)))
 

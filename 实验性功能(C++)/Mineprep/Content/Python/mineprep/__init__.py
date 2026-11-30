@@ -59,6 +59,20 @@ _EXPORTS = {
     "rig": (
         "Rig",
     ),
+    "mob.body_rig": (
+        "describe_body_rig", "add_body_rig", "add_ik_rig", "switch_body_ik_fk", "bake_body_to_rig",
+        "BIPED_RIG_PATH", "QUADRUPED_RIG_PATH",
+    ),
+    "mob.body_solver": (
+        "ensure_body_rig",
+    ),
+    "mob.physics_rig": (
+        "describe_physics_rig", "add_physics_rig", "reset_physics", "apply_physics_impulse",
+        "bake_physics", "bake_physics_to_fk",
+    ),
+    "mob.physics_solver": (
+        "ensure_physics_rig", "PHYSICS_RIG_PATH",
+    ),
     "sequencer_tools": (
         "keyframe", "orbit", "spline",
     ),
@@ -74,7 +88,7 @@ _EXPORTS = {
     "model": (
         "LowPolyModel", "SkeletalModel",
     ),
-    "face.protocol": (
+    "mob.face.protocol": (
         "FACE_CURVES", "FACE3D_CORRECTIVE_MORPHS", "FACE_BONES_STANDARD", "FACE_BONES_ADVANCED",
         "supported_face_curves",
     ),
@@ -86,7 +100,7 @@ _EXPORTS = {
     "reloading": (
         "reload",
     ),
-    "face": (
+    "mob.face": (
         "add_face_rig", "bake_face_to_rig", "describe_actor_capabilities", "setup_face_skeleton",
         "ensure_face2d_material", "ensure_face3d_material", "ensure_face3d_post_process_abp",
         "ensure_face3d_solver_rig", "ensure_face_control_rig", "create_face2d_material",
@@ -99,7 +113,7 @@ __all__ = [*_PUBLIC_MODULE, "mcvars", "unreal"]
 
 
 def __getattr__(name):
-    if name in _EXPORTS or name in ("inventory", "model_assets", "structure_data"):
+    if name in _EXPORTS or name in ("face", "inventory", "mob", "model_assets", "structure_data"):
         return import_module("." + name, __name__)
     if name == "unreal":
         from .utils import unreal

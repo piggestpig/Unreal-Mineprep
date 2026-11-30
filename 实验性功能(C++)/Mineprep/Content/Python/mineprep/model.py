@@ -1022,14 +1022,18 @@ class SkeletalModel:
             groups[bone]._parts = deepcopy(pose._parts)
         return result
 
-    def to_glb(self):
-        return self._encode(self.name)
+    def to_glb(self, *, bevel=0.0, normal_mode='smooth'):
+        return self._encode(self.name, bevel=bevel, normal_mode=normal_mode)
 
-    def _encode(self, name):
+    def _encode(self, name, *, bevel=0.0, normal_mode='smooth'):
         mesh, surfaces = _skeletal_recipe(self)
-        return encode_rigid_glb(mesh, name, surfaces)
+        data = encode_rigid_glb(mesh, name, surfaces)
+        if bevel:
+            from mineprep.bevel import bevel_glb
+            data = bevel_glb(data, bevel_px=bevel, normal_mode=normal_mode)
+        return data
 
-    def bake(self, name=None, *, destination_path='/Game/mc/entity', reload=False):
+    def bake(self, name=None, *, destination_path='/Game/mc/entity', reload=False, bevel=0.0, normal_mode='smooth'):
         """Save a new mesh, or explicitly update a prior bake with the same reference skeleton."""
         from mineprep.model_assets import COMPLETE, RECIPE, SOURCE, publish_skinned_glb
 
@@ -1049,7 +1053,7 @@ class SkeletalModel:
                 raise ValueError(f'Cannot update a foreign or incomplete SkeletalModel bake: {destination}')
         elif lib.does_directory_have_assets(folder):
             raise ValueError(f'Asset folder is occupied. Choose a different name: {folder}')
-        data = self._encode(asset_name)
+        data = self._encode(asset_name, bevel=bevel, normal_mode=normal_mode)
         cache = Path(ue.Paths.project_dir()) / 'Intermediate' / 'MineprepModels'
         path = cache_model_source(cache, asset_name + '.glb', data)
         return publish_skinned_glb((folder, asset_name, existing), path, owner=owner)

@@ -1,5 +1,5 @@
 """Shared Minecraft face protocol, geometry and editor asset helpers."""
-from importlib import import_module
+from importlib import import_module as _import_module
 
 from .protocol import (
     DEFAULT_EYE_BOUNDS,
@@ -44,6 +44,8 @@ from .protocol import (
     supported_face_curves,
 )
 
+__all__ = [name for name in globals() if not name.startswith('_') and name != 'protocol']
+
 _EDITOR_AND_GEOMETRY = {
     "add_face_rig": "face_rig",
     "bake_face_to_rig": "face_rig",
@@ -70,4 +72,8 @@ _EDITOR_AND_GEOMETRY = {
 def __getattr__(name):
     if name not in _EDITOR_AND_GEOMETRY:
         raise AttributeError(name)
-    return getattr(import_module("." + _EDITOR_AND_GEOMETRY[name], __name__), name)
+    return getattr(_import_module("." + _EDITOR_AND_GEOMETRY[name], __name__), name)
+
+
+def __dir__():
+    return sorted(set(globals()) | _EDITOR_AND_GEOMETRY.keys())

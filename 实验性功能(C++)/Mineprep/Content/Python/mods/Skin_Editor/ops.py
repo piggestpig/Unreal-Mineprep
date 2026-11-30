@@ -132,6 +132,9 @@ def refresh(mod, _selection_set=None, reset_index=True):
             body_msg = i18n('未选中 Actor', 'No actor selected')
         _set_text(mod._body_title, body_msg)
         _set_text(mod._head_title, i18n('无头部', 'No Head'))
+        wardrobe_tab = getattr(mod, '_wardrobe', None)
+        if wardrobe_tab is not None:
+            wardrobe_tab.refresh()
         return
 
     main = util.pick_main(skms, actor)
@@ -139,4 +142,17 @@ def refresh(mod, _selection_set=None, reset_index=True):
     _set_object(mod._body_view, main)
     _set_object(mod._head_view, head)
     _set_text(mod._body_title, actor.get_actor_label())
-    _set_text(mod._head_title, head.get_name() if head else i18n('无头部', 'No Head'))
+    if head:
+        head_label = head.get_name()
+    else:
+        has_head_bone = (
+            main is not None
+            and main.get_skeletal_mesh_asset() is not None
+            and any(main.get_bone_index(b) >= 0 for b in ('real_head', 'head', 'head_parts', 'Head'))
+        )
+        head_label = i18n('头部与身体共用网格', 'Head shares body mesh') if has_head_bone else i18n('无头部', 'No Head')
+    _set_text(mod._head_title, head_label)
+
+    wardrobe_tab = getattr(mod, '_wardrobe', None)
+    if wardrobe_tab is not None:
+        wardrobe_tab.refresh()

@@ -273,15 +273,13 @@ If the file log is unavailable and the 20,000-entry engine log fallback has lost
 
 | Need | Method |
 |------|--------|
-| Quick scene view | MCP `EditorToolset.EditorAppToolset.CaptureViewport`, `bShowUI=false`; inline image follows viewport dimensions |
+| Quick scene view (preferred, saves PNG directly) | MCP `mcptools.PythonTools.capture_viewport`, `show_ui=false`; wraps `CaptureViewport` in-process and returns a local `.png` path (no large Base64 payload) |
+| Raw Base64 scene view (fallback) | MCP `EditorToolset.EditorAppToolset.CaptureViewport`, `bShowUI=false`; returns Base64 PNG JSON |
 | Fixed-resolution PNG / MP4, or an alternative if MCP scene capture fails | [RenderPanel presets](api.md#rendering-renderpanel), via the Python bridge or console |
-| Python viewport PNG | `mineprep.screenshot(size=(1920, 1080), path=...)`; asynchronous |
+| Python viewport PNG | `mcptools.capture_viewport_to_file(...)` (synchronous PNG) or `mineprep.screenshot(size=(1920, 1080), path=...)` (asynchronous) |
 | Editor UI | MCP `CaptureEditorImage`, or widget capture above; RenderPanel renders the scene only |
 
-Discover the live `CaptureViewport` schema. If omitted arguments fail, use
-`GetCameraTransform` and pass the transform plus an `annotations` object with
-`gridSpacing=0`, `gridExtent=0`, `gridHeight=0`, `maxLabelDistance=0`,
-`maxLabels=0`, `classFilter={"refPath":"/Script/Engine.Actor"}`.
+Prefer `mcptools.PythonTools.capture_viewport` for scene checks: omit `location`/`rotation` to capture the active viewport camera, or pass `'x,y,z'` / `'pitch,yaw,roll'` (or JSON objects) plus an optional `output_path` (defaults to `Saved/Screenshots/MCP/`). If using raw `EditorToolset.EditorAppToolset.CaptureViewport` directly and omitted arguments fail, use `GetCameraTransform` and pass the transform plus an `annotations` object with `gridSpacing=0`, `gridExtent=0`, `gridHeight=0`, `maxLabelDistance=0`, `maxLabels=0`, `classFilter={"refPath":"/Script/Engine.Actor"}`.
 
 ```python
 import mineprep

@@ -351,12 +351,6 @@
       "zh-Hant": "淡出時長",
       "_native": "en"
     },
-    "FaceProps.StartAtPlayhead": {
-      "en": "Start at Playhead",
-      "zh": "从播放头开始",
-      "zh-Hant": "從播放頭開始",
-      "_native": "en"
-    },
     "AutoBlinkProps.Duration": {
       "en": "Duration (0 = Full Sequence)",
       "zh": "时长（0 = 铺满序列）",
@@ -448,6 +442,334 @@
       "zh": "闭眼保持时长",
       "zh-Hant": "閉眼保持時長",
       "_native": "en"
+    },
+    "身体绑定": {
+      "zh": "身体绑定",
+      "zh-Hant": "身體綁定",
+      "en": "Body Rig"
+    },
+    "挂载": {
+      "zh": "挂载",
+      "zh-Hant": "掛載",
+      "en": "Add Rig"
+    },
+    "烘焙所选区间": {
+      "zh": "烘焙所选区间",
+      "zh-Hant": "烘焙所選區間",
+      "en": "Bake Selected Range"
+    },
+    "左腿": {
+      "zh": "左腿",
+      "zh-Hant": "左腿",
+      "en": "Left Leg"
+    },
+    "右腿": {
+      "zh": "右腿",
+      "zh-Hant": "右腿",
+      "en": "Right Leg"
+    },
+    "左臂": {
+      "zh": "左臂",
+      "zh-Hant": "左臂",
+      "en": "Left Arm"
+    },
+    "右臂": {
+      "zh": "右臂",
+      "zh-Hant": "右臂",
+      "en": "Right Arm"
+    },
+    "左前腿": {
+      "zh": "左前腿",
+      "zh-Hant": "左前腿",
+      "en": "Left Front Leg"
+    },
+    "右前腿": {
+      "zh": "右前腿",
+      "zh-Hant": "右前腿",
+      "en": "Right Front Leg"
+    },
+    "左后腿": {
+      "zh": "左后腿",
+      "zh-Hant": "左后腿",
+      "en": "Left Hind Leg"
+    },
+    "右后腿": {
+      "zh": "右后腿",
+      "zh-Hant": "右后腿",
+      "en": "Right Hind Leg"
+    },
+    "身体绑定已更新": {
+      "zh": "身体绑定已更新",
+      "zh-Hant": "身體綁定已更新",
+      "en": "Body rig updated"
+    },
+    "请在 Sequencer 中选定非空的时间范围。": {
+      "zh": "请在 Sequencer 中选定非空的时间范围。",
+      "zh-Hant": "請在 Sequencer 中選定非空的時間範圍。",
+      "en": "Select a non-empty time range in Sequencer."
+    },
+    "身体绑定操作失败": {
+      "zh": "身体绑定操作失败",
+      "zh-Hant": "身體綁定操作失敗",
+      "en": "Body rig operation failed"
+    },
+    "物理绑定": {
+      "zh": "物理绑定",
+      "en": "Physics Rig"
+    },
+    "重置": {
+      "zh": "重置",
+      "en": "Reset"
+    },
+    "当前帧打键": {
+      "zh": "当前帧打键",
+      "en": "Key Current Frame"
+    },
+    "物理权重": {
+      "zh": "物理权重",
+      "en": "Physics Weight"
+    },
+    "布娃娃": {
+      "zh": "布娃娃",
+      "en": "Ragdoll"
+    },
+    "跟随幅度": {
+      "zh": "跟随幅度",
+      "en": "Follow Amount"
+    },
+    "腿部跟随": {
+      "zh": "腿部跟随",
+      "en": "Follow Legs"
+    },
+    "跟随强度": {
+      "zh": "跟随强度",
+      "en": "Follow Strength"
+    },
+    "阻尼": {
+      "zh": "阻尼",
+      "en": "Damping"
+    },
+    "自动碰撞": {
+      "zh": "自动碰撞",
+      "en": "Automatic Collision"
+    },
+    "关闭碰撞": {
+      "zh": "关闭碰撞",
+      "en": "Collision Off"
+    },
+    "静态场景碰撞": {
+      "zh": "静态场景碰撞",
+      "en": "Static Scene Collision"
+    },
+    "物理动画路径": {
+      "zh": "物理动画路径",
+      "zh-Hant": "物理動畫路徑",
+      "en": "Physics Animation Path"
+    },
+    "物理绑定已更新": {
+      "zh": "物理绑定已更新",
+      "zh-Hant": "物理綁定已更新",
+      "en": "Physics rig updated"
+    },
+    "烘焙物理动画": {
+      "zh": "烘焙物理动画",
+      "zh-Hant": "烘焙物理動畫",
+      "en": "Bake Physics"
+    },
+    "烘焙到 FK 绑定": {
+      "zh": "烘焙到 FK 绑定",
+      "zh-Hant": "烘焙到 FK 綁定",
+      "en": "Bake to FK Rig"
+    },
+    "物理动画已烘焙到 FK 绑定": {
+      "zh": "物理动画已烘焙到 FK 绑定",
+      "zh-Hant": "物理動畫已烘焙到 FK 綁定",
+      "en": "Physics baked to FK Control Rig"
+    },
+    "请先打开一个关卡序列。": {
+      "zh": "请先打开一个关卡序列。",
+      "zh-Hant": "請先開啟一個關卡序列。",
+      "en": "Open a Level Sequence first."
+    },
+    "原位起身（保留水平落点）": {
+      "zh": "原位起身（保留水平落点）",
+      "zh-Hant": "原位起身（保留水平落點）",
+      "en": "Recover In Place"
+    },
+    "作用部位": {
+      "zh": "作用部位",
+      "zh-Hant": "作用部位",
+      "en": "Impulse Target"
+    },
+    "全身": {
+      "zh": "全身",
+      "zh-Hant": "全身",
+      "en": "All Bodies"
+    },
+    "躯干": {
+      "zh": "躯干",
+      "zh-Hant": "軀幹",
+      "en": "Body / Torso"
+    },
+    "头部": {
+      "zh": "头部",
+      "zh-Hant": "頭部",
+      "en": "Head"
+    },
+    "骨盆": {
+      "zh": "骨盆",
+      "zh-Hant": "骨盆",
+      "en": "Pelvis"
+    },
+    "双臂": {
+      "zh": "双臂",
+      "zh-Hant": "雙臂",
+      "en": "Arms"
+    },
+    "双腿": {
+      "zh": "双腿",
+      "zh-Hant": "雙腿",
+      "en": "Legs"
+    },
+    "控制绑定": {
+      "zh": "控制绑定",
+      "zh-Hant": "控制綁定",
+      "en": "Control Rig"
+    },
+    "表情绑定": {
+      "zh": "表情绑定",
+      "zh-Hant": "表情綁定",
+      "en": "Face Rig"
+    },
+    "挂载表情绑定": {
+      "zh": "挂载表情绑定",
+      "zh-Hant": "掛載表情綁定",
+      "en": "Add Face Rig"
+    },
+    "烘焙表情到绑定": {
+      "zh": "烘焙表情到绑定",
+      "zh-Hant": "烘焙表情到綁定",
+      "en": "Bake Face to Rig"
+    },
+    "请先选择骨骼网格体生物": {
+      "zh": "请先选择骨骼网格体生物",
+      "zh-Hant": "請先選擇骨骼網格體生物",
+      "en": "Select a SkeletalMesh mob first"
+    },
+    "当前角色未检测到表情曲线": {
+      "zh": "当前角色未检测到表情曲线",
+      "zh-Hant": "目前角色未偵測到表情曲線",
+      "en": "No facial curves detected on target"
+    },
+    "支持表情": {
+      "zh": "支持表情",
+      "zh-Hant": "支援表情",
+      "en": "Facial support"
+    },
+    "表情绑定已挂载": {
+      "zh": "表情绑定已挂载",
+      "zh-Hant": "表情綁定已掛載",
+      "en": "Face rig mounted"
+    },
+    "表情已烘焙到绑定": {
+      "zh": "表情已烘焙到绑定",
+      "zh-Hant": "表情已烘焙到綁定",
+      "en": "Face baked to rig"
+    },
+    "表情绑定操作失败": {
+      "zh": "表情绑定操作失败",
+      "zh-Hant": "表情綁定操作失敗",
+      "en": "Face rig operation failed"
+    },
+    "碰撞模式": {
+      "zh": "碰撞模式",
+      "zh-Hant": "碰撞模式",
+      "en": "Collision Mode"
+    },
+    "物理效果与碰撞": {
+      "zh": "物理效果与碰撞",
+      "zh-Hant": "物理效果與碰撞",
+      "en": "Physics Effects & Collision"
+    },
+    "重力倍率": {
+      "zh": "重力倍率",
+      "zh-Hant": "重力倍率",
+      "en": "Gravity Scale"
+    },
+    "起身过渡": {
+      "zh": "起身过渡",
+      "zh-Hant": "起身過渡",
+      "en": "Recovery Time"
+    },
+    "击飞冲量 (cm/s)": {
+      "zh": "击飞冲量 (cm/s)",
+      "zh-Hant": "擊飛衝量 (cm/s)",
+      "en": "Impulse (cm/s)"
+    },
+    "当前帧施加冲量": {
+      "zh": "当前帧施加冲量",
+      "zh-Hant": "目前影格施加衝量",
+      "en": "Apply Impulse at Playhead"
+    },
+    "冲量会在当前帧递增触发器，作用于头部/躯干等局部部位可自然带动全身翻滚。": {
+      "zh": "冲量会在当前帧递增触发器，作用于头部/躯干等局部部位可自然带动全身翻滚。",
+      "zh-Hant": "衝量會在目前影格遞增觸發器，作用於頭部/軀幹等局部部位可自然帶動全身翻滾。",
+      "en": "Increments Impulse Trigger at playhead; targeting head or body drives natural full-body tumble."
+    },
+    "场景碰撞": {
+      "zh": "场景碰撞",
+      "zh-Hant": "場景碰撞",
+      "en": "Scene Collision"
+    },
+    "自碰撞": {
+      "zh": "自碰撞",
+      "zh-Hant": "自碰撞",
+      "en": "Self Collision"
+    },
+    "应用碰撞设置": {
+      "zh": "应用碰撞设置",
+      "zh-Hant": "套用碰撞設定",
+      "en": "Apply Collision Settings"
+    },
+    "原地更新场景碰撞与自碰撞设置（保留已有关键帧）；普通挂载、打键与施加冲量不会覆盖角色已有碰撞设置。": {
+      "zh": "原地更新场景碰撞与自碰撞设置（保留已有关键帧）；普通挂载、打键与施加冲量不会覆盖角色已有碰撞设置。",
+      "zh-Hant": "原地更新場景碰撞與自碰撞設定（保留已有關鍵影格）；一般掛載、打鍵與施加衝量不會覆蓋角色已有碰撞設定。",
+      "en": "Updates Scene/Self Collision in place while keeping existing keys; ordinary Mount, Key, and Impulse never overwrite existing collision settings."
+    },
+    "碰撞设置已应用": {
+      "zh": "碰撞设置已应用",
+      "zh-Hant": "碰撞設定已套用",
+      "en": "Collision settings applied"
+    },
+    "仅导出资产（已保留原轨）": {
+      "zh": "仅导出资产（已保留原轨）",
+      "zh-Hant": "僅匯出資產（已保留原軌）",
+      "en": "Asset exported only (tracks kept)"
+    },
+    "物理烘焙与落轨": {
+      "zh": "物理烘焙与落轨",
+      "zh-Hant": "物理烘焙與落軌",
+      "en": "Physics Bake & Track"
+    },
+    "烘焙后自动落轨并停用物理绑定": {
+      "zh": "烘焙后自动落轨并停用物理绑定",
+      "zh-Hant": "烘焙後自動落軌並停用物理綁定",
+      "en": "Auto Place on Track & Disable Physics Rig"
+    },
+    "已自动落轨": {
+      "zh": "已自动落轨",
+      "zh-Hant": "已自動落軌",
+      "en": "Placed on track"
+    },
+    "已在当前帧施加冲量": {
+      "zh": "已在当前帧施加冲量",
+      "zh-Hant": "已在目前影格施加衝量",
+      "en": "Impulse keyed at playhead"
+    },
+    "物理绑定操作失败": {
+      "zh": "物理绑定操作失败",
+      "zh-Hant": "物理綁定操作失敗",
+      "en": "Physics rig operation failed"
     }
   }
 }

@@ -138,8 +138,11 @@ class _FaceSurface:
                  'u_dir', 'v_dir', 'n_dir', 'px_u', 'px_v', 'px_avg', 'bone_slot', 'bone_name', 'clean_uv')
 
     def __init__(self, verts, quad, uv_rect, tw: float, th: float, bone_slot: int, bone_name: str, skin_uv):
-        self.u0, self.v0, self.u1, self.v1 = (float(x) for x in uv_rect)
-        self.c00, self.c10, self.c11, self.c01 = _ordered_front_corners(verts, quad, uv_rect, tw, th)
+        # Use the matched quad's actual UV bounds so beveled front faces (inset by ~0.05-0.25 px)
+        # preserve exact 1px world scale and meet the 4 beveled borders watertightly with zero shift.
+        actual = _quad_uv_px_bounds(verts, quad, tw, th)
+        self.u0, self.v0, self.u1, self.v1 = (float(x) for x in actual)
+        self.c00, self.c10, self.c11, self.c01 = _ordered_front_corners(verts, quad, actual, tw, th)
         du = max(self.u1 - self.u0, 1e-4)
         dv = max(self.v1 - self.v0, 1e-4)
         u_vec = _sub3(self.c10, self.c00)
@@ -367,7 +370,7 @@ def _quad_uv_px_bounds(verts, quad, tw: float, th: float):
     return (min(us), min(vs), max(us), max(vs))
 
 
-def _rect_matches(actual, expected, tol: float = 0.15) -> bool:
+def _rect_matches(actual, expected, tol: float = 0.60) -> bool:
     return all(abs(float(a) - float(b)) <= tol for a, b in zip(actual, expected))
 
 
@@ -513,6 +516,38 @@ def upgrade_face_glb(data: bytes, spec: dict, *, mode: str = '2d', options: dict
 
     wind_sign = _detect_winding_sign(verts, tris)
 
+    def _connected_slot_verts(slot: int, seed_verts) -> set[int]:
+        """Flood-fill all vertices on `slot` sharing quantized 3D positions with `seed_verts`."""
+        def _q(p):
+            return (round(p[0], 5), round(p[1], 5), round(p[2], 5))
+
+        slot_tris = [
+            (a, b, c) for a, b, c, _ in tris
+            if verts[a].joint == slot and verts[b].joint == slot and verts[c].joint == slot
+        ]
+        pos_to_tris: dict[tuple, list[int]] = {}
+        for ti, (a, b, c) in enumerate(slot_tris):
+            for vi in (a, b, c):
+                pos_to_tris.setdefault(_q(verts[vi].pos), []).append(ti)
+
+        visited_t: set[int] = set()
+        stack = []
+        for vi in seed_verts:
+            for ti in pos_to_tris.get(_q(verts[vi].pos), ()):
+                if ti not in visited_t:
+                    visited_t.add(ti)
+                    stack.append(ti)
+        out_v = set(seed_verts)
+        while stack:
+            cur = stack.pop()
+            for vi in slot_tris[cur]:
+                out_v.add(vi)
+                for nb in pos_to_tris.get(_q(verts[vi].pos), ()):
+                    if nb not in visited_t:
+                        visited_t.add(nb)
+                        stack.append(nb)
+        return out_v
+
     # 1. Promote merged cuboids (e.g. wolf/pig/cat/cow snout -> nose, ears -> ear_l/ear_r)
     for rule in spec.get('promote_cuboids', ()):
         src_bone = rule['source_bone']
@@ -524,7 +559,16 @@ def upgrade_face_glb(data: bytes, spec: dict, *, mode: str = '2d', options: dict
             uv_px = _quad_uv_px_bounds(verts, cub['plus_x'], tw, th)
             if not _rect_matches(uv_px, rule['plus_x_uv']):
                 continue
-            mn, mx = cub['min'], cub['max']
+            if len(cub['quads']) == 6:
+                target_vids = {vi for q in cub['quads'] for vi in q['verts']}
+                mn, mx = cub['min'], cub['max']
+            else:
+                # Beveled cuboid: main faces are separated by bevel strips & corner caps, so
+                # flood-fill the full closed beveled component containing the matched +X face.
+                target_vids = _connected_slot_verts(src_slot, cub['plus_x']['verts'])
+                pts = [verts[vi].pos for vi in target_vids]
+                mn = (min(p[0] for p in pts), min(p[1] for p in pts), min(p[2] for p in pts))
+                mx = (max(p[0] for p in pts), max(p[1] for p in pts), max(p[2] for p in pts))
             mid_z = 0.5 * (mn[2] + mx[2])  # glTF Z == UE Y (Right > 0, Left < 0)
             side = rule.get('side_y')
             if side == 'positive' and mid_z <= 0.0:
@@ -539,9 +583,8 @@ def upgrade_face_glb(data: bytes, spec: dict, *, mode: str = '2d', options: dict
             else:
                 piv = (0.5 * (mn[0] + mx[0]), 0.5 * (mn[1] + mx[1]), mid_z)
             dst_slot = ensure_joint(rule['target_bone'], src_bone, piv)
-            for q in cub['quads']:
-                for vi in q['verts']:
-                    verts[vi].joint = dst_slot
+            for vi in target_vids:
+                verts[vi].joint = dst_slot
 
     # 2. Split 3D visor eyebrows (e.g. breeze outer visor box along symmetry plane glTF Z = 0)
     visor_cfg = spec.get('split_visor_brows')

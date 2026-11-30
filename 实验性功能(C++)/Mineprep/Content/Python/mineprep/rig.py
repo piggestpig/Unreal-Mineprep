@@ -148,7 +148,7 @@ def describe_skeleton(component):
 class Rig:
     """Sequencer 上的 Control Rig 句柄。默认 FK；已有轨保持 layered，新建为 layered。"""
 
-    def __init__(self, target, rig_class=None, *, layered=None, section=None):
+    def __init__(self, target, rig_class=None, *, layered=None, section=None, track=None):
         sequence = _get_active_sequence()
         skm = _resolve_skm(target)
         cls = _resolve_rig_class(rig_class)
@@ -158,8 +158,9 @@ class Rig:
         skm_binding = _ensure_binding(sequence, skm)
 
         lib = unreal.ControlRigSequencerLibrary
-        track = lib.find_or_create_control_rig_track(
-            world(), sequence, cls, skm_binding, layered if layered is not None else True)
+        if track is None:
+            track = lib.find_or_create_control_rig_track(
+                world(), sequence, cls, skm_binding, layered if layered is not None else True)
         if not track:
             throw('无法创建或找到 Control Rig 轨道')
         mcseq._refresh_sequencer()
@@ -291,7 +292,7 @@ class Rig:
             folded = name.casefold()
             matches = next((v for k, v in aliases.items() if k.casefold() == folded), None)
             if matches is None:
-                from mineprep.face import FACE_BONE_ALIASES
+                from mineprep.mob.face import FACE_BONE_ALIASES
                 mapped = FACE_BONE_ALIASES.get(folded)
                 if mapped is not None:
                     matches = next((v for k, v in aliases.items() if k.casefold() == mapped), None)

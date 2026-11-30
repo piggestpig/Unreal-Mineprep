@@ -713,7 +713,7 @@ def _filter_or_register_curves(
     """Filter curves by target capabilities, or register missing ones while preserving existing skeleton flags."""
     if not curve_names:
         return set(), []
-    from mineprep.face import describe_actor_capabilities, setup_face_skeleton
+    from mineprep.mob.face import describe_actor_capabilities, setup_face_skeleton
 
     if register_missing_curves:
         setup_face_skeleton(skeleton, curve_names, preserve_existing=True)
@@ -869,18 +869,18 @@ def apply_animation(json_path, actor, *, sequence, clip=None, time_scale=1.0,
     # spawning an extra FKControlRig track.
     mounted_face_rig = None
     if sparse_curves is not None and sparse_curves:
-        from mineprep.face import FACE_CURVES, find_mounted_face_rig
+        from mineprep.mob.face import FACE_CURVES, find_mounted_face_rig
         if set(sparse_curves) <= set(FACE_CURVES):
             face_key = 'head' if 'head' in components else 'body'
             mounted_face_rig = find_mounted_face_rig(sequence, components[face_key])
 
     if mounted_face_rig is not None:
-        from mineprep.face import (
+        from mineprep.mob.face import (
             describe_actor_capabilities,
             read_mounted_face_look_x,
             sparse_curves_to_face_rig_batches,
         )
-        from mineprep.face.face_rig import _set_channel_default
+        from mineprep.mob.face.face_rig import _set_channel_default
 
         face_key = 'head' if 'head' in components else 'body'
         yield

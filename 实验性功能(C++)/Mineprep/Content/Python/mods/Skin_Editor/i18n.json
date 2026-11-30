@@ -1,9 +1,167 @@
 {
   "Skin_Editor": {
+    "皮肤&装扮编辑器": {
+      "zh": "皮肤&装扮编辑器",
+      "en": "Skin & Wardrobe Editor",
+      "zh-Hant": "皮膚&裝扮編輯器"
+    },
     "皮肤&表情编辑器": {
       "zh": "皮肤&表情编辑器",
       "en": "Skin & Face Editor",
       "zh-Hant": "皮膚&表情編輯器"
+    },
+    "编辑选中角色的皮肤纹理、头部材质与头发/帽子等角色装扮": {
+      "zh": "编辑选中角色的皮肤纹理、头部材质与头发/帽子等角色装扮",
+      "en": "Edit skin textures, head materials, and character wardrobe (hair, hats, accessories)",
+      "zh-Hant": "編輯所選角色的皮膚紋理、頭部材質與頭髮/帽子等角色裝扮"
+    },
+    "装扮": {
+      "zh": "装扮",
+      "en": "Wardrobe",
+      "zh-Hant": "裝扮"
+    },
+    "头部与身体共用网格": {
+      "zh": "头部与身体共用网格",
+      "en": "Head shares body mesh",
+      "zh-Hant": "頭部與身體共用網格"
+    },
+    "WardrobeOptions.category.WardrobeOptions": {
+      "en": "Wardrobe Tuning",
+      "zh": "装扮微调",
+      "zh-Hant": "裝扮微調",
+      "_native": "en"
+    },
+    "WardrobeOptions.AutoEquip": {
+      "en": "Auto-Equip on Click",
+      "zh": "自动切换装扮",
+      "zh-Hant": "自動切換裝扮",
+      "_native": "en"
+    },
+    "WardrobeOptions.HairColor": {
+      "en": "Tint Color",
+      "zh": "发色 / 染色",
+      "zh-Hant": "髮色 / 染色",
+      "_native": "en"
+    },
+    "WardrobeOptions.Offset": {
+      "en": "Offset (cm)",
+      "zh": "位置偏移 (cm)",
+      "zh-Hant": "位置偏移 (cm)",
+      "_native": "en"
+    },
+    "WardrobeOptions.Rotation": {
+      "en": "Rotation",
+      "zh": "旋转微调",
+      "zh-Hant": "旋轉微調",
+      "_native": "en"
+    },
+    "WardrobeOptions.Scale": {
+      "en": "Scale",
+      "zh": "缩放",
+      "zh-Hant": "縮放",
+      "_native": "en"
+    },
+    "WardrobeOptions.AuxCollision": {
+      "en": "Aux Collision Box",
+      "zh": "启用辅助碰撞箱",
+      "zh-Hant": "啟用輔助碰撞箱",
+      "_native": "en"
+    },
+    "WardrobeOptions.CustomDir": {
+      "en": "Custom GLB Directory",
+      "zh": "自定义装扮 GLB 目录",
+      "zh-Hant": "自訂裝扮 GLB 目錄",
+      "_native": "en"
+    },
+    "刷新装扮库": {
+      "zh": "刷新装扮库",
+      "en": "Refresh",
+      "zh-Hant": "重新整理裝扮庫"
+    },
+    "装扮预设": {
+      "zh": "装扮预设",
+      "en": "Wardrobe Presets",
+      "zh-Hant": "裝扮預設"
+    },
+    "穿戴 / 替换": {
+      "zh": "穿戴 / 替换",
+      "en": "Equip / Swap",
+      "zh-Hant": "穿戴 / 替換"
+    },
+    "卸下当前槽位": {
+      "zh": "卸下当前槽位",
+      "en": "Unequip Slot",
+      "zh-Hant": "卸下目前槽位"
+    },
+    "物理模式": {
+      "zh": "物理模式",
+      "en": "Physics Mode",
+      "zh-Hant": "物理模式"
+    },
+    "静态": {
+      "zh": "静态",
+      "en": "Static",
+      "zh-Hant": "靜態"
+    },
+    "轻量飘动": {
+      "zh": "轻量飘动",
+      "en": "Dynamics",
+      "zh-Hant": "輕量飄動"
+    },
+    "物理碰撞": {
+      "zh": "物理碰撞",
+      "en": "Collision",
+      "zh-Hant": "物理碰撞"
+    },
+    "吸取头顶发色": {
+      "zh": "吸取头顶发色",
+      "en": "Sample Head Hair Color",
+      "zh-Hant": "吸取頭頂髮色"
+    },
+    "同步身体材质": {
+      "zh": "同步身体材质",
+      "en": "Sync Body Material",
+      "zh-Hant": "同步身體材質"
+    },
+    "已穿戴：": {
+      "zh": "已穿戴：",
+      "en": "Equipped: ",
+      "zh-Hant": "已穿戴："
+    },
+    "当前角色尚未穿戴装扮": {
+      "zh": "当前角色尚未穿戴装扮",
+      "en": "No wardrobe items equipped",
+      "zh-Hant": "目前角色尚未穿戴裝扮"
+    },
+    "全部": {
+      "zh": "全部",
+      "en": "All",
+      "zh-Hant": "全部"
+    },
+    "头发": {
+      "zh": "头发",
+      "en": "Hair",
+      "zh-Hant": "頭髮"
+    },
+    "帽子": {
+      "zh": "帽子",
+      "en": "Hat",
+      "zh-Hant": "帽子"
+    },
+    "面饰": {
+      "zh": "面饰",
+      "en": "Face",
+      "zh-Hant": "面飾"
+    },
+    "背部": {
+      "zh": "背部",
+      "en": "Back",
+      "zh-Hant": "背部"
+    },
+    "服装": {
+      "zh": "服装",
+      "en": "Body",
+      "zh-Hant": "服裝"
     },
     "SkinEditorOptions.Body": {
       "en": "Body",
@@ -355,6 +513,26 @@
       "en": "Live color sampling under cursor (slower)",
       "zh-Hant": "即時取色（讀取游標下的像素，耗用資源較多）",
       "zh-Hant-HK": "即時取色（讀取光標下的像素，耗用資源較多）"
+    },
+    "mod_info.Name": {
+      "zh": "皮肤&装扮编辑器",
+      "en": "Skin & Wardrobe Editor"
+    },
+    "mod_info.Description": {
+      "zh": "编辑选中角色的皮肤纹理、头部材质与头发/帽子等角色装扮",
+      "en": "Edit skin textures, head materials, and character wardrobe (hair, hats, accessories)"
+    },
+    "精简版": {
+      "zh": "精简版",
+      "en": "Lite"
+    },
+    "含精简版": {
+      "zh": "含精简版",
+      "en": "+Lite"
+    },
+    "含精简版骨架变体": {
+      "zh": "含精简版骨架变体",
+      "en": "Includes Lite rig variant"
     }
   }
 }

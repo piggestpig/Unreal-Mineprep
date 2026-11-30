@@ -2477,3 +2477,95 @@ UPhysicsAsset* Umineprep::BuildBoxPhysicsAsset(
 #endif
 }
 
+FMineprepPhysicsAssetInfo Umineprep::InspectPhysicsAsset(
+    UPhysicsAsset* PhysicsAsset,
+    FString& OutError)
+{
+    FMineprepPhysicsAssetInfo OutInfo;
+    OutError.Reset();
+
+    if (!IsValid(PhysicsAsset))
+    {
+        OutError = TEXT("PhysicsAsset is null or invalid.");
+        return OutInfo;
+    }
+
+    auto FromUePhysicsType = [](EPhysicsType Type) -> EMineprepBodyPhysicsMode
+    {
+        return Type == PhysType_Kinematic ? EMineprepBodyPhysicsMode::Kinematic
+            : (Type == PhysType_Simulated ? EMineprepBodyPhysicsMode::Simulated : EMineprepBodyPhysicsMode::Default);
+    };
+    auto FromUeAngularMotion = [](EAngularConstraintMotion Motion) -> EMineprepAngularMotion
+    {
+        return Motion == ACM_Locked ? EMineprepAngularMotion::Locked
+            : (Motion == ACM_Free ? EMineprepAngularMotion::Free : EMineprepAngularMotion::Limited);
+    };
+
+    const int32 NumBodies = PhysicsAsset->SkeletalBodySetups.Num();
+    OutInfo.Bodies.Reserve(NumBodies);
+    for (const TObjectPtr<USkeletalBodySetup>& BodySetup : PhysicsAsset->SkeletalBodySetups)
+    {
+        if (!BodySetup)
+        {
+            continue;
+        }
+        FMineprepPhysicsBodyInfo BodyInfo;
+        BodyInfo.BoneName = BodySetup->BoneName;
+        BodyInfo.PhysicsMode = FromUePhysicsType(BodySetup->PhysicsType);
+        BodyInfo.bCollisionEnabled = (BodySetup->CollisionReponse == EBodyCollisionResponse::BodyCollision_Enabled);
+        BodyInfo.bConsiderForBounds = BodySetup->bConsiderForBounds;
+        BodyInfo.ShapeCount = BodySetup->AggGeom.GetElementCount();
+        OutInfo.Bodies.Add(BodyInfo);
+    }
+
+    OutInfo.Joints.Reserve(PhysicsAsset->ConstraintSetup.Num());
+    for (const TObjectPtr<UPhysicsConstraintTemplate>& Constraint : PhysicsAsset->ConstraintSetup)
+    {
+        if (!Constraint)
+        {
+            continue;
+        }
+        const FConstraintInstance& Instance = Constraint->DefaultInstance;
+        FMineprepPhysicsJoint JointInfo;
+        JointInfo.JointName = Instance.JointName;
+        JointInfo.ChildBone = Instance.ConstraintBone1;
+        JointInfo.ParentBone = Instance.ConstraintBone2;
+        JointInfo.Swing1Motion = FromUeAngularMotion(Instance.GetAngularSwing1Motion());
+        JointInfo.Swing1LimitDegrees = Instance.GetAngularSwing1Limit();
+        JointInfo.Swing2Motion = FromUeAngularMotion(Instance.GetAngularSwing2Motion());
+        JointInfo.Swing2LimitDegrees = Instance.GetAngularSwing2Limit();
+        JointInfo.TwistMotion = FromUeAngularMotion(Instance.GetAngularTwistMotion());
+        JointInfo.TwistLimitDegrees = Instance.GetAngularTwistLimit();
+        JointInfo.bDisableCollision = Instance.IsCollisionDisabled();
+        JointInfo.bEnableProjection = Instance.ProfileInstance.bEnableProjection;
+        OutInfo.Joints.Add(JointInfo);
+    }
+
+    OutInfo.DisabledPairs.Reserve(PhysicsAsset->CollisionDisableTable.Num());
+    for (const TPair<FRigidBodyIndexPair, bool>& Entry : PhysicsAsset->CollisionDisableTable)
+    {
+        if (Entry.Value)
+        {
+            continue;
+        }
+        const int32 IndexA = Entry.Key.Indices[0];
+        const int32 IndexB = Entry.Key.Indices[1];
+        if (IndexA < 0 || IndexA >= NumBodies || IndexB < 0 || IndexB >= NumBodies)
+        {
+            continue;
+        }
+        const USkeletalBodySetup* SetupA = PhysicsAsset->SkeletalBodySetups[IndexA];
+        const USkeletalBodySetup* SetupB = PhysicsAsset->SkeletalBodySetups[IndexB];
+        if (!SetupA || !SetupB)
+        {
+            continue;
+        }
+        FMineprepDisabledBodyPair Pair;
+        Pair.BodyA = SetupA->BoneName;
+        Pair.BodyB = SetupB->BoneName;
+        OutInfo.DisabledPairs.Add(Pair);
+    }
+
+    return OutInfo;
+}
+

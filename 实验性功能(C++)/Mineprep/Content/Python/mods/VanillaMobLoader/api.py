@@ -153,10 +153,17 @@ def _resolve_keys(catalog, entities):
 
 
 def _prepare_build(catalog, keys, save_path, name, layer_expansion, random_scale,
-                   prefer_java, edit_rig, conflict_policy, face='none', face_options=None):
-    from mineprep.face import normalize_face_mode, normalize_face_options
+                   prefer_java, edit_rig, conflict_policy, face='none', face_options=None, bend='none', bevel=0.0,
+                   extrude='none'):
+    from mineprep.bevel import normalize_bevel
+    from mineprep.mob.face import normalize_face_mode, normalize_face_options
+    from .bend import BEND_PROFILES, normalize_bend_mode
+    from .extrude import glb_has_overlay_bones, normalize_extrude_mode
 
     face_mode = normalize_face_mode(face)
+    bend_mode = normalize_bend_mode(bend)
+    bevel_px = normalize_bevel(bevel)
+    extrude_mode = normalize_extrude_mode(extrude)
     norm_face_opts = normalize_face_options(face_options)
     if not keys or any(k not in catalog.by_key for k in keys) or len(set(keys)) != len(keys):
         raise ValueError('请选择存在且不重复的生物条目 key')
@@ -182,27 +189,64 @@ def _prepare_build(catalog, keys, save_path, name, layer_expansion, random_scale
                 effective_face = face_mode
         else:
             face_warning = '表情未应用：当前仅支持本地 Java GLB'
-    auto_name = composition.automatic_name(entries, effective_face)
+    effective_bend = 'none'
+    bend_warning = None
+    if bend_mode != 'none':
+        if not model:
+            bend_warning = '四肢弯曲未应用：当前仅支持本地 Java GLB'
+        elif not rig_profile:
+            bend_warning = '四肢弯曲未应用：需要启用标准编辑骨架'
+        elif rig_profile not in BEND_PROFILES:
+            bend_warning = f'四肢弯曲未应用：当前暂不支持 {model[0].stem} 的程序化弯曲'
+        else:
+            effective_bend = bend_mode
+    effective_extrude = 'none'
+    extrude_warning = None
+    if extrude_mode != 'none':
+        if not model:
+            extrude_warning = '外层挤出未应用：当前仅支持本地 Java GLB'
+        elif not glb_has_overlay_bones(model[0].read_bytes(), extrude_mode):
+            extrude_warning = f'外层挤出未应用：{model[0].stem} 不含对应的外层骨骼'
+        else:
+            effective_extrude = extrude_mode
+    auto_name = composition.automatic_name(entries, effective_face, effective_bend, bevel_px, effective_extrude)
     folder, resolved_name = composition.destination(save_path, name or auto_name)
-    entry = entries[0] if model else composition.aggregate_entry(entries, resolved_name, layer_expansion, random_scale)
+    entry = entries[0] if model else composition.aggregate_entry(entries, resolved_name, layer_expansion, random_scale, bevel_px)
     asset_name = resolved_name + '_Raw' if profile and not edit_rig and not explicit_name else resolved_name
     recipe = f'{entry.key}:{rig_profile}' if rig_profile else entry.key
+    if effective_bend != 'none':
+        recipe = f'{recipe}:bend_{effective_bend}'
     if effective_face != 'none':
         recipe = f'{recipe}:face_{effective_face}'
+    if bevel_px > 0.0 and model:
+        recipe = f'{recipe}:bevel'
+    if effective_extrude != 'none' and model:
+        recipe = f'{recipe}:extrude_{effective_extrude}'
     label = ('Java GLB / FK' if rig_profile else 'Java GLB') if model else 'CEM'
+    if effective_bend != 'none':
+        label = f'{label} / {effective_bend.capitalize()}'
     if effective_face != 'none':
         label = f'{label} / {effective_face.upper()}'
+    if bevel_px > 0.0:
+        label = f'{label} / Bevel {bevel_px:g}'
+    if effective_extrude != 'none':
+        label = f'{label} / Extrude({effective_extrude})'
     return dict(entries=entries, folder=folder, asset_name=asset_name, model=model,
                 rig_profile=rig_profile, source=source, entry=entry, recipe=recipe, label=label, keys=keys,
-                face_mode=effective_face, face_spec=face_spec, face_options=norm_face_opts, face_warning=face_warning)
+                face_mode=effective_face, face_spec=face_spec, face_options=norm_face_opts, face_warning=face_warning,
+                bend_mode=effective_bend, bend_warning=bend_warning, bevel=bevel_px,
+                extrude_mode=effective_extrude, extrude_warning=extrude_warning)
 
 
 def _build_entity_step(job, catalog, spec, *, layer_expansion, random_scale,
                        reload, try_split_head, use_physics, rebuild_physics,
                        conflict_policy, on_conflict):
     import unreal
-    from mineprep.face import FACE_META_VERSION, FACE_SPEC_VERSION, supported_face_curves
-    from . import importer, java_import, physics as physics_mod
+    from mineprep.bevel import BEVEL_META_WIDTH
+    from mineprep.mob.face import FACE_META_VERSION, FACE_SPEC_VERSION, supported_face_curves
+    from . import bend_solver, importer, java_import, physics as physics_mod
+    from .bend import BEND_META_MODE
+    from .extrude import EXTRUDE_META_MODE
 
     names.register(catalog)
     entry = spec['entry']
@@ -215,6 +259,11 @@ def _build_entity_step(job, catalog, spec, *, layer_expansion, random_scale,
     face_mode = spec['face_mode']
     face_spec = spec['face_spec']
     face_options = spec.get('face_options')
+    bend_mode = spec.get('bend_mode', 'none')
+    bevel_px = float(spec.get('bevel', 0.0) or 0.0)
+    bevel_tag = f'{bevel_px:.4g}' if bevel_px > 0.0 else ''
+    extrude_mode = spec.get('extrude_mode', 'none')
+    extrude_tag = extrude_mode if extrude_mode != 'none' else ''
     face_curves = tuple(supported_face_curves(face_spec, face_mode, face_options)) if face_mode != 'none' else ()
     display_name = str(names.text(entry.name))
     pa_snapshot = None
@@ -224,19 +273,26 @@ def _build_entity_step(job, catalog, spec, *, layer_expansion, random_scale,
         name=display_name, source=spec['label'])))
     target = importer.composition_target(recipe, folder, asset_name, source, keys, reload)
     mesh = target[2]
-    warnings = [spec['face_warning']] if spec.get('face_warning') else []
+    warnings = [w for w in (spec.get('face_warning'), spec.get('bend_warning'), spec.get('extrude_warning')) if w]
     raw_model_path = model[0] if model else None
     source_current = False
     if model:
         path, version = model
         path = java_models.import_source(path, job.store.cache, spec['rig_profile'],
-                                         face_mode=face_mode, face_spec=face_spec, face_options=face_options)
+                                         face_mode=face_mode, face_spec=face_spec, face_options=face_options,
+                                         bend_mode=bend_mode, bevel=bevel_px, extrude_mode=extrude_mode)
         if mesh is not None and not reload:
             lib = unreal.EditorAssetLibrary
             face_meta_ok = (face_mode == 'none') or (lib.get_metadata_tag(mesh, FACE_META_VERSION) == FACE_SPEC_VERSION)
+            bend_meta_ok = (bend_mode == 'none') or (lib.get_metadata_tag(mesh, BEND_META_MODE) == bend_mode)
+            bevel_meta_ok = (lib.get_metadata_tag(mesh, BEVEL_META_WIDTH) == bevel_tag)
+            extrude_meta_ok = (lib.get_metadata_tag(mesh, EXTRUDE_META_MODE) == extrude_tag)
             source_current = (
                 lib.get_metadata_tag(mesh, java_import.SOURCE_HASH) == hashlib.sha256(path.read_bytes()).hexdigest()
                 and face_meta_ok
+                and bend_meta_ok
+                and bevel_meta_ok
+                and extrude_meta_ok
             )
     reused = (mesh is not None and not reload and (source_current if model else True))
     if reused and model and face_mode != 'none':
@@ -253,23 +309,28 @@ def _build_entity_step(job, catalog, spec, *, layer_expansion, random_scale,
                 name=display_name, source=spec['label'])))
             mesh = java_import.build(entry, keys, target, path, version, recipe=recipe,
                                      face_spec=face_spec, register_curves=face_curves,
-                                     face_options=face_options)
+                                     face_options=face_options, bevel=bevel_px, extrude_mode=extrude_mode)
         else:
             mesh, cem_warnings = yield from _build_cem(job, catalog, spec['entries'], keys, entry, target,
-                                                       layer_expansion, random_scale, conflict_policy, on_conflict)
+                                                       layer_expansion, random_scale, conflict_policy, on_conflict,
+                                                       bevel=bevel_px)
             warnings.extend(cem_warnings)
     if mesh is None:
         raise RuntimeError('未生成生物网格体')
     full_mesh = mesh
+    if model and (bend_mode != 'none' or unreal.EditorAssetLibrary.get_metadata_tag(full_mesh, BEND_META_MODE) not in ('', 'none')):
+        bend_solver.attach_bend_post_process(full_mesh, bend_mode=bend_mode)
     head_mesh = None
     if try_split_head is None:
         try_split_head = bool(face_mode != 'none' and spec['rig_profile'] == 'biped')
     if try_split_head:
         if model:
             try:
-                base_split_path = java_models.import_source(raw_model_path, job.store.cache, spec['rig_profile'])
+                base_split_path = java_models.import_source(raw_model_path, job.store.cache, spec['rig_profile'],
+                                                            bend_mode=bend_mode, bevel=bevel_px, extrude_mode=extrude_mode)
                 parts = java_models.split_source(base_split_path, job.store.cache,
-                                                 face_mode=face_mode, face_spec=face_spec, face_options=face_options)
+                                                 face_mode=face_mode, face_spec=face_spec, face_options=face_options,
+                                                 bend_mode=bend_mode, bevel=bevel_px, extrude_mode=extrude_mode)
             except (OSError, ValueError) as exc:
                 warnings.append('头身分离未应用：' + str(exc))
             else:
@@ -287,10 +348,19 @@ def _build_entity_step(job, catalog, spec, *, layer_expansion, random_scale,
                         part != 'head' or face_mode == 'none'
                         or lib.get_metadata_tag(output, FACE_META_VERSION) == FACE_SPEC_VERSION
                     ) if output is not None else False
+                    part_bend_ok = (
+                        part != 'body' or bend_mode == 'none'
+                        or lib.get_metadata_tag(output, BEND_META_MODE) == bend_mode
+                    ) if output is not None else False
+                    part_bevel_ok = (lib.get_metadata_tag(output, BEVEL_META_WIDTH) == bevel_tag) if output is not None else False
+                    part_extrude_ok = (lib.get_metadata_tag(output, EXTRUDE_META_MODE) == extrude_tag) if output is not None else False
                     geo_current = (
                         output is not None
                         and lib.get_metadata_tag(output, java_import.SOURCE_HASH) == source_hash
                         and part_face_ok
+                        and part_bend_ok
+                        and part_bevel_ok
+                        and part_extrude_ok
                     )
                     mat_slots_match = (
                         output is not None
@@ -317,7 +387,11 @@ def _build_entity_step(job, catalog, spec, *, layer_expansion, random_scale,
                             face_spec=face_spec if part == 'head' else None,
                             register_curves=face_curves if part == 'head' else (),
                             face_options=face_options if part == 'head' else None,
+                            bevel=bevel_px,
+                            extrude_mode=extrude_mode,
                         )
+                    if part == 'body' and (bend_mode != 'none' or lib.get_metadata_tag(output, BEND_META_MODE) not in ('', 'none')):
+                        bend_solver.attach_bend_post_process(output, bend_mode=bend_mode)
                     outputs[part] = output
                 mesh, head_mesh = outputs['body'], outputs['head']
         else:
@@ -340,23 +414,32 @@ def _build_entity_step(job, catalog, spec, *, layer_expansion, random_scale,
                 full_mesh=full_mesh, head_mesh=head_mesh,
                 physics_asset=phys_info['physics_asset'],
                 head_physics_asset=phys_info['head_physics_asset'],
-                reused=reused, source=source, rig_profile=rig_profile, face_mode=face_mode)
+                reused=reused, source=source, rig_profile=rig_profile, face_mode=face_mode,
+                bend_mode=bend_mode, bevel=bevel_px, extrude_mode=extrude_mode)
 
 
 def build_entity(catalog, entry_keys, *, save_path=composition.DEFAULT_SAVE_PATH, name='',
                  layer_expansion=0.01, random_scale=0.001, reload=False,
                  prefer_java=True, edit_rig=True, try_split_head=None, face='none', face_options=None,
+                 bend='none', bevel=0.0, extrude='none',
                  physics=True, rebuild_physics=False,
                  conflict_policy='error', cache=CACHE, stall_timeout=10,
                  on_progress=None, on_conflict=None, on_stall=None, on_done=None):
     """构建/复用资产，不放置 Actor。未显式传 try_split_head 时，人形启用表情默认头身分离，四足/其他默认一体模型。"""
-    from mineprep.face import normalize_face_mode
+    from mineprep.bevel import normalize_bevel
+    from mineprep.mob.face import normalize_face_mode
+    from .bend import normalize_bend_mode
+    from .extrude import normalize_extrude_mode
 
     face_mode = normalize_face_mode(face)
+    bend_mode = normalize_bend_mode(bend)
+    bevel_px = normalize_bevel(bevel)
+    extrude_mode = normalize_extrude_mode(extrude)
     split_head_flag = None if try_split_head is None else bool(try_split_head)
     keys = [entry_keys] if isinstance(entry_keys, str) else list(entry_keys)
     spec = _prepare_build(catalog, keys, save_path, name, layer_expansion, random_scale,
-                          prefer_java, edit_rig, conflict_policy, face=face_mode, face_options=face_options)
+                          prefer_java, edit_rig, conflict_policy, face=face_mode, face_options=face_options,
+                          bend=bend_mode, bevel=bevel_px, extrude=extrude_mode)
 
     def operation(job):
         return (yield from _build_entity_step(
@@ -373,15 +456,22 @@ def spawn(entity, *, catalog=None, refresh=False, scale=1.0, target=None, label=
           save_path=composition.DEFAULT_SAVE_PATH, name='',
           layer_expansion=0.01, random_scale=0.001, reload=False,
           prefer_java=True, edit_rig=True, try_split_head=None, face='none', face_options=None,
+          bend='none', bevel=0.0, extrude='none',
           physics=True, rebuild_physics=False,
           conflict_policy='error', cache=CACHE, stall_timeout=10,
           on_progress=None, on_conflict=None, on_stall=None, on_done=None):
     """按英文 ID（或目录 key / 组合列表）在内部完成目录查找、构建并放置 Actor，返回任务句柄。"""
     import unreal
-    from mineprep.face import normalize_face_mode, normalize_face_options
+    from mineprep.bevel import normalize_bevel
+    from mineprep.mob.face import normalize_face_mode, normalize_face_options
+    from .bend import normalize_bend_mode
+    from .extrude import normalize_extrude_mode
     from . import importer
 
     face_mode = normalize_face_mode(face)
+    bend_mode = normalize_bend_mode(bend)
+    bevel_px = normalize_bevel(bevel)
+    extrude_mode = normalize_extrude_mode(extrude)
     norm_face_opts = normalize_face_options(face_options)
     split_head_flag = None if try_split_head is None else bool(try_split_head)
     scale = float(scale)
@@ -396,7 +486,8 @@ def spawn(entity, *, catalog=None, refresh=False, scale=1.0, target=None, label=
         resolved_keys = _resolve_keys(catalog, entity)
         resolved_spec = _prepare_build(catalog, resolved_keys, save_path, name,
                                        layer_expansion, random_scale, prefer_java, edit_rig, conflict_policy,
-                                       face=face_mode, face_options=norm_face_opts)
+                                       face=face_mode, face_options=norm_face_opts, bend=bend_mode,
+                                       bevel=bevel_px, extrude=extrude_mode)
     else:
         items = [entity] if isinstance(entity, str) else list(entity)
         if not items or any(not isinstance(item, str) or not item for item in items):
@@ -407,7 +498,7 @@ def spawn(entity, *, catalog=None, refresh=False, scale=1.0, target=None, label=
         spec = resolved_spec or _prepare_build(
             active_catalog, _resolve_keys(active_catalog, entity),
             save_path, name, layer_expansion, random_scale, prefer_java, edit_rig, conflict_policy,
-            face=face_mode, face_options=norm_face_opts,
+            face=face_mode, face_options=norm_face_opts, bend=bend_mode, bevel=bevel_px, extrude=extrude_mode,
         )
         result = yield from _build_entity_step(
             job, active_catalog, spec,
@@ -425,7 +516,7 @@ def spawn(entity, *, catalog=None, refresh=False, scale=1.0, target=None, label=
     return _start(lambda job: _serialized_build(operation, job), cache, stall_timeout, on_progress, on_stall, on_done)
 
 
-def _build_cem(job, catalog, entries, keys, entry, target, expansion, random_scale, conflict_policy, on_conflict):
+def _build_cem(job, catalog, entries, keys, entry, target, expansion, random_scale, conflict_policy, on_conflict, *, bevel=0.0):
     from . import importer, skeletal
 
     skeletal.prerequisites()
@@ -463,7 +554,7 @@ def _build_cem(job, catalog, entries, keys, entry, target, expansion, random_sca
     job.progress(str(mineprep.i18n('导入 {name} · {source}', 'Importing {name} · {source}').format(
         name=names.text(entry.name), source='CEM')))
     mesh, build_warnings = skeletal.create_assets(entry, catalog.version, target, geo,
-                                                  keys=keys, material_sources=sources)
+                                                  keys=keys, material_sources=sources, bevel=bevel)
     warnings.extend(build_warnings)
     if any(catalog.texture_count(e) > 1 for e in entries):
         warnings.append('每个模板仅使用主皮肤')

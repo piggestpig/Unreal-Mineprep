@@ -151,6 +151,9 @@ def place(mesh, scale=1., target=None, *, head_mesh=None):
             else:
                 actor.static_mesh_component.set_static_mesh(mesh)
             actor.set_actor_scale3d(unreal.Vector(scale, scale, scale))
+            if skeletal:
+                from .aux_collision import sync_actor_aux_collision
+                sync_actor_aux_collision(actor, force=True)
             source_name = unreal.EditorAssetLibrary.get_metadata_tag(mesh, 'VanillaMobLoader.Name') or mesh.get_name()
             actor.set_actor_label(str(names.text(source_name)))
             subsystem.set_selected_level_actors([actor])

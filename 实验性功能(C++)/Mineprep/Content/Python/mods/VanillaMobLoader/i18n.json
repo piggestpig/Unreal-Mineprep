@@ -203,6 +203,17 @@
       "en": "Try splitting the head from a local Java GLB. Keep the full model and share its materials and textures. Use the full model when splitting is unavailable.",
       "zh-Hant": "嘗試從本機 Java GLB 拆出頭部，保留一體模型，並共用材質和貼圖。無法拆分時沿用一體模型。"
     },
+    "LoaderOptions.Bevel": {
+      "en": "Micro-Bevel (px)",
+      "zh": "微倒角（像素）",
+      "zh-Hant": "微倒角（像素）",
+      "_native": "en"
+    },
+    "LoaderOptions.Bevel.tooltip": {
+      "zh": "角色实心盒微倒角宽度（MC 模型像素，0 为关闭，推荐 0.10；仅处理实心主体并跳过透明外层壳）",
+      "en": "Micro-bevel width for solid mob boxes in MC model pixels (0 disables, 0.10 recommended; skips transparent overlay shells).",
+      "zh-Hant": "角色實心盒微倒角寬度（MC 模型像素，0 為關閉，推薦 0.10；僅處理實心主體並跳過透明外層殼）"
+    },
     "头身分离": {
       "zh": "头身分离",
       "en": "Split head",
@@ -629,6 +640,37 @@
       "zh": "眨眼时带动眉毛完整下移一格；关闭则与眨眼完全解耦，由 face_brow_y 独立控制",
       "en": "Drop eyebrows by a full grid row when blinking; disable to keep brows decoupled and driven solely by face_brow_y",
       "zh-Hant": "眨眼時帶動眉毛完整下移一格；關閉則與眨眼完全解耦，由 face_brow_y 獨立控制"
+    },
+    "四肢弯曲": {
+      "zh": "四肢弯曲",
+      "en": "Limb Bend"
+    },
+    "关闭": {
+      "zh": "关闭",
+      "en": "Off"
+    },
+    "硬弯": {
+      "zh": "硬弯",
+      "en": "Sharp"
+    },
+    "平滑": {
+      "zh": "平滑",
+      "en": "Smooth"
+    },
+    "外层挤出": {
+      "zh": "外层挤出",
+      "en": "3D Outer Layer",
+      "zh-Hant": "外層擠出"
+    },
+    "仅头部": {
+      "zh": "仅头部",
+      "en": "Head Only",
+      "zh-Hant": "僅頭部"
+    },
+    "仅身体": {
+      "zh": "仅身体",
+      "en": "Body Only",
+      "zh-Hant": "僅身體"
     }
   }
 }

@@ -45,6 +45,7 @@ Read focused sections relevant to the task, then matching source as needed.
 | Bake reusable block models | [structure.md](structure.md#blocksbake-one-reusable-model) | `Blocks.bake`, culling, compatible tiled UVs, recipe identity |
 | Kept tool / callable Mod operations | [mods.md](mods.md) | Start from `mods/minimal.py` or `mods/template.py`; split only as needed |
 | Level Sequence / Control Rig / AnimSequence | [api.md](api.md), [pitfalls/anim.md](pitfalls/anim.md) | Control Rig belongs on an SKM component; AnimSequence is a different API |
+| Creature physics / Ragdoll / physics baking | [physics.md](physics.md) | Native PA joints, collision requirements, forward simulation and replay |
 | Character motion / Bedrock biped clips | [anim-biped.md](anim-biped.md), [pitfalls/anim.md](pitfalls/anim.md) | Coordinate signs, contact/clearance craft, dict authoring & MCAnimConverter |
 | Fixed-resolution image / video rendering | [api.md](api.md#rendering-renderpanel), [remote.md](remote.md#viewport-screenshot-agent-can-read-the-png) | RenderPanel presets; alternative when MCP scene capture fails |
 | Mesh merge / generated mesh import | [api.md](api.md), [pitfalls/mesh.md](pitfalls/mesh.md) | `merge_skm`, materials, UVs and skinning |
@@ -106,7 +107,7 @@ engine correctness, observed appearance and the user's visual acceptance.
 The public facade is `mineprep/__init__.py`. Follow its imports to `mineprep.handles` (scene and
 Sequencer handles), `mineprep.rig` (Control Rig), `mineprep.sequencer_tools` (Sequencer operations),
 `mineprep.widgets` / `mineprep.modding` (UI and lifecycle), `mineprep.structure` / `mineprep.importer`
-(blocks and models), `mineprep.model` (model recipes and GLB), `mineprep.face` (unified 2D/3D
+(blocks and models), `mineprep.model` (model recipes and GLB), `mineprep.mob.face` (unified 2D/3D
 facial rigs, materials & 3D post-process solver), `mineprep.mesh` (baking and merging), `mineprep.prep` (textures), and
 `mineprep.parallel` (scheduling). `mcptools.py` implements the editor bridge;
 `Source/Mineprep/` contains C++ bindings. References identify relevant functions.

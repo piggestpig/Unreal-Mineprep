@@ -7,12 +7,12 @@ from mineprep import i18n
 import unreal
 
 from . import face_presets, library, ops, util
-from .props import AutoBlinkProps, FaceProps, Props
+from .props import AutoBlinkProps, FaceProps, PhysicsProps, Props
 
 _ACTIVE_RGBA = (0.28, 0.65, 1.0, 1.0)
 _NORMAL_RGBA = (1.0, 1.0, 1.0, 1.0)
 _PRIMARY_RGBA = (0.24, 0.58, 0.96, 1.0)
-_CARD_RGBA = (0.05, 0.05, 0.06, 0.72)
+_CARD_RGBA = (0.012, 0.012, 0.015, 0.92)
 
 
 def _color(rgba):
@@ -212,12 +212,16 @@ class MCAnimConverter(mineprep.Mod):
         self.props = Props()
         self.face_props = FaceProps()
         self.blink_props = AutoBlinkProps()
+        self.physics_props = PhysicsProps()
+        self.physics_collision = 'auto'
+        self.physics_impulse_part = 'all'
 
         self.active_tab = 0
         self.source_filter = 'external' if util.json_file(self.props) else 'all'
         self.skeleton_filter = 'all'
         self.search_query = ''
         self.skeleton_mode = 'auto'
+        self.body_limb = 'left_leg'
         self.face_reset_mode = 'auto'
 
         self.entries = []
@@ -260,6 +264,8 @@ class MCAnimConverter(mineprep.Mod):
                              on_clicked=partial(self._set_tab, 0)),
             1: topbar.button(i18n('表情预设', 'Facial Presets'), size=12, padding=(0, 0, 6, 0),
                              on_clicked=partial(self._set_tab, 1)),
+            2: topbar.button(i18n('控制绑定', 'Control Rig'), size=12, padding=(0, 0, 6, 0),
+                             on_clicked=partial(self._set_tab, 2)),
         }
         topbar.spacer(fill=1)
         topbar.button(i18n('刷新', 'Refresh'), size=11, on_clicked=self._refresh_all)
@@ -271,6 +277,7 @@ class MCAnimConverter(mineprep.Mod):
         self.left_switcher = split.first.switcher(align=(0, 0), fill=1)
         self._build_anim_browser(self.left_switcher.col(align=(0, 0), padding=(0, 4, 6, 0)))
         self._build_face_studio(self.left_switcher.col(align=(0, 0), padding=(0, 4, 6, 0)))
+        self._build_rig_studio(self.left_switcher.col(align=(0, 0), padding=(0, 4, 6, 0)))
 
         # Right Pane: Shared Actor Picker + FollowSelection + Mode Inspector Switcher
         right = split.second.col(align=(0, 0), fill=1, padding=(6, 4, 0, 0))
@@ -283,12 +290,15 @@ class MCAnimConverter(mineprep.Mod):
         self.right_switcher = right.switcher(align=(0, 0), fill=1)
         self._build_anim_inspector(self.right_switcher.col(align=(0, 0)))
         self._build_face_inspector(self.right_switcher.col(align=(0, 0)))
+        self._build_rig_inspector(self.right_switcher.col(align=(0, 0)))
 
         # --- Bottom Status Footer ---
         self.status_text = root.text('', size=10, wrap=True, padding=(2, 4, 2, 0))
 
         self._bind_selection()
         self._sync_from_selection()
+        self._refresh_body_limbs()
+        self._refresh_rig_status()
         self.update_clips()
         self._refresh_face_inspector()
         self._set_tab(self.active_tab)
@@ -338,6 +348,8 @@ class MCAnimConverter(mineprep.Mod):
         if target is None or target == self.props.Actor:
             return
         self.props.Actor = target
+        self._refresh_body_limbs()
+        self._refresh_rig_status()
         if self.clip_id is not None and self.clip_id in self.clips:
             util.sync_asset_names(self.props, self.selected_clip()[1])
 
@@ -514,6 +526,147 @@ class MCAnimConverter(mineprep.Mod):
             '在当前播放头将全部表情曲线写入 0.0。Replace 轨道会直接归零；Layered 叠加轨道仅归零当前层，不影响其他层已有权重。',
             'Keys all facial curves to 0.0 at playhead. On a Replace track this zeroes the face; on a Layered/Additive track it only zeroes the active layer without clearing other layers.',
         ))
+
+    # ------------------------------------------------------------------
+    # Tab 3: Control Rig Studio (Body / Face / Physics)
+    # ------------------------------------------------------------------
+
+    def _build_rig_studio(self, parent):
+        scroll = parent.scrollbox(fill=1, align=(0, 0), clip=True)
+        col = scroll.col(padding=(0, 2))
+
+        # --- Body Rig Card ---
+        body_card = col.border(color=_color(_CARD_RGBA), padding=(0, 0, 0, 6))
+        body = body_card.col(padding=(8, 6))
+        body.text(i18n('身体绑定', 'Body Rig'), size=12, padding=(0, 0, 0, 4))
+        row = body.row(padding=(0, 2))
+        row.button(i18n('挂载', 'Add Rig'), size=10, fill=1, padding=(0, 0, 3, 0),
+                   on_clicked=lambda: self._body_action('add'))
+        row.button(i18n('烘焙所选区间', 'Bake Selected Range'), size=10, fill=1, padding=(3, 0, 0, 0),
+                   on_clicked=lambda: self._body_action('bake'))
+        self.body_mode_row = body.row(padding=(0, 4, 0, 0))
+        self.body_limb_picker = self.body_mode_row.combo({
+            'left_leg': i18n('左腿', 'Left Leg'),
+            'right_leg': i18n('右腿', 'Right Leg'),
+            'left_arm': i18n('左臂', 'Left Arm'),
+            'right_arm': i18n('右臂', 'Right Arm'),
+            'left_front_leg': i18n('左前腿', 'Left Front Leg'),
+            'right_front_leg': i18n('右前腿', 'Right Front Leg'),
+            'left_hind_leg': i18n('左后腿', 'Left Hind Leg'),
+            'right_hind_leg': i18n('右后腿', 'Right Hind Leg'),
+        }, selected=self.body_limb, fill=1,
+            on_selection_changed=lambda value, *_: setattr(self, 'body_limb', value))
+        self.body_mode_row.button('FK', size=10, padding=(4, 0, 2, 0),
+                                  on_clicked=lambda: self._body_action('fk'))
+        self.body_mode_row.button('IK', size=10, padding=(2, 0, 0, 0),
+                                  on_clicked=lambda: self._body_action('ik'))
+
+        # --- Face Rig Card ---
+        face_card = col.border(color=_color(_CARD_RGBA), padding=(0, 0, 0, 6))
+        face = face_card.col(padding=(8, 6))
+        face.text(i18n('表情绑定', 'Face Rig'), size=12, padding=(0, 0, 0, 2))
+        self.face_rig_info = face.text('', size=9, wrap=True, padding=(0, 0, 0, 4))
+        frow = face.row(padding=(0, 2))
+        frow.button(i18n('挂载表情绑定', 'Add Face Rig'), size=10, fill=1, padding=(0, 0, 3, 0),
+                    on_clicked=lambda: self._face_rig_action('add'))
+        frow.button(i18n('烘焙表情到绑定', 'Bake Face to Rig'), size=10, fill=1, padding=(3, 0, 0, 0),
+                    on_clicked=lambda: self._face_rig_action('bake'))
+
+        # --- Physics Rig Core Card ---
+        phys_card = col.border(color=_color(_CARD_RGBA), padding=0)
+        phys = phys_card.col(padding=(8, 6))
+        phys.text(i18n('物理绑定', 'Physics Rig'), size=12, padding=(0, 0, 0, 4))
+        prow = phys.row(padding=(0, 2, 0, 4))
+        for idx, (action, label) in enumerate((
+            ('add', i18n('挂载', 'Add Rig')),
+            ('reset', i18n('重置', 'Reset')),
+            ('key', i18n('当前帧打键', 'Key Current Frame')),
+        )):
+            pad = (0, 0, 3, 0) if idx == 0 else ((3, 0, 0, 0) if idx == 2 else (2, 0, 2, 0))
+            prow.button(label, size=10, fill=1, padding=pad, on_clicked=partial(self._physics_action, action))
+        for name, label in (
+            ('Physics_Alpha', i18n('物理权重', 'Physics Weight')),
+            ('Ragdoll', i18n('布娃娃', 'Ragdoll')),
+            ('Follow_Amount', i18n('跟随幅度', 'Follow Amount')),
+            ('Follow_Legs', i18n('腿部跟随', 'Follow Legs')),
+            ('Follow_Strength', i18n('跟随强度', 'Follow Strength')),
+            ('Damping', i18n('阻尼', 'Damping')),
+        ):
+            phys.prop(self.physics_props, name, text=label)
+        col_row = phys.row(padding=(4, 4, 0, 0))
+        col_row.text(i18n('碰撞模式', 'Collision Mode'), size=10, align=(1, 2), padding=(0, 0, 8, 0))
+        collisions = {
+            'auto': i18n('自动碰撞', 'Automatic Collision'),
+            'off': i18n('关闭碰撞', 'Collision Off'),
+            'static': i18n('静态场景碰撞', 'Static Scene Collision'),
+        }
+        self.physics_collision_picker = col_row.combo(
+            collisions, selected=self.physics_collision, fill=1,
+            on_selection_changed=lambda value, *_: setattr(self, 'physics_collision', value),
+        )
+
+    def _build_rig_inspector(self, parent):
+        scroll = parent.scrollbox(fill=1, align=(0, 0), clip=True, padding=(0, 4))
+        col = scroll.col(padding=0)
+
+        # --- Physics Effects & Collision Card ---
+        fx_card = col.border(color=_color(_CARD_RGBA), padding=(0, 0, 0, 6))
+        fx = fx_card.col(padding=(8, 6))
+        fx.text(i18n('物理效果与碰撞', 'Physics Effects & Collision'), size=12, padding=(0, 0, 0, 4))
+        fx.prop(self.physics_props, 'Gravity_Scale', text=i18n('重力倍率', 'Gravity Scale'))
+        fx.prop(self.physics_props, 'Recovery_Time', text=i18n('起身过渡', 'Recovery Time'))
+        fx.prop(self.physics_props, 'Recover_In_Place', text=i18n('原位起身（保留水平落点）', 'Recover In Place'))
+        fx.prop(self.physics_props, 'Impulse', text=i18n('击飞冲量 (cm/s)', 'Impulse (cm/s)'))
+        part_row = fx.row(padding=(4, 2, 0, 2))
+        part_row.text(i18n('作用部位', 'Impulse Target'), size=10, align=(1, 2), padding=(0, 0, 8, 0))
+        parts = {
+            'all': i18n('全身', 'All Bodies'),
+            'body': i18n('躯干', 'Body / Torso'),
+            'head': i18n('头部', 'Head'),
+            'pelvis': i18n('骨盆', 'Pelvis'),
+            'arms': i18n('双臂', 'Arms'),
+            'legs': i18n('双腿', 'Legs'),
+        }
+        self.physics_impulse_picker = part_row.combo(
+            parts, selected=self.physics_impulse_part, fill=1,
+            on_selection_changed=lambda value, *_: setattr(self, 'physics_impulse_part', value),
+        )
+        fx.button(
+            i18n('当前帧施加冲量', 'Apply Impulse at Playhead'),
+            size=10, padding=(0, 3), on_clicked=partial(self._physics_action, 'impulse'),
+        )
+        fx.text(
+            i18n('冲量会在当前帧递增触发器，作用于头部/躯干等局部部位可自然带动全身翻滚。',
+                 'Increments Impulse Trigger at playhead; targeting head or body drives natural full-body tumble.'),
+            size=9, wrap=True, padding=(2, 2, 2, 10),
+        )
+        fx.prop(self.physics_props, 'SceneCollision', text=i18n('场景碰撞', 'Scene Collision'))
+        fx.prop(self.physics_props, 'SelfCollision', text=i18n('自碰撞', 'Self Collision'))
+        apply_col_btn = fx.button(
+            i18n('应用碰撞设置', 'Apply Collision Settings'),
+            size=10, padding=(0, 3, 0, 2), on_clicked=partial(self._physics_action, 'apply_collision'),
+        )
+        apply_col_btn.set_tool_tip_text(i18n(
+            '原地更新场景碰撞与自碰撞设置（保留已有关键帧）；普通挂载、打键与施加冲量不会覆盖角色已有碰撞设置。',
+            'Updates Scene/Self Collision in place while keeping existing keys; ordinary Mount, Key, and Impulse never overwrite existing collision settings.',
+        ))
+
+        # --- Physics Bake & Track Card ---
+        bake_card = col.border(color=_color(_CARD_RGBA), padding=0)
+        bake = bake_card.col(padding=(8, 6))
+        bake.text(i18n('物理烘焙与落轨', 'Physics Bake & Track'), size=11, padding=(0, 0, 0, 2))
+        bake.prop(self.physics_props, 'OutputPath', text=i18n('物理动画路径', 'Physics Animation Path'))
+        bake.prop(self.physics_props, 'ApplyToTrack', text=i18n('烘焙后自动落轨并停用物理绑定', 'Auto Place on Track & Disable Physics Rig'))
+        bake_row = bake.row(padding=(0, 4, 0, 0))
+        bake_btn = bake_row.button(
+            i18n('烘焙物理动画', 'Bake Physics'),
+            size=11, fill=1, padding=(0, 0, 3, 0), on_clicked=partial(self._physics_action, 'bake'),
+        )
+        bake_btn.set_background_color(_color(_PRIMARY_RGBA))
+        bake_row.button(
+            i18n('烘焙到 FK 绑定', 'Bake to FK Rig'),
+            size=11, fill=1, padding=(3, 0, 0, 0), on_clicked=partial(self._physics_action, 'bake_fk'),
+        )
 
     # ------------------------------------------------------------------
     # Tab & Filter State Management
@@ -839,6 +992,22 @@ class MCAnimConverter(mineprep.Mod):
         return runner
 
     def _on_async_done(self, label_text, result):
+        if isinstance(result, dict) and result.get('body'):
+            names = ', '.join(result[key].get_name() for key in ('body', 'head') if result.get(key))
+            if result.get('track_skipped'):
+                self._set_status(_fmt_text(
+                    '{label}: {assets} · {tag}',
+                    label=label_text, assets=names,
+                    tag=i18n('仅导出资产（已保留原轨）', 'Asset exported only (tracks kept)'),
+                ))
+            elif result.get('sections'):
+                self._set_status(_fmt_text(
+                    '{label}: {assets} · {tag}',
+                    label=label_text, assets=names, tag=i18n('已自动落轨', 'Placed on track'),
+                ))
+            else:
+                self._set_status(_fmt_text('{label}: {assets}', label=label_text, assets=names))
+            return
         if isinstance(result, dict):
             clip = result.get('clip') or ''
             keys = result.get('keys', 0)
@@ -864,6 +1033,220 @@ class MCAnimConverter(mineprep.Mod):
     def apply(self):
         return self._run_async(i18n('写入 Sequencer', 'Key to Sequencer', key='将动画写入 Sequencer'),
                                lambda: ops.apply(self))
+
+    def _refresh_body_limbs(self):
+        target = self.props.Actor
+        available = []
+        if util.is_skm_actor(target):
+            try:
+                available = [name for name, spec in mineprep.describe_body_rig(target)['limbs'].items()
+                             if spec['mode'] in ('ik', 'ik_1bone', 'ik_2bone')]
+            except ValueError:
+                pass
+        self.body_mode_row.hide(not available)
+        if available:
+            selected = self.body_limb if self.body_limb in available else available[0]
+            box = self.body_limb_picker.target
+            box.clear_options()
+            for name in available:
+                box.add_option(unreal.Name(name))
+            box.set_selected_option(unreal.Name(selected))
+            self.body_limb = selected
+
+    def _refresh_rig_status(self):
+        if not _alive(getattr(self, 'face_rig_info', None)):
+            return
+        target = self.props.Actor
+        if not util.is_skm_actor(target):
+            self.face_rig_info.set_text(i18n('请先选择骨骼网格体生物', 'Select a SkeletalMesh mob first'))
+            return
+        try:
+            caps = mineprep.describe_actor_capabilities(target)
+        except Exception:
+            caps = None
+        if not caps or not caps.get('curves'):
+            self.face_rig_info.set_text(i18n('当前角色未检测到表情曲线', 'No facial curves detected on target'))
+        else:
+            mode = str(caps.get('mode') or 'face').upper()
+            count = len(caps.get('curves') or ())
+            self.face_rig_info.set_text(_fmt_text(
+                '{label}: {mode} · {count}',
+                label=i18n('支持表情', 'Facial support'), mode=mode, count=str(count),
+            ))
+        if self._has_physics_track(target):
+            try:
+                info = mineprep.describe_physics_rig(target)
+                self.physics_props.SceneCollision = bool(info.get('scene_collision', True))
+                self.physics_props.SelfCollision = bool(info.get('self_collision', True))
+            except Exception:
+                pass
+
+    @staticmethod
+    def _has_physics_track(target):
+        try:
+            from mineprep import sequencer_tools as st
+            from mineprep.mob import physics_rig as pr
+            from mineprep.rig import _resolve_skm
+            sequence = st.resolve_sequence()
+            if sequence is None:
+                return False
+            comp = _resolve_skm(target)
+            binding = st._find_binding_for_object(sequence, comp)
+            if not binding:
+                return False
+            tracks = {t.get_path_name() for t in binding.get_tracks()}
+            for proxy in unreal.ControlRigSequencerLibrary.get_control_rigs(sequence):
+                if proxy.track and proxy.track.get_path_name() in tracks and pr._role(proxy.control_rig) == 'physics':
+                    return True
+        except Exception:
+            pass
+        return False
+
+    def _face_rig_action(self, action):
+        if self._runner is not None and not self._runner.done:
+            self._set_status(i18n('已有转换任务正在执行，请稍候…', 'Another task is still running…'))
+            return None
+        try:
+            target = util.resolve_actor(self.props)
+            if action == 'add':
+                rig = mineprep.add_face_rig(target)
+                if rig is None:
+                    return None
+                self._set_status(i18n('表情绑定已挂载', 'Face rig mounted'))
+                return rig
+            editor = unreal.LevelSequenceEditorBlueprintLibrary
+            start, end = editor.get_selection_range_start(), editor.get_selection_range_end()
+            kwargs = {'start': start, 'end': end} if start < end else {}
+            rig = mineprep.bake_face_to_rig(target, **kwargs)
+            if rig is None:
+                return None
+            self._set_status(i18n('表情已烘焙到绑定', 'Face baked to rig'))
+            return rig
+        except Exception as exc:
+            self._report_error(i18n('表情绑定操作失败', 'Face rig operation failed'), exc)
+            return None
+
+    def _resolve_bake_range(self):
+        editor = unreal.LevelSequenceEditorBlueprintLibrary
+        start, end = editor.get_selection_range_start(), editor.get_selection_range_end()
+        if start < end:
+            return start, end
+        sequence = editor.get_current_level_sequence()
+        if sequence is None:
+            raise ValueError(i18n('请先打开一个关卡序列。', 'Open a Level Sequence first.'))
+        start, end = int(sequence.get_playback_start()), int(sequence.get_playback_end())
+        if start >= end:
+            raise ValueError(i18n('请在 Sequencer 中选定非空的时间范围。', 'Select a non-empty time range in Sequencer.'))
+        return start, end
+
+    def _physics_action(self, action):
+        if self._runner is not None and not self._runner.done:
+            self._set_status(i18n('已有转换任务正在执行，请稍候…', 'Another task is still running…'))
+            return None
+        try:
+            target = util.resolve_actor(self.props)
+            from mineprep.mob.physics_solver import COLLISION_MODES, IMPULSE_TARGETS
+            scalar_names = (
+                'Physics_Alpha', 'Ragdoll', 'Follow_Amount', 'Follow_Legs',
+                'Follow_Strength', 'Damping', 'Gravity_Scale', 'Recovery_Time', 'Recover_In_Place',
+            )
+            if action == 'bake':
+                start, end = self._resolve_bake_range()
+                out_path = str(self.physics_props.OutputPath).strip()
+                if unreal.EditorAssetLibrary.does_asset_exist(out_path) or unreal.EditorAssetLibrary.does_asset_exist(out_path + '_Head'):
+                    idx = 1
+                    while (unreal.EditorAssetLibrary.does_asset_exist(f'{out_path}_{idx}')
+                           or unreal.EditorAssetLibrary.does_asset_exist(f'{out_path}_{idx}_Head')):
+                        idx += 1
+                    out_path = f'{out_path}_{idx}'
+                apply_track = bool(self.physics_props.ApplyToTrack)
+                res = mineprep.bake_physics(
+                    target, out_path, start=start, end=end, apply_to_track=apply_track,
+                )
+                self._on_async_done(i18n('烘焙物理动画', 'Bake Physics'), res)
+                return res
+            if action == 'bake_fk':
+                start, end = self._resolve_bake_range()
+                rig = mineprep.bake_physics_to_fk(target, start=start, end=end)
+                self._set_status(i18n('物理动画已烘焙到 FK 绑定', 'Physics baked to FK Control Rig'))
+                return rig
+            if action == 'reset':
+                rig = mineprep.reset_physics(target)
+            elif action == 'apply_collision':
+                rig = mineprep.add_physics_rig(
+                    target, follow_legs=self.physics_props.Follow_Legs,
+                    world_collision=self.physics_collision,
+                    scene_collision=bool(self.physics_props.SceneCollision),
+                    self_collision=bool(self.physics_props.SelfCollision),
+                )
+                self._set_status(i18n('碰撞设置已应用', 'Collision settings applied'))
+                return rig
+            elif action == 'impulse':
+                has_phys = self._has_physics_track(target)
+                mineprep.add_physics_rig(
+                    target, follow_legs=self.physics_props.Follow_Legs,
+                    world_collision=self.physics_collision,
+                    scene_collision=None if has_phys else bool(self.physics_props.SceneCollision),
+                    self_collision=None if has_phys else bool(self.physics_props.SelfCollision),
+                )
+                rig = mineprep.apply_physics_impulse(
+                    target, self.physics_props.Impulse, part=self.physics_impulse_part,
+                )
+                self._set_status(i18n('已在当前帧施加冲量', 'Impulse keyed at playhead'))
+                return rig
+            else:
+                has_phys = self._has_physics_track(target)
+                rig = mineprep.add_physics_rig(
+                    target, follow_legs=self.physics_props.Follow_Legs,
+                    world_collision=self.physics_collision,
+                    scene_collision=None if has_phys else bool(self.physics_props.SceneCollision),
+                    self_collision=None if has_phys else bool(self.physics_props.SelfCollision),
+                )
+                if action == 'key':
+                    for name in scalar_names:
+                        rig.key(name, getattr(self.physics_props, name))
+                    rig.key('Collision_Mode', COLLISION_MODES[self.physics_collision])
+                    if 'Impulse_Target' in rig.names() or any(str(n).endswith('Impulse_Target') for n in rig.names()):
+                        rig.key('Impulse_Target', IMPULSE_TARGETS[self.physics_impulse_part])
+                elif not has_phys:
+                    # Apply the user's current panel values as the newly mounted section's defaults
+                    # instead of resetting the panel back to factory defaults.
+                    defaults_map = {name: getattr(self.physics_props, name) for name in scalar_names}
+                    defaults_map['Collision_Mode'] = COLLISION_MODES[self.physics_collision]
+                    defaults_map['Impulse_Target'] = IMPULSE_TARGETS[self.physics_impulse_part]
+                    sections = rig.sections()
+                    if sections:
+                        for ch in sections[0].get_all_channels():
+                            cname = str(ch.channel_name)
+                            if cname in defaults_map:
+                                ch.set_default(defaults_map[cname])
+                        mineprep.sequencer_tools._refresh_sequencer()
+            self._set_status(i18n('物理绑定已更新', 'Physics rig updated'))
+            return rig
+        except Exception as exc:
+            self._report_error(i18n('物理绑定操作失败', 'Physics rig operation failed'), exc)
+            return None
+
+    def _body_action(self, action):
+        if self._runner is not None and not self._runner.done:
+            self._set_status(i18n('已有转换任务正在执行，请稍候…', 'Another task is still running…'))
+            return None
+        target = self.props.Actor
+        try:
+            if action == 'add':
+                rig = mineprep.add_ik_rig(target)
+                if rig is None:
+                    return None
+            elif action == 'bake':
+                start, end = self._resolve_bake_range()
+                rig = mineprep.bake_body_to_rig(target, start=start, end=end)
+            else:
+                rig = mineprep.switch_body_ik_fk(target, self.body_limb, mode=action)
+            self._set_status(i18n('身体绑定已更新', 'Body rig updated'))
+            return rig
+        except Exception as exc:
+            self._report_error(i18n('身体绑定操作失败', 'Body rig operation failed'), exc)
+            return None
 
     def bake(self):
         if self._runner is not None and not self._runner.done:
@@ -910,10 +1293,9 @@ class MCAnimConverter(mineprep.Mod):
 
         def _launch():
             target = util.resolve_actor(self.props)
-            start_t = None if fp.StartAtPlayhead else 0
             return ops.apply_face_preset(
                 target, self.preset_id,
-                start_time=start_t,
+                start_time=None,
                 strength=fp.Strength,
                 blend_in=fp.BlendIn,
                 hold=fp.Hold,
@@ -930,10 +1312,9 @@ class MCAnimConverter(mineprep.Mod):
 
         def _launch():
             target = util.resolve_actor(self.props)
-            start_t = None if fp.StartAtPlayhead else 0
             return ops.apply_face_preset(
                 target, 'neutral',
-                start_time=start_t,
+                start_time=None,
                 strength=1.0,
                 blend_in=fp.BlendIn,
                 hold=0.0,
@@ -975,6 +1356,10 @@ class MCAnimConverter(mineprep.Mod):
             self._runner = None
 
     def on_props(self, name):
+        if name == 'Actor':
+            if hasattr(self, 'body_mode_row'):
+                self._refresh_body_limbs()
+            self._refresh_rig_status()
         if name == 'FollowSelection' and bool(self.props.FollowSelection):
             self._sync_from_selection()
         if name in ('JsonPath', 'FilePath'):

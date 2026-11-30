@@ -30,8 +30,24 @@ class FaceProps(mineprep.PropertyGroup):
     BlendIn: float = (0.0, {'ClampMin': 0.0, 'UIMax': 1.0, 'Delta': 0.05, 'Units': 's'})
     Hold: float = (0.0, {'ClampMin': 0.0, 'UIMax': 5.0, 'Delta': 0.1, 'Units': 's'})
     BlendOut: float = (0.0, {'ClampMin': 0.0, 'UIMax': 1.0, 'Delta': 0.05, 'Units': 's'})
-    StartAtPlayhead: bool = True
     UseLayeredRig: bool = True
+
+
+class PhysicsProps(mineprep.PropertyGroup):
+    Physics_Alpha: float = (1.0, {'ClampMin': 0.0, 'ClampMax': 1.0})
+    Ragdoll: bool = False
+    Follow_Amount: float = (0.5, {'ClampMin': 0.0, 'ClampMax': 1.0})
+    Follow_Legs: bool = False
+    Follow_Strength: float = (0.5, {'ClampMin': 0.0, 'UIMax': 4.0})
+    Damping: float = (0.5, {'ClampMin': 0.0, 'UIMax': 3.0})
+    Gravity_Scale: float = (1.0, {'UIMin': -2.0, 'UIMax': 3.0, 'Delta': 0.05})
+    Recovery_Time: float = (0.35, {'ClampMin': 0.0, 'UIMax': 2.0, 'Delta': 0.05, 'Units': 's'})
+    Recover_In_Place: bool = True
+    Impulse: unreal.Vector = unreal.Vector(0.0, 0.0, 0.0)
+    SceneCollision: bool = True
+    SelfCollision: bool = True
+    OutputPath: str = '/Game/mc/anim/AN_Physics'
+    ApplyToTrack: bool = True
 
 
 class AutoBlinkProps(mineprep.PropertyGroup):

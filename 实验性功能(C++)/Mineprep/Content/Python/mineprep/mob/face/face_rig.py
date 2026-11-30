@@ -45,7 +45,7 @@ _CURVE_CLAMP: dict[str, tuple[float, float]] = {
 # - bee / ghast (`root -> pelvis -> body`)
 # - custom rigs with an optional `neck` bone (`... -> body -> neck -> ... -> head`)
 # Any bone absent from a target mesh stays at Identity local transform, forwarding its parent's live pose.
-_HEAD_ANCHOR_CHAIN = ('root', 'pelvis', 'body', 'neck', 'head_parts', 'head', 'real_head')
+_HEAD_ANCHOR_CHAIN = ('root', 'pelvis', 'body', 'upper_body', 'neck', 'head_parts', 'head', 'real_head')
 _DEFAULT_OVERFLOW_X = 0.5
 _DEFAULT_OVERFLOW_Y = 1.0
 

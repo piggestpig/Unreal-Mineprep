@@ -308,7 +308,7 @@ class actor(MineprepWorldHandle):
 
     def face_rig(self, *, rig_class=None, layered=False, priority=None, auto_visibility=True):
         """校验表情能力并在当前序列中挂载 CR_MC_Face；不支持时 warn 并返回 None。"""
-        from mineprep.face import FACE_RIG_CR_PATH, add_face_rig
+        from mineprep.mob.face import FACE_RIG_CR_PATH, add_face_rig
         return add_face_rig(
             self.target,
             rig_class=FACE_RIG_CR_PATH if rig_class is None else rig_class,
@@ -320,7 +320,7 @@ class actor(MineprepWorldHandle):
     def bake_face_rig(self, *, start=None, end=None, step=1, rig_class=None,
                       layered=False, priority=None, interp='linear'):
         """将当前序列中底层的 face_* 表情曲线烘焙到 CR_MC_Face，不禁用身体骨骼动画轨。"""
-        from mineprep.face import FACE_RIG_CR_PATH, bake_face_to_rig
+        from mineprep.mob.face import FACE_RIG_CR_PATH, bake_face_to_rig
         return bake_face_to_rig(
             self.target,
             start=start,
@@ -331,6 +331,26 @@ class actor(MineprepWorldHandle):
             priority=priority,
             interp=interp,
         )
+
+    def body_rig(self, *, default_ik=True, rebuild=False, force=False):
+        """在当前序列中挂载固定身体母版（CR_MC_Biped / CR_MC_Quadruped），四肢默认启用 IK。"""
+        from mineprep.mob.body_rig import add_body_rig
+        return add_body_rig(self.target, default_ik=default_ik, rebuild=rebuild, force=force)
+
+    def ik_rig(self, *, default_ik=True, rebuild=False, force=False):
+        """优先挂载骨骼网格体指定的默认动画 Rig，未指定时自动识别人形/四足挂载固定 IK 母版；不支持时 warn 并返回 None。"""
+        from mineprep.mob.body_rig import add_ik_rig
+        return add_ik_rig(self.target, default_ik=default_ik, rebuild=rebuild, force=force)
+
+    def bake_body_rig(self, *, start, end):
+        """将当前序列中 [start, end) 帧身体动画烘焙到固定身体母版的新 Section，保留源轨。"""
+        from mineprep.mob.body_rig import bake_body_to_rig
+        return bake_body_to_rig(self.target, start=start, end=end)
+
+    def switch_ik_fk(self, limb, *, mode, frame=None):
+        """在指定帧无跳变切换指定肢体（1 骨刚性或 2 骨弯曲）的 FK / IK 模式。"""
+        from mineprep.mob.body_rig import switch_body_ik_fk
+        return switch_body_ik_fk(self.target, limb, mode=mode, frame=frame)
 
     def play_anim(self, animation, *, start=0, end=None, sequence=None,
                   target=unreal.SkeletalMeshComponent, head=None, head_target='Head',
@@ -588,7 +608,7 @@ class component(MineprepWorldHandle):
 
     def face_rig(self, *, rig_class=None, layered=False, priority=None, auto_visibility=True):
         """校验当前骨骼网格体组件的表情能力并挂载 CR_MC_Face；不支持时 warn 并返回 None。"""
-        from mineprep.face import FACE_RIG_CR_PATH, add_face_rig
+        from mineprep.mob.face import FACE_RIG_CR_PATH, add_face_rig
         return add_face_rig(
             self.target,
             rig_class=FACE_RIG_CR_PATH if rig_class is None else rig_class,
@@ -600,7 +620,7 @@ class component(MineprepWorldHandle):
     def bake_face_rig(self, *, start=None, end=None, step=1, rig_class=None,
                       layered=False, priority=None, interp='linear'):
         """将当前序列中底层的 face_* 表情曲线烘焙到 CR_MC_Face，不禁用身体骨骼动画轨。"""
-        from mineprep.face import FACE_RIG_CR_PATH, bake_face_to_rig
+        from mineprep.mob.face import FACE_RIG_CR_PATH, bake_face_to_rig
         return bake_face_to_rig(
             self.target,
             start=start,
@@ -611,6 +631,26 @@ class component(MineprepWorldHandle):
             priority=priority,
             interp=interp,
         )
+
+    def body_rig(self, *, default_ik=True, rebuild=False, force=False):
+        """在当前序列中挂载固定身体母版（CR_MC_Biped / CR_MC_Quadruped），四肢默认启用 IK。"""
+        from mineprep.mob.body_rig import add_body_rig
+        return add_body_rig(self.target, default_ik=default_ik, rebuild=rebuild, force=force)
+
+    def ik_rig(self, *, default_ik=True, rebuild=False, force=False):
+        """优先挂载骨骼网格体指定的默认动画 Rig，未指定时自动识别人形/四足挂载固定 IK 母版；不支持时 warn 并返回 None。"""
+        from mineprep.mob.body_rig import add_ik_rig
+        return add_ik_rig(self.target, default_ik=default_ik, rebuild=rebuild, force=force)
+
+    def bake_body_rig(self, *, start, end):
+        """将当前序列中 [start, end) 帧身体动画烘焙到固定身体母版的新 Section，保留源轨。"""
+        from mineprep.mob.body_rig import bake_body_to_rig
+        return bake_body_to_rig(self.target, start=start, end=end)
+
+    def switch_ik_fk(self, limb, *, mode, frame=None):
+        """在指定帧无跳变切换指定肢体（1 骨刚性或 2 骨弯曲）的 FK / IK 模式。"""
+        from mineprep.mob.body_rig import switch_body_ik_fk
+        return switch_body_ik_fk(self.target, limb, mode=mode, frame=frame)
 
 
 class components(MineprepWorldHandle):

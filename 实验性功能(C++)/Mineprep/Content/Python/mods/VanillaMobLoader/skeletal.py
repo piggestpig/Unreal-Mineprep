@@ -32,7 +32,7 @@ def mark_assets(mesh, entry, keys, source, **metadata):
         lib.set_metadata_tag(mesh, 'VanillaMobLoader.' + key, value)
 
 
-def create_assets(entry, version, target, geometry, *, keys, material_sources):
+def create_assets(entry, version, target, geometry, *, keys, material_sources, bevel=0.0):
     folder, name, existing = target
 
     lib = unreal.EditorAssetLibrary
@@ -41,6 +41,14 @@ def create_assets(entry, version, target, geometry, *, keys, material_sources):
         raise ValueError('Conflicting skeletal assets: ' + folder)
 
     data, mapping = encode(geometry, 'SKM_'+name)
+    if float(bevel or 0.0) > 0.0:
+        from mineprep.bevel import DEFAULT_OVERLAY_BONES, bevel_glb
+        data = bevel_glb(
+            data,
+            bevel_px=float(bevel),
+            exclude_bones=DEFAULT_OVERLAY_BONES,
+            normal_mode='smooth',
+        )
     path = CACHE/'resources'/'generated'/('SKM_'+name+'.glb')
     try:
         path.parent.mkdir(parents=True, exist_ok=True)

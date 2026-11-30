@@ -79,6 +79,10 @@
 			"Enabled": true
 		},
 		{
+			"Name": "ControlRigDynamics",
+			"Enabled": true
+		},
+		{
 			"Name": "ControlRigPhysics",
 			"Enabled": true
 		},

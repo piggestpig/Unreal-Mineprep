@@ -8,15 +8,26 @@ def _alive(obj):
     return bool(obj) and unreal.SystemLibrary.is_valid(obj)
 
 
+def is_wardrobe_comp(comp):
+    if comp is None:
+        return False
+    try:
+        tags = comp.component_tags
+    except Exception:
+        return False
+    return any(str(t).startswith('Mineprep.Wardrobe.') for t in (tags or ()))
+
+
 def is_head_comp(comp):
-    return 'head' in (comp.get_name() or '').lower()
+    return (not is_wardrobe_comp(comp)) and ('head' in (comp.get_name() or '').lower())
 
 
 def is_mc_comp(comp):
-    return 'MC' in (comp.get_name() or '')
+    return (not is_wardrobe_comp(comp)) and ('MC' in (comp.get_name() or ''))
 
 
 def pick_main(skms, actor):
+    skms = [c for c in skms if not is_wardrobe_comp(c)] or list(skms)
     if len(skms) >= 3:
         for comp in skms:
             if is_mc_comp(comp):
@@ -35,6 +46,7 @@ def pick_main(skms, actor):
 
 
 def pick_head(skms, main):
+    skms = [c for c in skms if not is_wardrobe_comp(c)]
     if len(skms) < 2:
         return None
     for comp in skms:

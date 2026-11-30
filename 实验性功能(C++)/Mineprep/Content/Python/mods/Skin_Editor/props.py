@@ -66,3 +66,16 @@ class SkinBatchTools(mineprep.PropertyGroup):
     NewTextures: list[unreal.Texture2D] = []
 
 SkinBatchTools.localize()
+
+
+class WardrobeOptions(mineprep.PropertyGroup):
+    _autosave_ = True
+    AutoEquip: bool = True
+    HairColor: unreal.LinearColor = (unreal.LinearColor(1.0, 1.0, 1.0, 1.0), {'HideAlphaChannel': True})
+    Offset: unreal.Vector = unreal.Vector(0.0, 0.0, 0.0)
+    Rotation: unreal.Rotator = unreal.Rotator(pitch=0.0, yaw=0.0, roll=0.0)
+    Scale: float = (1.0, {'ClampMin': 0.1, 'ClampMax': 5.0, 'UIMin': 0.5, 'UIMax': 2.0, 'Delta': 0.02})
+    AuxCollision: bool = True
+    CustomDir: str = ''
+
+WardrobeOptions.localize()
