@@ -1,4 +1,19 @@
-"""Build the shared native ControlRigPhysics overlay. No Python runs per frame."""
+"""Build the shared native ControlRigPhysics overlay. No Python runs per frame.
+
+UE 5.8 generator constraints (when rebuilding CR_MC_PhysicsOverlay):
+- `ControlRigBlueprint.add_member_variable` takes reflected type paths (e.g.
+  `/Script/Engine.PhysicsAsset`), not `UPhysicsAsset*`.
+- Read actual members via `get_member_variables()` (`list_member_variable_names()`
+  can report stale declarations).
+- Never call `suspend_notifications(True)` during node removal/rebuild; use
+  `set_auto_vm_recompile(False)` and the open/recompile/save flow.
+- Keep native PA joint-drive units in Follow and native PA linear locks / angular
+  limits in Ragdoll (do not replace PA joints with linear springs).
+- Guard zero-delta Step evaluations so repeated same-time evaluation preserves
+  velocity history.
+- Persist both track settings overrides and editor Rig public variables, then run
+  Construction and verify bodies.
+"""
 from __future__ import annotations
 
 import unreal

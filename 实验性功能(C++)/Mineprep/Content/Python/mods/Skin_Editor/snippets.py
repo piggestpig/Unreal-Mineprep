@@ -1,6 +1,5 @@
 """Preset main(tex, overlay) scripts. Buttons copy these into the Code field."""
 import inspect
-from mineprep import ColorList
 
 
 def source(name):

@@ -231,6 +231,16 @@
       "zh": "绑定至空物体",
       "en": "Attach to Null Actor",
       "zh-Hant": "附加至空物件"
+    },
+    "mod_info.Name": {
+      "zh": "自定义快捷键",
+      "en": "Editor Shortcuts",
+      "zh-Hant": "自訂快速鍵"
+    },
+    "mod_info.Description": {
+      "zh": "管理与自定义 Mineprep 编辑器快捷键",
+      "en": "Manage and customize Mineprep editor shortcuts",
+      "zh-Hant": "管理與自訂 Mineprep 編輯器快速鍵"
     }
   }
 }

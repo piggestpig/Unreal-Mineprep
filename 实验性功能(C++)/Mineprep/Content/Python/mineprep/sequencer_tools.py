@@ -991,28 +991,6 @@ def _filter_sections(sections, name=None, ctx=None):
     return []
 
 
-def filter_items(items, name=None):
-    """通用过滤：轨道/片段按显示名，其它对象回退到内部名通配"""
-    items = list(items)
-    if not items or not name:
-        return items
-    sample = items[0]
-    if isinstance(sample, unreal.MovieSceneTrack):
-        return _filter_tracks(items, name)
-    if isinstance(sample, unreal.MovieSceneSection):
-        return _filter_sections(items, name)
-    if isinstance(name, type):
-        return [item for item in items if isinstance(item, name)]
-    if isinstance(name, str):
-        pattern = name if '*' in name else f'*{name}*'
-        return unreal.EditorFilterLibrary.by_id_name(
-            items, pattern, unreal.EditorScriptingStringMatchType.MATCHES_WILDCARD,
-        )
-    if callable(name):
-        return [item for item in items if name(item)]
-    return []
-
-
 def _filter_channels(channels, name=None, ctx=None):
     """按通道名或完整路径通配过滤通道"""
     channels = _LocatedItems(channels)

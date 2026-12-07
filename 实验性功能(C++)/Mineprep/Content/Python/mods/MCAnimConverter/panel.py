@@ -170,6 +170,7 @@ def build_clip_entries(path: str = '') -> list[dict]:
             'skeleton': item.get('skeleton') or '',
             'skeleton_mode': item.get('skeleton_mode'),
             'group': skeleton_group_key(item.get('skeleton')),
+            'compatible_groups': [skeleton_group_key(s) for s in item.get('compatible_skeletons', [])],
             'loop': item.get('loop'),
             'format': fmt,
             'desc': item.get('source_version') or '',
@@ -184,14 +185,15 @@ def filter_clip_entries(entries: list[dict], *, source: str = 'all', group: str 
     for entry in entries:
         if source != 'all' and entry['source'] != source:
             continue
-        if group != 'all' and entry['group'] != group:
+        if group != 'all' and group not in (entry['group'], *entry.get('compatible_groups', [])):
             continue
         if q:
             name_rec = entry.get('name') or {}
             name_terms = [v for k, v in name_rec.items() if not str(k).startswith('_') and isinstance(v, str)]
             hay = ' '.join((
                 entry['clip'], entry['short'], entry['file'],
-                entry['skeleton'], entry['group'], entry['desc'], *name_terms,
+                entry['skeleton'], entry['group'], entry['desc'],
+                *entry.get('compatible_groups', []), *name_terms,
             )).lower()
             if q not in hay:
                 continue
@@ -813,8 +815,10 @@ class MCAnimConverter(mineprep.Mod):
         self.skel_combo_box.clear_children()
         groups = []
         for entry in self.entries:
-            if self.source_filter in ('all', entry['source']) and entry['group'] not in groups:
-                groups.append(entry['group'])
+            if self.source_filter in ('all', entry['source']):
+                for group in (entry['group'], *entry.get('compatible_groups', [])):
+                    if group not in groups:
+                        groups.append(group)
         options = {'all': i18n('全部骨架', 'All Skeletons')}
         for g in groups:
             options[g] = skeleton_group_label(g)

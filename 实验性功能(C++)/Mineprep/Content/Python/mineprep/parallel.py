@@ -5,6 +5,7 @@ except ModuleNotFoundError:
     from mineprep.utils import Lazy as unreal
 from concurrent.futures import Future
 from functools import wraps
+from weakref import WeakKeyDictionary, WeakMethod
 from mineprep.utils import throw, warn
 
 _active_delays = set()
@@ -169,6 +170,61 @@ def delay(seconds=0.0):
         return decorator(func)
 
     return decorator
+
+
+class _RetriggerableDelay:
+    """One pending delay per decorated callable or bound instance."""
+
+    def __init__(self, func, seconds):
+        self.func = func
+        self.seconds = seconds
+        self.pending = None
+        self.bound = WeakKeyDictionary()
+        wraps(func)(self)
+
+    def __get__(self, instance, owner=None):
+        if instance is None:
+            return self
+        if instance not in self.bound:
+            method = WeakMethod(self.func.__get__(instance, owner))
+
+            @wraps(self.func)
+            def invoke(*args, **kwargs):
+                callback = method()
+                if callback is not None:
+                    return callback(*args, **kwargs)
+
+            self.bound[instance] = _RetriggerableDelay(invoke, self.seconds)
+        return self.bound[instance]
+
+    def __call__(self, *args, **kwargs):
+        self.cancel()
+
+        @delay(self.seconds)
+        def invoke():
+            # Clear before execution so the callback can safely schedule itself again.
+            self.pending = None
+            self.func(*args, **kwargs)
+
+        self.pending = invoke()
+        return self.pending
+
+    def cancel(self):
+        """Cancel pending execution; future calls can schedule another delay."""
+        runner, self.pending = self.pending, None
+        if runner is not None:
+            runner.destroy()
+
+
+def retriggerable_delay(seconds=0.0):
+    """重新调用即重置倒计时；仅执行最后一次参数。返回 DelayRunner，.cancel() 取消。
+
+    支持 @retriggerable_delay / @retriggerable_delay(0.1)。实例方法分别计时。
+    使用现有 delay 的游戏线程 ticker；省略秒数不保证跨过完整引擎帧。
+    """
+    if callable(seconds):
+        return _RetriggerableDelay(seconds, 0.0)
+    return lambda func: _RetriggerableDelay(func, seconds)
 
 
 class TickRunner:

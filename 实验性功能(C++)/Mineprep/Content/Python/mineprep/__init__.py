@@ -25,7 +25,7 @@ _EXPORTS = {
         "middle_mouse_down", "right_mouse_down", "show_editor_task", "unwrap_rotations",
     ),
     "parallel": (
-        "delay", "tick", "asynctask", "thread", "asyncthread", "until", "DelayRunner",
+        "delay", "retriggerable_delay", "tick", "asynctask", "thread", "asyncthread", "until", "DelayRunner",
         "TickRunner", "AsyncTaskRunner", "ThreadRunner",
     ),
     "prep": (
@@ -113,7 +113,7 @@ __all__ = [*_PUBLIC_MODULE, "mcvars", "unreal"]
 
 
 def __getattr__(name):
-    if name in _EXPORTS or name in ("face", "inventory", "mob", "model_assets", "structure_data"):
+    if name in _EXPORTS or name in ("face", "inventory", "mixin", "mob", "structure_data"):
         return import_module("." + name, __name__)
     if name == "unreal":
         from .utils import unreal

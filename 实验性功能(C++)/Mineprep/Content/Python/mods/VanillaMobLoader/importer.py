@@ -5,7 +5,7 @@ import math
 import unreal
 import mineprep
 from mineprep import i18n
-from mineprep.model_assets import COMPLETE, RECIPE, SOURCE, SKIN_MATERIAL as MATERIAL, skin_instance
+from mineprep.model.assets import COMPLETE, RECIPE, SOURCE, SKIN_MATERIAL as MATERIAL, skin_instance
 from . import names
 
 BASE = '/Game/mc/mob'
@@ -102,7 +102,7 @@ def placement_target():
     direction = unreal.MathLibrary.get_forward_vector(rotation)
     hit = unreal.SystemLibrary.line_trace_single(
         mineprep.world(), location, location + direction * 100000,
-        unreal.TraceTypeQuery.TRACE_TYPE_QUERY1, True, [], unreal.DrawDebugTrace.NONE)
+        unreal.TraceTypeQuery.ECC_VISIBILITY, True, [], unreal.DrawDebugTrace.NONE)
     if hit:
         values = hit.to_tuple()
         if values[0]:
@@ -152,7 +152,7 @@ def place(mesh, scale=1., target=None, *, head_mesh=None):
                 actor.static_mesh_component.set_static_mesh(mesh)
             actor.set_actor_scale3d(unreal.Vector(scale, scale, scale))
             if skeletal:
-                from .aux_collision import sync_actor_aux_collision
+                from mineprep.mob.aux_collision import sync_actor_aux_collision
                 sync_actor_aux_collision(actor, force=True)
             source_name = unreal.EditorAssetLibrary.get_metadata_tag(mesh, 'VanillaMobLoader.Name') or mesh.get_name()
             actor.set_actor_label(str(names.text(source_name)))

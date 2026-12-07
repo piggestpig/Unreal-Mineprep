@@ -613,6 +613,7 @@ def place(prepared, location, groups, name):
                     ism = actor.root_component
                     ism.modify()
                     ism.set_editor_property('StaticMesh', prepared.meshes[type_id])
+                    ism.set_editor_property('multi_body_overlap', True)
                     ism.clear_instances()
                     for start in range(0, len(indices), 8192):
                         mineprep.add_packed_instances(ism, data.payload(indices[start:start+8192], origin=local_origin))

@@ -1,40 +1,39 @@
-# Experimental C++ (`unreal.mineprep`)
+# Optional C++ (`unreal.mineprep`)
 
-Experimental editor helpers from plugin C++. Prefer `import mineprep` / `mineprep.*` where a wrapper exists. Read this reference for C++ binding use, review or development.
+Optional editor helpers from plugin C++. Prefer `import mineprep` / `mineprep.*` where a wrapper exists.
 
-C++ class: `Umineprep` in `Source/Mineprep/Public/MineprepBPLibrary.h` (category `Mineprep|实验性功能(C++)`). UE Python exposes it as **`unreal.mineprep`** — that name is intentional.
+C++ class: `Umineprep` in `Source/Mineprep/Public/MineprepBPLibrary.h` (category `Mineprep|实验性功能(C++)`), exposed in UE Python as **`unreal.mineprep`**.
 
-These bindings can **break after an Engine upgrade** until the plugin is rebuilt. They are experimental, not a second public API.
+Mineprep's installer lets users choose whether to install the C++ plugin (and mismatched engine versions usually cannot load it). Keep a clean Python fallback or clear warning whenever calling `unreal.mineprep`.
 
 ## Policy
 
-1. Search `mineprep.*` and engine `unreal.*` first.
-2. Call `unreal.mineprep` only for a **necessary** gap (notification toast, UI scale, widget-under-mouse loc, viewport→RT, project-setting helpers, Scriptable Tool, …).
-3. Verify against the header and installed bindings; probe when runtime testing is in scope. If the type is missing, report that experimental C++ is unavailable (possibly not built or not loaded). Use a verified Python alternative where one exists; otherwise explain the limitation. Write or restore C++ only when the development request calls for it.
-4. Do not wrap these into `mineprep/__init__.py` unless they asked for a stable Python API.
-5. Do not confuse this type with the Python module:
+1. Check `mineprep.*` and native `unreal.*` first; use `unreal.mineprep` for capabilities Python cannot perform cleanly (physics asset inspection/box building, bone local bounds, tick-resolution sync, widget screenshots, notification toasts, UI scale, viewport→RT, etc.).
+2. Check availability cleanly once (`mp = getattr(unreal, 'mineprep', None); if mp and hasattr(mp, 'fn_name'): ...`) and provide a Python fallback or clear warning when absent. Once a binding's UE 5.8 signature is confirmed in `MineprepBPLibrary.h`, call it directly — do not wrap it in multi-signature trial loops or redundant return-type checks.
+3. Do not confuse the C++ class with the Python package:
 
 ```python
 import mineprep          # Python facade — panel / spawn / ui
-unreal.mineprep          # C++ Blueprint Function Library (a class)
+unreal.mineprep          # Optional C++ Blueprint Function Library (a class)
 # unreal.mineprep.panel  # DOES NOT EXIST — use mineprep.panel(...)
 ```
 
-`TempBPLibrary` is commented out. Ignore it.
+`TempBPLibrary` is commented out; ignore it.
 
 ## Detect
 
 ```python
 import unreal
 
-ok = hasattr(unreal, 'mineprep') and hasattr(unreal.mineprep, 'show_editor_notification')
-if not ok:
-    # tell the user; continue with mineprep.*
+mp = getattr(unreal, 'mineprep', None)
+if mp and hasattr(mp, 'show_editor_notification'):
+    mp.show_editor_notification('Done', '', unreal.EditorNotificationState.SUCCESS, 3.0, False)
+else:
+    # clean Python fallback
     pass
 ```
 
-Unsure of a signature? Inspect `unreal.mineprep.set_editor_ui_scale.__doc__`
-or the header. Probe only when runtime testing is relevant to the task.
+Inspect `unreal.mineprep.<fn>.__doc__` or `Source/Mineprep/Public/MineprepBPLibrary.h` when checking a signature.
 
 ## Call shape
 
@@ -57,8 +56,6 @@ Check available enums against the installed bindings:
 
 ## Functions
 
-Do not recommend `inject_display_name` / `set_property_tooltip` (`DeprecatedFunction`).
-
 | Python | Use when |
 |--------|----------|
 | `register_polyglot_texts(text_data) -> Array[Text]` | Batch-register `PolyglotTextData` on the game thread. Results preserve input order; invalid entries return empty Text. `Internationalization` detects this optional function and falls back to Python registration on older builds; cached reads do not call it |
@@ -72,13 +69,12 @@ Do not recommend `inject_display_name` / `set_property_tooltip` (`DeprecatedFunc
 | `loc_widget_text_under_mouse(new_text="") -> int` | Empty `new_text` → look up loc table; else set text |
 | `draw_viewport_to_render_target(rt, auto_resize=True, block_until_ready=False) -> bool` | Blit viewport into an RT. Screenshot / render choices: [remote.md](remote.md#viewport-screenshot-agent-can-read-the-png) |
 | `draw_post_process_stage_to_render_target(rt, stage, auto_resize=True, block_until_ready=False) -> bool` | Same, at a post-process stage |
-| `widget_screenshot(widget=None, path="", delay=0) -> str` | PNG of a UMG widget. Empty widget → active top-level window. Empty path → `Saved/Screenshots/WidgetScreenshot.png`. `delay` timing: [remote.md](remote.md). Success = saved `.png` path; failure = `WidgetScreenshot: ...` error. Visible capture is attempted first, then offscreen rendering. A PNG does not establish live-tab visibility. Panel shots: [remote.md](remote.md) |
+| `widget_screenshot(widget, path="", delay=0) -> str` | PNG of a UMG widget (required arg; pass `None` for active top-level window). Empty path → `Saved/Screenshots/WidgetScreenshot.png`. `delay` timing: [remote.md](remote.md). Success = saved `.png` path; failure = `WidgetScreenshot: ...` error. Visible capture is attempted first, then offscreen rendering. A PNG does not establish live-tab visibility. Panel shots: [remote.md](remote.md) |
 | `get_project_setting(name) -> str` / `set_project_setting(name, value) -> bool` | Project setting by name |
 | `open_project_setting(container, category, section)` | Open that Project Settings page |
 | `switch_editor_mode(mode_id="EM_ScriptableToolsEditorMode")` | Editor mode |
 | `is_editor_mode_active(mode_id="EM_Default") -> bool` | Query mode |
 | `activate_scriptable_tool(tool_blueprint) -> bool` | Enter Scriptable Tools mode and start that tool BP |
-| `call_delegate(object, delegate_name, params) -> bool` | Fire a multicast delegate by name; `params` is `str` array |
 | `set_global_gravity(vector)` | Chaos gravity |
 | `set_tick_run_on_any_thread(object, bool)` | Tick on any thread |
 | `get_material_info(track)` / `clean_material(material) -> bool` | Sequencer material track / strip unused material nodes |
@@ -87,6 +83,7 @@ Do not recommend `inject_display_name` / `set_property_tooltip` (`DeprecatedFunc
 | `bind_niagara_param(parameter_track, niagara_variable, default_value_data)` | Bind a Niagara parameter track |
 | `get_bone_local_bounds(skeletal_mesh, lod_index=0, dominant_weight_only=True) -> (Array[MineprepBoneBounds], str)` | Read-only query of per-bone local vertex bounds and parent-relative `RefSkeleton` transforms on the game thread (`#if WITH_EDITOR`). Does not mutate mesh CPU access flags; returns `([], error)` if unreadable or invalid |
 | `build_box_physics_asset(reference_mesh, asset_path, boxes, joints, disabled_pairs, overwrite_existing=True) -> (PhysicsAsset, str)` | Atomically build or overwrite a `UPhysicsAsset` from `MineprepPhysicsBox` / `MineprepPhysicsJoint` / `MineprepDisabledBodyPair` definitions (`#if WITH_EDITOR`, game thread only). Does not mutate `reference_mesh` itself; overwriting an existing asset is non-undoable (`UPhysicsAsset::Modify()` is not called) |
+| `inspect_physics_asset(physics_asset) -> (MineprepPhysicsAssetInfo, str)` | Read-only query of `UPhysicsAsset` bodies, joints, and disabled body pairs (`#if WITH_EDITOR`, game thread only). Used by `describe_physics_rig()` and wardrobe PA validation |
 
 After importing or browsing many skeletal assets, run manually in the Python console:
 
@@ -108,6 +105,7 @@ Not console APIs. Do not invent Python wrappers. Mention only if the user is in 
 | `AddKeyframes` | Details row keyframes for Niagara / color grading |
 | `CustomDetailsPanel` | Details customization for `Pawn` (Mover), `SkeletalMeshActor` and ISM/HISM. ISM/HISM show an instance count and a per-component Show/Hide All Instances button. Bulk arrays are created only when shown and removed when hidden; their visibility bypasses the Level Editor's defaults-only filter only for the explicitly shown component. Bulk editing requires single-component selection; viewport single-instance editing and native class-default customization remain available. No CVar is needed |
 | `Mineprep.TickInterval` | Console variable for the editor ticker (hotkey BP `Run`) |
+| `UMoviePipelineFilmicHDRSetting` / `UMovieGraphFilmicHDRRenderPassNode` | Native Filmic HDR output settings and Movie Render Graph pass node used by `RenderPanel` |
 
 Engine binding crashes still use this machine's Engine install (`Engine/Source` **only if it exists**) — not these plugin files.
 

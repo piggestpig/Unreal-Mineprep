@@ -130,6 +130,7 @@ def _entry_record(source, path, item, cache=None):
         'clip': item['clip'],
         'name': parse_localized_text(item.get('name')),
         'skeleton': item.get('skeleton'),
+        'compatible_skeletons': item.get('compatible_skeletons', []),
         'skeleton_mode': item.get('skeleton_mode'),
         'loop': item.get('loop'),
         'source_version': item.get('source_version'),
@@ -150,7 +151,8 @@ def catalog(*, skeleton=None, loop=None):
     cache = {}
     records = [_entry_record(source, path, item, cache) for source, path, item in _index_entries()]
     if skeleton is not None:
-        records = [item for item in records if item['skeleton'] == skeleton]
+        records = [item for item in records
+                   if item['skeleton'] == skeleton or skeleton in item['compatible_skeletons']]
     if loop is not None:
         records = [item for item in records if item['loop'] is loop]
     return records

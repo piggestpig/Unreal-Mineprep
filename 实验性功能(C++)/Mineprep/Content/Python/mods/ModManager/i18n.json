@@ -130,6 +130,46 @@
       "zh": "覆盖压缩包",
       "en": "Overwrite Archive",
       "zh-Hant": "覆蓋壓縮檔"
+    },
+    "函数注入: {files}": {
+      "zh": "函数注入: {files}",
+      "en": "Injections: {files}",
+      "zh-Hant": "函式注入: {files}"
+    },
+    "注入失败: {error}": {
+      "zh": "注入失败: {error}",
+      "en": "Injection failed: {error}",
+      "zh-Hant": "注入失敗: {error}"
+    },
+    "注入失败": {
+      "zh": "注入失败",
+      "en": "Injection Failed",
+      "zh-Hant": "注入失敗"
+    },
+    "已启用 (待重载)": {
+      "zh": "已启用 (待重载)",
+      "en": "Enabled (Reload)",
+      "zh-Hant": "已啟用 (待重載)"
+    },
+    "已禁用 (待重载)": {
+      "zh": "已禁用 (待重载)",
+      "en": "Disabled (Reload)",
+      "zh-Hant": "已停用 (待重載)"
+    },
+    "重载以同步注入": {
+      "zh": "重载以同步注入",
+      "en": "Reload to Sync Injections",
+      "zh-Hant": "重載以同步注入"
+    },
+    "\"{display}\"包含函数注入，需要重新加载 Mineprep 才能使注入生效。\n是否立即重新加载？": {
+      "zh": "\"{display}\"包含函数注入，需要重新加载 Mineprep 才能使注入生效。\n是否立即重新加载？",
+      "en": "\"{display}\" includes function injections. Reload Mineprep to activate them.\nReload now?",
+      "zh-Hant": "「{display}」包含函式注入，需要重新載入 Mineprep 才能使注入生效。\n是否立即重新載入？"
+    },
+    "\"{display}\"包含函数注入，需要重新加载 Mineprep 才能彻底撤销注入。\n是否立即重新加载？": {
+      "zh": "\"{display}\"包含函数注入，需要重新加载 Mineprep 才能彻底撤销注入。\n是否立即重新加载？",
+      "en": "\"{display}\" includes function injections. Reload Mineprep to remove them.\nReload now?",
+      "zh-Hant": "「{display}」包含函式注入，需要重新載入 Mineprep 才能徹底撤銷注入。\n是否立即重新載入？"
     }
   }
 }

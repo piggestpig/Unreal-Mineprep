@@ -17,6 +17,7 @@ WARDROBE_TAG_SLOT = 'Mineprep.Wardrobe.Slot='
 WARDROBE_TAG_ID = 'Mineprep.Wardrobe.Id='
 WARDROBE_TAG_PHYSICS = 'Mineprep.Wardrobe.Physics='
 WARDROBE_TAG_ANCHOR = 'Mineprep.Wardrobe.Anchor='
+WARDROBE_TAG_ANCHOR_OFFSET = 'Mineprep.Wardrobe.AnchorOffset='
 WARDROBE_TAG_MATERIAL = 'Mineprep.Wardrobe.Material='
 
 VALID_SLOTS = ('hair', 'hair_front', 'hat', 'face_acc', 'back', 'body')

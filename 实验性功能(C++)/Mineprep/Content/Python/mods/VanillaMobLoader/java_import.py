@@ -3,8 +3,8 @@
 import hashlib
 import json
 
-from mineprep.bevel import BEVEL_META_WIDTH
-from mineprep.model_assets import RECIPE, SOURCE, publish_skinned_glb
+from mineprep.model.bevel import BEVEL_META_WIDTH
+from mineprep.model.assets import RECIPE, SOURCE, publish_skinned_glb
 from .extrude import EXTRUDE_META_MODE, apply_two_sided_override, normalize_extrude_mode
 from .importer import ENTRIES
 

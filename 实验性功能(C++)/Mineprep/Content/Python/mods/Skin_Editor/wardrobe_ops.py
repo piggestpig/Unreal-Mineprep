@@ -15,6 +15,7 @@ from .wardrobe_catalog import (
     VALID_MATERIAL_MODES,
     VALID_PHYSICS_MODES,
     WARDROBE_TAG_ANCHOR,
+    WARDROBE_TAG_ANCHOR_OFFSET,
     WARDROBE_TAG_ID,
     WARDROBE_TAG_MATERIAL,
     WARDROBE_TAG_PHYSICS,
@@ -175,6 +176,29 @@ def resolve_host_target(actor, anchor: str):
         if h_bone is not None:
             return head, h_bone
     return main, None
+
+
+def resolve_anchor_offset(host, anchor: str, bone: str):
+    """普通人形缺少 upper_body 时，在 body/torso 的参考姿势中补出躯干中点。"""
+    if anchor != 'upper_body' or bone.casefold() not in ('body', 'torso'):
+        return unreal.Vector()
+    from mineprep.rig import describe_skeleton
+
+    reference = describe_skeleton(host)
+    head = resolve_anchor_bone_name(reference, 'head')
+    if head is None:
+        return unreal.Vector()
+    return reference[bone]['reference'].inverse_transform_location(reference[head]['pivot']) * 0.5
+
+
+def _component_anchor_offset(comp):
+    value = _read_tag(comp, WARDROBE_TAG_ANCHOR_OFFSET)
+    return unreal.Vector(*(float(v) for v in value.split(','))) if value else unreal.Vector()
+
+
+def get_component_offset(comp):
+    """读取用户微调位移，不含已序列化的骨骼挂点补偿；旧组件默认为零补偿。"""
+    return comp.get_editor_property('relative_location') - _component_anchor_offset(comp)
 
 
 def sample_actor_hair_color(actor):
@@ -388,6 +412,7 @@ def equip_item(
         mode = 'static'
 
     loc = entry.default_offset if offset is None else tuple(float(v) for v in offset)
+    anchor_offset = resolve_anchor_offset(host, entry.anchor, bone)
     rot = entry.default_rotation if rotation is None else tuple(float(v) for v in rotation)
     scl = float(entry.default_scale if scale is None else scale)
 
@@ -405,7 +430,7 @@ def equip_item(
             comp.set_material(idx, slot.material_interface)
 
         comp.attach_to_component(host, bone, rule, rule, rule, False)
-        comp.set_relative_location(unreal.Vector(*loc), False, True)
+        comp.set_relative_location(anchor_offset + unreal.Vector(*loc), False, True)
         comp.set_relative_rotation(unreal.Rotator(pitch=rot[0], yaw=rot[1], roll=rot[2]), False, True)
         comp.set_relative_scale3d(unreal.Vector(scl, scl, scl))
         try:
@@ -416,6 +441,8 @@ def equip_item(
         _write_tag(comp, WARDROBE_TAG_SLOT, entry.slot)
         _write_tag(comp, WARDROBE_TAG_ID, entry.id)
         _write_tag(comp, WARDROBE_TAG_ANCHOR, bone)
+        _write_tag(comp, WARDROBE_TAG_ANCHOR_OFFSET,
+                   ','.join(str(v) for v in (anchor_offset.x, anchor_offset.y, anchor_offset.z)))
 
         if sync_body and entry.allow_sync_body_material and sync_body_material(actor, comp):
             pass
@@ -459,7 +486,7 @@ def update_slot_transform(comp, *, location=None, rotation=None, scale=None) -> 
     with unreal.ScopedEditorTransaction('微调装扮变换'):
         comp.modify()
         if location is not None:
-            comp.set_relative_location(unreal.Vector(*location), False, True)
+            comp.set_relative_location(_component_anchor_offset(comp) + unreal.Vector(*location), False, True)
         if rotation is not None:
             comp.set_relative_rotation(unreal.Rotator(pitch=rotation[0], yaw=rotation[1], roll=rotation[2]), False, True)
         if scale is not None:

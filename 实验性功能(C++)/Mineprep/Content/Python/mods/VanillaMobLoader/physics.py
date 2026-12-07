@@ -13,9 +13,6 @@ BIPED_LIMB_BONES = (
 )
 
 BIPED_PROXY_BONES = ('root', 'pelvis')
-BIPED_REQUIRED_BONES = BIPED_PROXY_BONES + BIPED_LIMB_BONES
-
-HEAD_PRIMARY_BONES = ('head',)
 
 _JOINT_LIMITS = (
     # (child, parent, swing1_deg, swing2_deg, twist_deg)
@@ -41,15 +38,6 @@ _MIN_BOX_SIZE_CM = 1.0
 
 def _clamp(value: float, low: float, high: float) -> float:
     return max(low, min(high, value))
-
-
-def _mat4_identity() -> list[list[float]]:
-    return [
-        [1.0, 0.0, 0.0, 0.0],
-        [0.0, 1.0, 0.0, 0.0],
-        [0.0, 0.0, 1.0, 0.0],
-        [0.0, 0.0, 0.0, 1.0],
-    ]
 
 
 def _mat4_mul(a: list[list[float]], b: list[list[float]]) -> list[list[float]]:
@@ -1387,7 +1375,7 @@ def _assign_physics_asset_if_needed(mesh, physics_asset, *, warnings: list[str],
 
 def _mesh_bone_names(skeletal_mesh) -> set[str] | None:
     try:
-        from mineprep.model_assets import _reference_bones
+        from mineprep.model.assets import _reference_bones
         bones = _reference_bones(skeletal_mesh)
         return set(bones) if bones else None
     except Exception:
@@ -1612,7 +1600,7 @@ def _has_opaque_glb_bone(glb_path: str, bone_names: set[str]) -> bool | None:
     """Return True/False if GLB image has opaque pixels on `bone_names`, or None if unreadable."""
     import io
     from pathlib import Path
-    from mineprep.model import _read_glb_accessor, read_glb
+    from mineprep.model.glb import _read_glb_accessor, read_glb
 
     path = Path(glb_path)
     if not path.is_file():

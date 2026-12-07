@@ -87,7 +87,7 @@ preserves the currently enabled set.
 | Member | Role |
 |--------|------|
 | `_label_` | Tab / menu display name |
-| `_public_` | Default `False`. Panel cache only when this is true or `DebugMode` — [remote.md](remote.md) § panel |
+| `_public_` | Default `False`. Panel cache only when this is true or `DebugMode` — [remote.md](remote.md#remote-debug-ui-panels) |
 | `_menu_` | Toolbar section. Default `'mods'`. `register` and `unregister` both use it |
 | `_unique_` | `True` → one Editor tab, requested ID = class name. UE's registered ID differs; see lifecycle below. Default `False` → new random requested ID each open |
 | `_root_` | Child widget name on template (default `'Root'`) |
@@ -105,28 +105,9 @@ directly. Minimal UI mods can use `mineprep.ui(...)` in `register()`.
 
 ## UI composition patterns
 
-Keep PropertyGroup instances on the Mod, and retain Layout nodes when callbacks
-need to update them. For example, a two-column form can hide one column directly:
+Keep PropertyGroup instances on the Mod, and retain `Layout` nodes when callbacks need to update or toggle visibility (`right.hide(flag)`) without a full `redraw()`. See [ui.md](ui.md#visibility-without-redraw) for two-column forms, sizing, footers, and paint RTs.
 
-```python
-row = layout.row()
-left = row.col(fill=1, padding=3)
-right = row.col(fill=1, padding=3)
-left.prop(self.left_props)
-right.prop(self.right_props)
-layout.prop(self.options, 'HideRight',
-            on_property_changed=lambda _: right.hide(self.options.HideRight))
-```
-
-Sizing, footers and page containers: [Layout](ui.md#layout).
-Build the required structure in `draw()`; update existing controls when the
-structure has not changed. A full redraw remains appropriate for a real rebuild.
-
-**Mod keys / close:** override `on_key_down` / `on_key_up` / `destruct` as needed.
-Default `on_key_down` opens the Mod folder on Pause/Break, and saves a screenshot of the focused panel to `mods/Showcase/image/` on numpad Add. The shot is skipped when Showcase or `unreal.mineprep.widget_screenshot` is absent. Call `super().on_key_down(key)` to retain both shortcuts. Key events need panel focus.
-Unbind any owned selection callbacks in `destruct` before their widgets disappear.
-
-**Paint RT:** [ui.md](ui.md) § Sketch RT; [pitfalls/ui.md](pitfalls/ui.md).
+**Mod keys / close:** override `on_key_down`, `on_key_up`, `on_mouse_wheel`, or `destruct` as needed. Default `on_key_down` opens the Mod folder on Pause/Break and saves a panel screenshot to `mods/Showcase/image/` on numpad Add (when Showcase and `unreal.mineprep.widget_screenshot` are available); call `super().on_key_down(key)` to retain both. Unbind owned selection callbacks and release `mineprep.parallel` handles in `destruct()`.
 
 VAT Tools' asset synchronization rules belong in [pitfalls/vat.md](pitfalls/vat.md).
 
@@ -136,6 +117,39 @@ Ordinary strings are sufficient for a personal mod. When multilingual support
 is needed, see [localization.md](localization.md) for text, properties, manifest
 translations and offline inspection. Preserve existing translations when editing a mod.
 
+## Function & method injections (`mineprep.mixin`)
+
+Mods can wrap public `mineprep.*` module-level functions (`module.function`) or public class methods (`module.Class.method`, including `@classmethod` and `@staticmethod`) without editing plugin source by declaring relative `.py` files under `Injections` in `mod_manifest.toml`:
+
+```toml
+schema_version = 2
+Name = "MyMod"
+Priority = 100
+EnabledByDefault = true
+ReloadWithMineprep = true
+Injections = ["spawn_hooks.py"]
+```
+
+```python
+from mineprep.mixin import inject
+
+@inject("editor_tools.spawn_mob")
+def tag_spawned_mob(next_call, *args, **kwargs):
+    actor = next_call(*args, **kwargs)
+    if actor is not None:
+        actor.set_actor_label(actor.get_actor_label() + "_tag")
+    return actor
+
+# Public class method injection preserves class identity (`isinstance`/`issubclass`):
+@inject("model.lowpoly.LowPolyModel.box")
+def trace_box(next_call, self, *args, **kwargs):
+    return next_call(self, *args, **kwargs)
+```
+
+- **Execution order**: higher mod `Priority` wraps outermost (`high before -> low before -> original -> low after -> high after`); ties break by mod name, manifest file order, and declaration order. Inspect active chains with `mineprep.mixin.describe("editor_tools.spawn_mob")` (or `describe()`).
+- **Lifecycle**: injection scripts are loaded independently before mods on cold startup and full `mineprep.reload()` (without running the mod's `__init__.py` top-level). Keep injection files lightweight and import mod internals inside hook functions. Enabling/disabling an injection mod takes effect after full `mineprep.reload()`.
+- **Scope & failure isolation**: targets must use their defining path (re-exported aliases, inherited subclass paths, replacing a class object itself, `@property`, and private `_` names are rejected). Any syntax/import/target error rolls back that entire mod's injections and skips enabling it while other mods continue.
+
 ## Reload workflow
 
 After editing this mod (or plugin Python), in the Editor console:
@@ -144,15 +158,7 @@ After editing this mod (or plugin Python), in the Editor console:
 mineprep.reload()
 ```
 
-This full reload attempts to close loaded `ReloadWithMineprep=True` panels
-through `Mod.unregister()`, removes those modules **and all their submodules**,
-then imports them again and re-registers previously enabled mods. Ordinary
-`register(True)` does not reopen during reload (`ModsInitialized` is false).
-Inspect the returned logs: if Mineprep warns that not all mod panels closed,
-tell the user to close the remaining windows manually. Do not repeatedly reload
-or add custom tab-closing code to compensate. Do not claim all instances were
-cleaned up when that warning appears. The user can reopen a needed panel from
-the Mineprep menu. Never reload inside a mod's `register()` or `draw()`.
+This full reload closes `ReloadWithMineprep=True` panels through `Mod.unregister()`, removes those modules **and their submodules**, re-imports them, and re-registers previously enabled mods (ordinary `register(True)` does not reopen during reload). If Mineprep warns that leftover panels could not close, ask the user to close them manually and reopen from the Mineprep menu. Never call `reload()` inside `register()` or `draw()`.
 
 `mineprep.mods.register(module)` calls the existing module's registration function; it does **not** read edited Python from disk. Use it to enable a newly imported mod, not as a replacement for reload.
 

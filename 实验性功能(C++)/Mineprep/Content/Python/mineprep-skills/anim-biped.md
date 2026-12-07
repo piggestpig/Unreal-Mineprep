@@ -1,6 +1,6 @@
 # Character Animation Guide (MC Biped & Bedrock Loops)
 
-MCAnimConverter & Control Rig details: [pitfalls/anim.md](pitfalls/anim.md). Rig/sequence API: [api.md](api.md).
+MCAnimConverter & Control Rig pitfalls: [pitfalls/anim.md](pitfalls/anim.md) · Rig & Sequencer API: [sequencer.md](sequencer.md).
 
 ## Biped reference and coordinate checks
 

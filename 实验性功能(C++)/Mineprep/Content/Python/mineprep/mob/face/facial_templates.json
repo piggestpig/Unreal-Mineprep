@@ -45,6 +45,35 @@
       "skin_uv": [10, 13],
       "mouth_hex": "#9e4b47"
     },
+    "player_big_eyes": {
+      "extends": "player",
+      "eye_l": [13, 13, 15, 15],
+      "pupil_l": [13, 13, 14, 15],
+      "eye_r": [9, 13, 11, 15],
+      "pupil_r": [10, 13, 11, 15],
+      "brow_l": [13, 12, 15, 13],
+      "brow_r": [9, 12, 11, 13],
+      "brow_3d_uv": [11, 8, 13, 9],
+      "brow_height": 0.96,
+      "brow_eye_gap": 0.0,
+      "brow_blink_follow": true,
+      "brow_blink_dip": 0.98,
+      "mouth": [11.65, 15.35, 12.35, 15.65],
+      "mouth_style": "anime_patch",
+      "use_brows": true,
+      "use_mouth": true,
+      "skin_uv": [11, 13],
+      "auto_player_skin": false,
+      "sclera_alpha": 0.0,
+      "sclera_gradient": true,
+      "mouth_hex": "#0d0b0d",
+      "mouth_alpha": 1.0,
+      "supports_3d": true
+    },
+    "player_slim_big_eyes": {
+      "extends": "player_big_eyes",
+      "brow_3d_uv": [11, 9, 13, 10]
+    },
     "zombie": {
       "extends": "player",
       "pupil_l": [13, 12, 15, 13],
@@ -72,6 +101,51 @@
       "extends": "zombie",
       "sclera_hex": "#1e1a16",
       "mouth_hex": "#3b3124"
+    },
+    "skeleton": {
+      "tex_size": [64, 32],
+      "head_bone": "head",
+      "front_uv": [8, 8, 16, 16],
+      "eye_l": [13, 12, 15, 13],
+      "pupil_l": [13, 12, 15, 13],
+      "eye_r": [9, 12, 11, 13],
+      "pupil_r": [9, 12, 11, 13],
+      "brow_l": [13, 11, 15, 12],
+      "brow_r": [9, 11, 11, 12],
+      "mouth": [9, 14, 15, 15],
+      "use_brows": false,
+      "use_mouth": true,
+      "skin_uv": [11, 11],
+      "auto_player_skin": false,
+      "sclera_hex": "#494949",
+      "mouth_hex": "#494949",
+      "use_teeth": false,
+      "supports_3d": true
+    },
+    "stray": {
+      "extends": "skeleton",
+      "surface_material": "stray_Body",
+      "sclera_hex": "#e6f2f6",
+      "mouth_hex": "#6a8183"
+    },
+    "bogged": {
+      "extends": "skeleton",
+      "surface_material": "bogged_Clothing",
+      "skin_uv": [11, 12],
+      "sclera_hex": "#effec2",
+      "mouth_hex": "#364509"
+    },
+    "wither_skeleton": {
+      "extends": "skeleton",
+      "mouth": [10, 14, 14, 15],
+      "sclera_hex": "#000000",
+      "mouth_hex": "#000000"
+    },
+    "parched": {
+      "extends": "skeleton",
+      "tex_size": [64, 64],
+      "sclera_hex": "#feebc2",
+      "mouth_hex": "#302d27"
     },
     "villager": {
       "tex_size": [64, 64],

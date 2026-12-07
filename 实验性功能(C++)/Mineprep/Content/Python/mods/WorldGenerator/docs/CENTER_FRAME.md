@@ -5,12 +5,12 @@
 - MC格坐标是格盒最小角，MC Y向上；UE Z向上。
 - JSON方块模型以固定(8,8,8)为原点，完整cube在UE中为[-50,50]³厘米。台阶、楼梯、植物保留在格内的位置，不按实际包围盒重新居中。
 - MC格盒最小角(x,y,z)、尺寸(sx,sy,sz)对应UE中心`100*(x+sx/2,z+sz/2,y+sy/2)+origin`。中心与旋转无关。
-- `mc_math.boxes_to_packed`接受批量坐标、尺寸和旋转，返回连续float32的pos／rot／scale；通过24行轴交换表求局部尺寸，无逐实例三角函数。未合并单位格可使用负偏航码；正码须为整数0..23。
+- `mineprep.math_tools.boxes_to_packed`接受批量坐标、尺寸和旋转，返回连续float32的pos／rot／scale；通过24行轴交换表求局部尺寸，无逐实例三角函数。未合并单位格可使用负偏航码；正码须为整数0..23。
 - 世界坐标offset不旋转、不随合并尺寸放大；模型scale作用于局部MC轴、围绕中心。
 - 文件与Blocks入口默认center=False。center=True是整座结构底面居中，锚点根据剔除／合并前范围确定。
-- packed、纹理和ISM写入共享校验。空结构直接返回[]，不创建纹理或Actor。纹理版本为`mc_structure_tex.ENCODING_VERSION = bpt-brt-f32-3`。
+- packed、纹理和ISM写入共享校验。空结构直接返回[]，不创建纹理或Actor。纹理版本为`mineprep.structure_data.ENCODING_VERSION = bpt-brt-f32-3`。
 
-完整入口与离线示例见[公共结构API](../../../mineprep-skills/structure.md)。24方向的编码由Mineprep的mc_math模块统一处理。导入、准备、放置需要UE，数学计算及WorldGenerator生成无需UE。
+完整入口与离线示例见[公共结构API](../../../mineprep-skills/structure.md)。24方向的编码由 `mineprep.math_tools` 统一处理。导入、准备、放置需要UE，数学计算及WorldGenerator生成无需UE。
 
 ## WorldGenerator
 

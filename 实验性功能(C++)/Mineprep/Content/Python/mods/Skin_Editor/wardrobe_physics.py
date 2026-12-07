@@ -580,13 +580,10 @@ def _pa_has_constraints(pa) -> bool:
         except Exception:
             pass
     if hasattr(pa, 'get_constraints'):
-        for args in ((True,), (False,), ()):
-            try:
-                return len(pa.get_constraints(*args)) > 0
-            except TypeError:
-                continue
-            except Exception:
-                break
+        try:
+            return len(pa.get_constraints(True)) > 0
+        except Exception:
+            return False
     return False
 
 

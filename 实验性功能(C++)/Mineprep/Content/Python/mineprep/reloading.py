@@ -1,6 +1,7 @@
 """Reload the public package in place and restore enabled mod registrations."""
 
 import importlib
+import importlib.util
 import sys
 
 import mcvars
@@ -13,22 +14,22 @@ def reload(*modules):
         return modules[0] if len(modules) == 1 else modules
 
     import mineprep
+    from mineprep import mixin as prev_mixin
     from mineprep import modding
     from mineprep import widgets
 
     mods = [mod.__name__ for mod in modding.reloadable_mods()]
     enabled = mcvars.EnabledMods.intersection(mods)
+    prev_failed = set(prev_mixin.failed_mods())
+    active_enabled = set(mcvars.EnabledMods) | prev_failed
     widget_cache = widgets.WidgetsCache
     mcvars.ModsInitialized = False
     try:
-        physics = sys.modules.get('mineprep.mob.physics_rig')
-        if physics is not None:
-            physics.cancel_physics_bakes()
         for name in reversed(mods):
             if not modding.unregister_mod(name):
                 raise RuntimeError(f'注销失败，停止重载: {name}')
 
-        roots = ('mineprep.', *(name + '.' for name in mods))
+        roots = ('mineprep.', prev_mixin.INJECTION_MODULE_PREFIX, *(name + '.' for name in mods))
         names = [name for name in sys.modules if name.startswith(roots) or name in mods]
         for name in sorted(names, key=lambda item: item.count('.'), reverse=True):
             module = sys.modules.pop(name)
@@ -42,12 +43,21 @@ def reload(*modules):
             if not name.startswith('__'):
                 delattr(mineprep, name)
         importlib.reload(mineprep)
+        from mineprep import mixin
+        mixin.apply_injections(enabled_mods=active_enabled)
         from mineprep import widgets
         from mineprep import modding
         widgets.WidgetsCache = widget_cache
-        for name in mods:
+        to_register = list(mods)
+        for name in sorted(prev_failed):
+            if name not in to_register and name in mixin.active_mods() and importlib.util.find_spec(name) is not None:
+                to_register.append(name)
+        for name in to_register:
+            if name in mixin.failed_mods():
+                modding.register_mod(name)
+                continue
             mod = importlib.import_module(name)
-            if name in enabled and not modding.register_mod(mod):
+            if (name in enabled or name in prev_failed) and not modding.register_mod(mod):
                 raise RuntimeError(f'重新注册失败: {name}')
     finally:
         mcvars.ModsInitialized = True

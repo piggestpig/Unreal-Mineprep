@@ -3,9 +3,7 @@ import unreal
 
 from . import bbmodel, retarget, rig_rules
 
-_GENERIC_ALIASES = rig_rules.GENERIC_ALIASES
 PARENTS = {k: ('none' if v is None else v) for k, v in rig_rules.BIPED_PARENTS.items()}
-_SOURCE_POSITIONS = rig_rules.BIPED_SOURCE_POSITIONS
 TARGET_BONES = rig_rules.BIPED_TARGET_BONES
 
 
@@ -70,7 +68,6 @@ def _uniform(scale):
 
 QUADRUPED_EDIT_BONES = rig_rules.QUADRUPED_EDIT_BONES
 QUADRUPED_EDIT_OPTIONAL = rig_rules.QUADRUPED_EDIT_OPTIONAL
-_QUADRUPED_EDIT_REPARENTED = rig_rules.QUADRUPED_EDIT_REPARENTED
 _QUADRUPED_BODY_CHILDREN = rig_rules.QUADRUPED_BODY_CHILDREN
 _QUADRUPED_REQUIRED = rig_rules.QUADRUPED_REQUIRED
 

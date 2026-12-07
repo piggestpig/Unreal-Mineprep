@@ -93,13 +93,6 @@ def load_presets(*, reload: bool = False) -> list[dict]:
     return [copy.deepcopy(item) for item in _CACHE]
 
 
-def list_presets(*, category: str | None = None, reload: bool = False) -> list[dict]:
-    items = load_presets(reload=reload)
-    if category is not None:
-        return [item for item in items if item['category'] == category]
-    return items
-
-
 def get_preset(preset_id: str, *, reload: bool = False) -> dict:
     key = str(preset_id or '').strip()
     for item in load_presets(reload=reload):

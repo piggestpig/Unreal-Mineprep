@@ -800,7 +800,7 @@ UObjectDisplayNames,媒体抠像粒子_C:抠像渲染目标,抠像渲染目标,�
 UObjectDisplayNames,媒体抠像粒子_C:后期效果渲染目标,后期效果渲染目标,后期效果渲染目标,Post Effect Render Target,後製效果渲染目標,後期效果渲染目標
 UObjectDisplayNames,媒体抠像粒子_C:多帧渲染目标数组,多帧渲染目标数组,多帧渲染目标数组,Multi-Frame Render Target Array,多影格渲染目標陣列,多幀渲染目標陣列
 UObjectDisplayNames,媒体抠像粒子_C:长宽,长宽,长宽,Width/Height,長寬,長寬
-UObjectDisplayNames,媒体抠像粒子_C:-还原,#NAME?,还原,Restore,還原,還原
+UObjectDisplayNames,媒体抠像粒子_C:-还原,-还原,还原,Restore,還原,還原
 UObjectDisplayNames,媒体抠像粒子_C:阴影,阴影,阴影,Shadows,陰影,陰影
 UObjectDisplayNames,媒体抠像粒子_C:高光,高光,高光,Specular,高光,高光
 UObjectDisplayNames,媒体抠像粒子_C:自发光,自发光,自发光,Emissive,自發光,自發光
@@ -899,7 +899,7 @@ UObjectDisplayNames,媒体抠像散布器_C:保持原色(无光照),保持原色
 UObjectDisplayNames,媒体抠像散布器_C:抠像渲染目标,抠像渲染目标,抠像渲染目标,Keying Render Target,摳像渲染目標,摳像渲染目標
 UObjectDisplayNames,媒体抠像散布器_C:后期效果渲染目标,后期效果渲染目标,后期效果渲染目标,Post Effect Render Target,後製效果渲染目標,後期效果渲染目標
 UObjectDisplayNames,媒体抠像散布器_C:长宽,长宽,长宽,Width/Height,長寬,長寬
-UObjectDisplayNames,媒体抠像散布器_C:-还原,#NAME?,还原,Restore,還原,還原
+UObjectDisplayNames,媒体抠像散布器_C:-还原,-还原,还原,Restore,還原,還原
 UObjectDisplayNames,媒体抠像散布器_C:阴影,阴影,阴影,Shadows,陰影,陰影
 UObjectDisplayNames,媒体抠像散布器_C:高光,高光,高光,Specular,高光,高光
 UObjectDisplayNames,媒体抠像散布器_C:自发光,自发光,自发光,Emissive,自發光,自發光
@@ -982,8 +982,8 @@ UObjectDisplayNames,UI界面编辑器_C:仅在边界内显示,仅在边界内显
 UObjectDisplayNames,UI界面编辑器_C:UI控件,UI控件,UI控件,UI Controls,UI控件,UI控件
 UObjectDisplayNames,UI界面编辑器_C:画面尺寸,画面尺寸,画面尺寸,Screen Size,畫面尺寸,畫面尺寸
 UObjectDisplayNames,UI界面编辑器_C:后期处理材质,后期处理材质,后期处理材质,Post Process Material,後製處理材質,後期處理材質
-UObjectDisplayNames,UI界面编辑器_C:+文本,#NAME?,+ 文本,+ Text,+ 文字,+ 文字
-UObjectDisplayNames,UI界面编辑器_C:+图像,#NAME?,+ 图像,+ Image,+ 影像,+ 圖像
+UObjectDisplayNames,UI界面编辑器_C:+文本,+文本,+ 文本,+ Text,+ 文字,+ 文字
+UObjectDisplayNames,UI界面编辑器_C:+图像,+图像,+ 图像,+ Image,+ 影像,+ 圖像
 UObjectDisplayNames,UI界面编辑器_C:刷新,刷新,刷新,Refresh,更新,刷新
 UObjectDisplayNames,UI组件_C:可拖拽,可拖拽,可拖拽,Draggable,可拖拽,可拖拽
 UObjectDisplayNames,UI组件_C:控件类,控件类,控件类,Widget Class,控件類,控件類
@@ -1589,7 +1589,7 @@ UObjectDisplayNames,媒体抠像播放器_C:保持原色(无光照),保持原色
 UObjectDisplayNames,媒体抠像播放器_C:启用辅助碰撞箱,启用辅助碰撞箱,启用辅助碰撞箱,Enable Auxiliary Collision Box,啟用輔助碰撞箱,啟用輔助碰撞箱
 UObjectDisplayNames,媒体抠像播放器_C:PCGactor,PCGactor,PCG Actor,PCG Actor,PCG Actor,PCG Actor
 UObjectDisplayNames,媒体抠像播放器_C:随机种子Seed,随机种子 Seed,随机种子Seed,Random Seed,隨機種子,隨機種子
-UObjectDisplayNames,媒体抠像播放器_C:-还原,#NAME?,还原,Restore,還原,還原
+UObjectDisplayNames,媒体抠像播放器_C:-还原,-还原,还原,Restore,還原,還原
 UObjectDisplayNames,媒体抠像播放器_C:阴影,阴影,阴影,Shadows,陰影,陰影
 UObjectDisplayNames,媒体抠像播放器_C:高光,高光,高光,Specular,高光,高光
 UObjectDisplayNames,媒体抠像播放器_C:自发光,自发光,自发光,Emissive,自發光,自發光
@@ -1644,16 +1644,13 @@ UObjectDisplayNames,法线迭代次数,法线迭代次数,法线迭代次数,Nor
 UObjectDisplayNames,缓存帧数,缓存帧数,缓存帧数,Cached Frame Count,快取影格數,緩存幀數
 UObjectDisplayNames,金属/高光/粗糙/各向异性,金属/高光/粗糙/各向异性,金属/高光/粗糙/各向异性,Metallic/Specular/Roughness/Anisotropy,金屬/高光/粗糙/各向異性,金屬/高光/粗糙/各向異性
 UObjectDisplayNames,边缘高光RGB+衰减A,边缘高光RGB+衰减A,边缘高光RGB+衰减A,Edge Highlight RGB + Attenuation A,邊緣高光RGB+衰減A,邊緣高光RGB+衰減A
-UObjectDisplayNames,#NAME?,#NAME?,#NAME?,#NAME?,#NAME?,#NAME?
 UObjectDisplayNames,左眼珠_左右移动,左眼珠_左右移动,左眼珠_左右移动,Left Pupil Horizontal Move,左眼珠_左右移動,左眼珠_左右移動
 UObjectDisplayNames,眼珠_上下移动,眼珠_上下移动,眼珠_上下移动,Pupil Vertical Move,眼珠_上下移動,眼珠_上下移動
 UObjectDisplayNames,右眼珠_左右移动,右眼珠_左右移动,右眼珠_左右移动,Right Pupil Horizontal Move,右眼珠_左右移動,右眼珠_左右移動
 UObjectDisplayNames,左眉毛_上下移动,左眉毛_上下移动,左眉毛_上下移动,Left Eyebrow Vertical Move,左眉毛_上下移動,左眉毛_上下移動
 UObjectDisplayNames,右眉毛_上下移动,右眉毛_上下移动,右眉毛_上下移动,Right Eyebrow Vertical Move,右眉毛_上下移動,右眉毛_上下移動
 UObjectDisplayNames,🔲使用眉毛,🔲使用眉毛,🔲使用眉毛,🔲Use Eyebrows,🔲使用眉毛,🔲使用眉毛
-UObjectDisplayNames,#NAME?,#NAME?,#NAME?,#NAME?,#NAME?,#NAME?
 UObjectDisplayNames,眼白颜色,眼白颜色,眼白颜色,Sclera Color,眼白顏色,眼白顏色
-UObjectDisplayNames,#NAME?,#NAME?,#NAME?,#NAME?,#NAME?,#NAME?
 UObjectDisplayNames,左眼眶_上下左右,左眼眶_上下左右,左眼眶_上下左右,Left Eye Socket Up Down Left Right,左眼眶_上下左右,左眼眶_上下左右
 UObjectDisplayNames,右眼眶_上下左右,右眼眶_上下左右,右眼眶_上下左右,Right Eye Socket Up Down Left Right,右眼眶_上下左右,右眼眶_上下左右
 UObjectDisplayNames,:嘴: 移动_缩放,:嘴: 移动_缩放,:嘴: 移动_缩放,:Mouth: Move_Scale,:嘴: 移動_縮放,:嘴: 移動_縮放
@@ -2319,3 +2316,94 @@ UObjectDisplayNames,动态结构粒子_C:重载生物群系 ID,重载生物群�
 UObjectDisplayNames,BakedWaterSimTexVT,BakedWaterSimTexVT,烘焙水体模拟虚拟纹理,Baked Water Sim Tex VT,烘焙水體模擬虛擬貼圖,烘焙水體模擬虛擬紋理
 UObjectDisplayNames,Mask_TextureIndexVector,Mask_TextureIndexVector,蒙版纹理索引向量,Mask Texture Index Vector,遮罩貼圖索引向量,遮罩紋理索引向量
 UObjectDisplayNames,Mask_Textures,Mask_Textures,蒙版纹理组,Mask Textures,遮罩貼圖組,遮罩紋理組
+UObjectDisplayNames,UVSlideMode,UVSlideMode,UV滑动模式,UV Slide Mode,UV滑動模式,UV滑動模式
+UObjectDisplayNames,TexWidth,TexWidth,贴图宽度,Texture Width,貼圖寬度,貼圖寬度
+UObjectDisplayNames,TexHeight,TexHeight,贴图高度,Texture Height,貼圖高度,貼圖高度
+UObjectDisplayNames,face_eye_wide,face_eye_wide,睁大/眯眼,Eye Wide,睜大/瞇眼,睜大/瞇眼
+UObjectDisplayNames,face_mouth_open,face_mouth_open,张嘴,Mouth Open,張嘴,張嘴
+UObjectDisplayNames,face_mouth_wide,face_mouth_wide,嘴宽,Mouth Wide,嘴寬,嘴寬
+UObjectDisplayNames,face_mouth_smile,face_mouth_smile,微笑/撇嘴,Mouth Smile,微笑/撇嘴,微笑/撇嘴
+UObjectDisplayNames,face_mouth_x,face_mouth_x,嘴巴水平偏移,Mouth X,嘴巴水平偏移,嘴巴水平偏移
+UObjectDisplayNames,眼睛发光强度,眼睛发光强度,眼睛发光强度,Eye Emissive Intensity,眼睛發光強度,眼睛發光強度
+UObjectDisplayNames,眼白发光,眼白发光,眼白发光,Eye Emissive Sclera,眼白發光,眼白發光
+UObjectDisplayNames,FaceU_Grad,FaceU_Grad,面部U梯度,Face U Gradient,面部U梯度,面部U梯度
+UObjectDisplayNames,FaceV_Grad,FaceV_Grad,面部V梯度,Face V Gradient,面部V梯度,面部V梯度
+UObjectDisplayNames,Rect_Mouth_UV,Rect_Mouth_UV,嘴巴UV区域,Mouth UV Rect,嘴巴UV區域,嘴巴UV區域
+UObjectDisplayNames,MouthCavityColor,MouthCavityColor,口腔颜色,Mouth Cavity Color,口腔顏色,口腔顏色
+UObjectDisplayNames,BrowColor,BrowColor,眉毛颜色,Brow Color,眉毛顏色,眉毛顏色
+UObjectDisplayNames,眼睛发光颜色RGB+覆盖A,眼睛发光颜色RGB+覆盖A,眼睛发光颜色RGB+覆盖A,Eye Emissive Color RGB + Override A,眼睛發光顏色RGB+覆寫A,眼睛發光顏色RGB+覆蓋A
+UObjectDisplayNames,眼睛高光贴图,眼睛高光贴图,眼睛高光贴图,Eye Highlight Texture,眼睛高光貼圖,眼睛高光貼圖
+UObjectDisplayNames,基础生物模型_C:表情绑定,表情绑定,表情绑定,Face Rig,表情綁定,表情綁定
+UObjectDisplayNames,UseBrows,UseBrows,启用眉毛,Use Brows,啟用眉毛,啟用眉毛
+UObjectDisplayNames,UseMouth,UseMouth,启用嘴巴,Use Mouth,啟用嘴巴,啟用嘴巴
+UObjectDisplayNames,PixelSnap,PixelSnap,像素对齐,Pixel Snap,像素對齊,像素對齊
+UObjectDisplayNames,BrowFollowBlink,BrowFollowBlink,眉毛跟随眨眼,Brow Follow Blink,眉毛跟隨眨眼,眉毛跟隨眨眼
+UObjectDisplayNames,face_blink_l,face_blink_l,左眼眨眼,Left Blink,左眼眨眼,左眼眨眼
+UObjectDisplayNames,face_blink_r,face_blink_r,右眼眨眼,Right Blink,右眼眨眼,右眼眨眼
+UObjectDisplayNames,face_pupil_scale,face_pupil_scale,瞳孔缩放,Pupil Scale,瞳孔縮放,瞳孔縮放
+UObjectDisplayNames,face_look_x_l,face_look_x_l,左眼水平视线,Left Look X,左眼水平視線,左眼水平視線
+UObjectDisplayNames,face_look_x_r,face_look_x_r,右眼水平视线,Right Look X,右眼水平視線,右眼水平視線
+UObjectDisplayNames,face_look_y,face_look_y,垂直视线,Look Y,垂直視線,垂直視線
+UObjectDisplayNames,face_brow_y_l,face_brow_y_l,左眉上下,Left Brow Y,左眉上下,左眉上下
+UObjectDisplayNames,face_brow_y_r,face_brow_y_r,右眉上下,Right Brow Y,右眉上下,右眉上下
+UObjectDisplayNames,face_brow_rot_l,face_brow_rot_l,左眉旋转,Left Brow Rotation,左眉旋轉,左眉旋轉
+UObjectDisplayNames,face_brow_rot_r,face_brow_rot_r,右眉旋转,Right Brow Rotation,右眉旋轉,右眉旋轉
+UObjectDisplayNames,Rect_Eye_L,Rect_Eye_L,左眼区域,Left Eye Rect,左眼區域,左眼區域
+UObjectDisplayNames,Rect_Eye_R,Rect_Eye_R,右眼区域,Right Eye Rect,右眼區域,右眼區域
+UObjectDisplayNames,Rect_Pupil_L,Rect_Pupil_L,左瞳孔区域,Left Pupil Rect,左瞳孔區域,左瞳孔區域
+UObjectDisplayNames,Rect_Pupil_R,Rect_Pupil_R,右瞳孔区域,Right Pupil Rect,右瞳孔區域,右瞳孔區域
+UObjectDisplayNames,Rect_Brow_L,Rect_Brow_L,左眉区域,Left Brow Rect,左眉區域,左眉區域
+UObjectDisplayNames,Rect_Brow_R,Rect_Brow_R,右眉区域,Right Brow Rect,右眉區域,右眉區域
+UObjectDisplayNames,Rect_Mouth,Rect_Mouth,嘴巴区域,Mouth Rect,嘴巴區域,嘴巴區域
+UObjectDisplayNames,ScleraColor,ScleraColor,眼白颜色,Sclera Color,眼白顏色,眼白顏色
+UObjectDisplayNames,MouthColor,MouthColor,嘴巴颜色,Mouth Color,嘴巴顏色,嘴巴顏色
+UObjectDisplayNames,E_CameraStyle.中距,中距,中距,Medium,中距,中距
+UObjectDisplayNames,E_CameraStyle.调试,调试,调试,Debug,除錯,調試
+UObjectDisplayNames,E_RagdollInjuryState.无,无,无,None,無,無
+UObjectDisplayNames,E_RagdollInjuryState.瘫软,瘫软,瘫软,Limp,癱軟,癱軟
+UObjectDisplayNames,E_RagdollInjuryState.眩晕,眩晕,眩晕,Stunned,眩暈,眩暈
+UObjectDisplayNames,E_RagdollInjuryState.头部正面,头部正面,头部正面,Head Face,頭部正面,頭部正面
+UObjectDisplayNames,E_RagdollInjuryState.头部背面,头部背面,头部背面,Head Back,頭部背面,頭部背面
+UObjectDisplayNames,E_RagdollInjuryState.身体正面,身体正面,身体正面,Body Front,身體正面,身體正面
+UObjectDisplayNames,E_RagdollInjuryState.裆部,裆部,裆部,Groin,襠部,襠部
+UObjectDisplayNames,E_ExperimentalStateMachineState.过渡到滑铲,过渡到滑铲,过渡到滑铲,Transition to Slide,過渡到滑鏟,過渡到滑鏟
+UObjectDisplayNames,E_ExperimentalStateMachineState.滑铲循环,滑铲循环,滑铲循环,Slide Loop,滑鏟循環,滑鏟循環
+UObjectDisplayNames,E_ExperimentalStateMachineState.调试飞行循环,调试飞行循环,调试飞行循环,Debug Flying Loop,除錯飛行循環,調試飛行循環
+UObjectDisplayNames,NPC行为结构体:重力XYZ_124_2ADFF7DE45AD445C49DC0FA6A4D88D05,重力XYZ,重力XYZ,Gravity XYZ,重力XYZ,重力XYZ
+UObjectDisplayNames,E_RotationMode.瞄准,瞄准,瞄准,Aim,瞄準,瞄準
+UObjectDisplayNames,E_MovementMode.滑铲,滑铲,滑铲,Sliding,滑鏟,滑鏟
+UObjectDisplayNames,E_MovementMode.翻越中,翻越中,翻越中,Traversing,翻越中,翻越中
+UObjectDisplayNames,E_MovementMode.布娃娃,布娃娃,布娃娃,Ragdoll,布娃娃,布娃娃
+UObjectDisplayNames,E_MovementMode.飞行,飞行,飞行,Flying,飛行,飛行
+UObjectDisplayNames,E_CameraMode.双摇杆,双摇杆,双摇杆,Twin Stick,雙搖桿,雙搖桿
+UObjectDisplayNames,U滚动速度,U滚动速度,U滚动速度,U Scroll Speed,U滾動速度,U滾動速度
+UObjectDisplayNames,第一人称可见性.第一人称：2D物品、身体阴影及反射（反射无阴影）,第一人称：2D物品、身体阴影及反射（反射无阴影）,第一人称：2D物品、身体阴影及反射（反射无阴影）,"1st Person: 2D Items, Body Shadows & Reflections (No Reflected Shadows)",第一人稱：2D物品、身體陰影及反射（反射無陰影）,第一人稱：2D物品、身體陰影及反射（反射無陰影）
+UObjectDisplayNames,第一人称可见性.第一人称：增强阴影（身体投影到2D物品，反射含阴影）,第一人称：增强阴影（身体投影到2D物品，反射含阴影）,第一人称：增强阴影（身体投影到2D物品，反射含阴影）,"1st Person: Enhanced Shadows (Body on 2D Items, Reflected Shadows)",第一人稱：增強陰影（身體投影到2D物品，反射含陰影）,第一人稱：增強陰影（身體投影到2D物品，反射含陰影）
+UObjectDisplayNames,第一人称可见性.第一人称：身体及3D物品（隐藏头部和2D物品）,第一人称：身体及3D物品（隐藏头部和2D物品）,第一人称：身体及3D物品（隐藏头部和2D物品）,1st Person: Body & 3D Items (Hide Head & 2D Items),第一人稱：身體及3D物品（隱藏頭部和2D物品）,第一人稱：身體及3D物品（隱藏頭部和2D物品）
+UObjectDisplayNames,第一人称可见性.第三人称：完整角色（隐藏2D手持物品）,第三人称：完整角色（隐藏2D手持物品）,第三人称：完整角色（隐藏2D手持物品）,3rd Person: Full Character (Hide 2D Held Items),第三人稱：完整角色（隱藏2D手持物品）,第三人稱：完整角色（隱藏2D手持物品）
+UObjectDisplayNames,SmartObjectSearchType.最近距离,最近距离,最近距离,Closest Distance,最近距離,最近距離
+UObjectDisplayNames,SmartObjectSearchType.最远距离,最远距离,最远距离,Farthest Distance,最遠距離,最遠距離
+UObjectDisplayNames,SmartObjectSearchType.首个找到,首个找到,首个找到,First Found,首個找到,首個找到
+UObjectDisplayNames,SmartObjectSearchType.随机,随机,随机,Random,隨機,隨機
+UObjectDisplayNames,主烟花重载重力权重,主烟花重载重力权重,主烟花重载重力权重,Main Firework Override Gravity Weight,主煙火覆寫重力權重,主煙花覆蓋重力權重
+UObjectDisplayNames,主颜色范围,主颜色范围,主颜色范围,Main Color Range,主顏色範圍,主顏色範圍
+UObjectDisplayNames,子拖尾生成概率,子拖尾生成概率,子拖尾生成概率,Sub Trail Spawn Chance,子拖尾生成機率,子拖尾生成概率
+UObjectDisplayNames,子烟花扩散速度,子烟花扩散速度,子烟花扩散速度,Sub Firework Spread Speed,子煙火擴散速度,子煙花擴散速度
+UObjectDisplayNames,子烟花重载重力权重,子烟花重载重力权重,子烟花重载重力权重,Sub Firework Override Gravity Weight,子煙火覆寫重力權重,子煙花覆蓋重力權重
+UObjectDisplayNames,子生命周期,子生命周期,子生命周期,Sub Lifetime,子生命週期,子生命週期
+UObjectDisplayNames,子生命随机增量,子生命随机增量,子生命随机增量,Sub Lifetime Random Delta,子生命隨機增量,子生命隨機增量
+UObjectDisplayNames,子生成概率,子生成概率,子生成概率,Sub Spawn Chance,子生成機率,子生成概率
+UObjectDisplayNames,子阶段上限,子阶段上限,子阶段上限,Sub Stage Limit,子階段上限,子階段上限
+UObjectDisplayNames,子颜色范围,子颜色范围,子颜色范围,Sub Color Range,子顏色範圍,子顏色範圍
+UObjectDisplayNames,拖尾生成速率,拖尾生成速率,拖尾生成速率,Trail Spawn Rate,拖尾生成速率,拖尾生成速率
+UObjectDisplayNames,查表生成进度,查表生成进度,查表生成进度,Lookup Table Spawn Progress,查表生成進度,查表生成進度
+UObjectDisplayNames,淡出曲线,淡出曲线,淡出曲线,Fade Out Curve,淡出曲線,淡出曲線
+UObjectDisplayNames,烟花结构表,烟花结构表,烟花结构表,Firework Structure Table,煙火結構表,煙花結構表
+UObjectDisplayNames,种类0/1/2/3,种类0/1/2/3,种类0/1/2/3,Type 0/1/2/3,種類0/1/2/3,種類0/1/2/3
+UObjectDisplayNames,重载重力XYZ,重载重力XYZ,重载重力XYZ,Override Gravity XYZ,覆寫重力XYZ,覆蓋重力XYZ
+UObjectDisplayNames,颜色数组,颜色数组,颜色数组,Color Array,顏色陣列,顏色陣列
+UObjectDisplayNames,右键蓝图资产函数_C:静态准备资产（内容浏览器选中项）,静态准备资产（内容浏览器选中项）,静态准备资产（内容浏览器选中项）,Static Prep Assets (Content Browser Selection),靜態準備資產（內容瀏覽器選中項）,靜態準備資產（內容瀏覽器選中項）
+UObjectDisplayNames,右键蓝图资产函数_C:设置元数据,设置元数据,设置元数据,Set Metadata,設定中繼資料,設定元數據
+UObjectDisplayNames,-眨眼,-眨眼,-眨眼,-Blink,-眨眼,-眨眼
+UObjectDisplayNames,-右眼: 移动_缩放,-右眼: 移动_缩放,-右眼: 移动_缩放,-Right Eye: Move_Scale,-右眼: 移動_縮放,-右眼: 移動_縮放
+UObjectDisplayNames,-左眼: 移动_缩放,-左眼: 移动_缩放,-左眼: 移动_缩放,-Left Eye: Move_Scale,-左眼: 移動_縮放,-左眼: 移動_縮放

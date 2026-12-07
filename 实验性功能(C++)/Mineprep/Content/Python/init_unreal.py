@@ -1,7 +1,10 @@
 import unreal
 import mineprep
+import mineprep.mixin
 import mcvars
 import mods
+
+mineprep.mixin.apply_injections()
 
 import os
 os.environ["OPENCV_IO_ENABLE_OPENEXR"] = "1"

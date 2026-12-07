@@ -1,0 +1,10 @@
+schema_version = 2
+Name = ["自定义快捷键", "Editor Shortcuts"]
+Description = ["管理与自定义 Mineprep 编辑器快捷键", "Manage and customize Mineprep editor shortcuts"]
+Version = "2.0"
+CreatedBy = "Pig"
+EnabledByDefault = true
+ReloadWithMineprep = true
+Advanced = true
+Priority = 10
+Injections = ["hooks.py"]

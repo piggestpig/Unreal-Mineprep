@@ -26,9 +26,16 @@ def _mod_stem(name):
     return name[5:] if name.startswith('mods.') else name
 
 
-def _info(name, info):
+def _info(name, info, failed_reason=None):
     desc = str(info.get('Description') or '')
     text = f'<{_mod_stem(name)}>\n{desc}'
+    injections = info.get('Injections')
+    if injections:
+        inj_note = i18n('函数注入: {files}', 'Injections: {files}').format(files=', '.join(injections))
+        text += f'\n\n{inj_note}'
+    if failed_reason:
+        err_note = i18n('注入失败: {error}', 'Injection failed: {error}').format(error=failed_reason)
+        text += f'\n{err_note}'
     if props.advanced:
         body = {
             k: v if isinstance(v, (bool, int, float)) or v is None else str(v)
@@ -74,36 +81,73 @@ class ModManager(mineprep.Mod):
 
     def add_mod_row(self, parent: Layout, name, info):
         enabled = name in mcvars.EnabledMods
+        has_injections = bool(info.get("Injections"))
+        failed_reason = mineprep.mixin.failed_mods().get(name) if (has_injections and enabled) else None
+        pending_reload = has_injections and not failed_reason and (enabled != (name in mineprep.mixin.active_mods()))
         mod_name = info.get("Name", _mod_stem(name))
         version = str(info.get("Version", "-"))
-        status = i18n("已启用", "Enabled") if enabled else i18n("已禁用", "Disabled")
-        color = unreal.LinearColor(1,1,1,1) if enabled else unreal.LinearColor(1,1,1,0.5)
+        if failed_reason:
+            status = i18n("注入失败", "Injection Failed")
+        elif pending_reload:
+            status = i18n("已启用 (待重载)", "Enabled (Reload)") if enabled else i18n("已禁用 (待重载)", "Disabled (Reload)")
+        else:
+            status = i18n("已启用", "Enabled") if enabled else i18n("已禁用", "Disabled")
+        alpha = 1.0 if (enabled or pending_reload) else 0.5
+        if failed_reason:
+            color = unreal.LinearColor(1.0, 0.30, 0.25, alpha)
+        elif pending_reload:
+            color = unreal.LinearColor(1.0, 0.85, 0.25, alpha)
+        elif has_injections:
+            color = unreal.LinearColor(0.35, 0.75, 1.0, alpha)
+        else:
+            color = unreal.LinearColor(1, 1, 1, alpha)
 
         row = parent.row()
-        row.scalebox(align=2,fill=1).text(mod_name, align=2, color=color, tooltip=_info(name, info))
+        row.scalebox(align=2,fill=1).text(mod_name, align=2, color=color, tooltip=_info(name, info, failed_reason))
         row.scalebox(align=2,fill=1).text(version, align=2, color=color)
         row.scalebox(align=2,fill=1).text(status, align=2, color=color)
         actions = row.scalebox(align=2,fill=1).row()
         if enabled:
             actions.button(i18n("禁用", "Disable"),
-                    on_clicked=partial(self.disable_mod, name), align=2, fill=1)
+                    on_clicked=partial(self.disable_mod, name, info), align=2, fill=1)
         else:
             actions.button(i18n("启用", "Enable"),
-                    on_clicked=partial(self.enable_mod, name), align=2, fill=1)
+                    on_clicked=partial(self.enable_mod, name, info), align=2, fill=1)
         if props.advanced:
             actions.button(i18n("打包", "Package"), on_clicked=partial(self.package_mod, name), align=2, fill=1)
             row.scalebox(align=2,fill=0.75).button("🗑️", text_padding=(0,2),
                     on_clicked=partial(self.uninstall_mod, name, info), align=2, fill=1)
 
 
-    def enable_mod(self, mod):
-        mineprep.mods.register(mod)
-        self.redraw()
+    def _prompt_reload_for_injection(self, name, info, *, enabling):
+        if not info or not info.get("Injections"):
+            return
+        if enabling == (name in mineprep.mixin.active_mods()):
+            return
+        display = str(info.get("Name") or _mod_stem(name))
+        msg = (
+            i18n('"{display}"包含函数注入，需要重新加载 Mineprep 才能使注入生效。\n是否立即重新加载？',
+                 '"{display}" includes function injections. Reload Mineprep to activate them.\nReload now?')
+            if enabling else
+            i18n('"{display}"包含函数注入，需要重新加载 Mineprep 才能彻底撤销注入。\n是否立即重新加载？',
+                 '"{display}" includes function injections. Reload Mineprep to remove them.\nReload now?')
+        ).format(display=display)
+        if dialog(i18n('重载以同步注入', 'Reload to Sync Injections'), msg, default=True):
+            mineprep.delay(0)(mineprep.reload)()
 
 
-    def disable_mod(self, mod):
-        mineprep.mods.unregister(mod)
+    def enable_mod(self, mod, info=None):
+        ok = mineprep.mods.register(mod)
         self.redraw()
+        if ok:
+            self._prompt_reload_for_injection(mod, info, enabling=True)
+
+
+    def disable_mod(self, mod, info=None):
+        ok = mineprep.mods.unregister(mod)
+        self.redraw()
+        if ok:
+            self._prompt_reload_for_injection(mod, info, enabling=False)
 
 
     def install_mod(self):
@@ -171,4 +215,5 @@ class ModManager(mineprep.Mod):
                 return
             mineprep.prints(i18n("已卸载模组: {stem}", "Uninstalled mod: {stem}").format(stem=stem))
             self.redraw()
+            self._prompt_reload_for_injection(name, info, enabling=False)
             return result

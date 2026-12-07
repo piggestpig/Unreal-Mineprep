@@ -184,7 +184,10 @@ def _json_ready(value: Any, depth: int = 0, *, truncations=None, path='result') 
     if (
         target is not None
         and target is not value
-        and type(value).__module__ in ('mineprep', 'mineprep.utils', 'mineprep.widgets')
+        and type(value).__module__ in (
+            'mineprep', 'mineprep.handles', 'mineprep.widgets',
+            'mineprep.editor_tools', 'mineprep.rig', 'mineprep.utils',
+        )
     ):
         packed = {'handle': type(value).__name__, 'target': child(target, 'target')}
         label = getattr(value, 'name', None)

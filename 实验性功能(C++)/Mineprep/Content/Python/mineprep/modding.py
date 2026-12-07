@@ -6,11 +6,11 @@ import importlib
 import sys
 import random
 import re
-import tomllib
 from datetime import datetime
 import mcvars
 from fnmatch import translate
 from pathlib import Path
+from mineprep.mixin import read_manifest
 from mineprep.settings import wclass
 from mineprep.widgets import Layout
 from mineprep.utils import uclass, startfile, warn, copy, debug
@@ -28,44 +28,6 @@ PAUSE_BREAK = unreal.Key()
 PAUSE_BREAK.import_text('Pause')
 NUMPAD_ADD = unreal.Key()
 NUMPAD_ADD.import_text('Add')
-
-
-def read_manifest(path):
-    """读取可选清单；不存在返回 None，存在但无效则报错。"""
-    path = Path(path)
-    if not path.exists():
-        return None
-    with path.open('rb') as stream:
-        data = tomllib.load(stream)
-    if type(data.get('schema_version')) is not int or data['schema_version'] != 2:
-        raise ValueError(f'{path}: schema_version 必须是整数 2')
-    for key in ('Name', 'Description'):
-        if key not in data:
-            continue
-        value = data[key]
-        valid = isinstance(value, str)
-        if isinstance(value, list):
-            valid = (1 <= len(value) <= len(mcvars.Languages) and bool(value[0])
-                     and all(isinstance(v, str) for v in value))
-        elif isinstance(value, dict):
-            valid = (bool(value.get(mcvars.Languages[0]))
-                     and all(re.fullmatch(r'[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*', lang)
-                             and isinstance(text, str) for lang, text in value.items()))
-        if not valid:
-            raise ValueError(f'{path}: {key} 须为字符串、i18n 语言数组或含 {mcvars.Languages[0]} 原文的语言字典')
-    for key, expected in (('Version', str), ('CreatedBy', str), ('Priority', int),
-                          ('EnabledByDefault', bool), ('ReloadWithMineprep', bool), ('Advanced', bool)):
-        if key in data and type(data[key]) is not expected:
-            raise ValueError(f'{path}: {key} 须为 {expected.__name__}')
-    build = data.get('build', {})
-    if not isinstance(build, dict) or build.keys() - {'paths', 'paths_exclude_pattern'}:
-        raise ValueError(f'{path}: build 只支持 paths 或 paths_exclude_pattern')
-    if 'paths' in build and 'paths_exclude_pattern' in build:
-        raise ValueError(f'{path}: paths 和 paths_exclude_pattern 不能同时声明')
-    for key, value in build.items():
-        if not isinstance(value, list) or not all(isinstance(p, str) and p for p in value):
-            raise ValueError(f'{path}: build.{key} 须为非空字符串组成的数组')
-    return data
 
 
 def manifest_info(data, name):
@@ -210,30 +172,26 @@ def iter_mod_infos(*, loaded_only=False, reverse=False):
     yield from entries
 
 
-def iter_mod_modules(*, loaded_only=False, reverse=False):
-    """显式获取模块对象；界面与启动扫描应使用 iter_mod_infos。"""
-    for name, _info in iter_mod_infos(loaded_only=loaded_only, reverse=reverse):
-        try:
-            mod = importlib.import_module(name)
-            _module_info(mod)
-            yield name, mod
-        except Exception as e:
-            unreal.log_warning(f'导入模组失败: {name}: {e}')
-
-
 def register_mod(mod):
     """明确启用模块对象或完整模块名，不改变默认启用声明。"""
     name = mod if isinstance(mod, str) else mod.__name__
     if name in mcvars.EnabledMods:
         return True
+    from mineprep import mixin
+    failed_reason = mixin.failed_mods().get(name)
+    if failed_reason is not None:
+        unreal.log_error(f'模组注入加载失败，本轮跳过启用 [{name}]: {failed_reason}')
+        return False
     try:
         mod = importlib.import_module(name) if isinstance(mod, str) else mod
-        _sync_mod_info(mod)
+        info = _sync_mod_info(mod)
         register = getattr(mod, 'register', None)
         if not callable(register):
             raise ValueError('模组没有 register()')
         register()
         mcvars.EnabledMods.add(name)
+        if info.get('Injections') and name not in mixin.active_mods():
+            unreal.log_warning(f'模组 {name} 包含 Injections，执行 mineprep.reload() 后注入才会生效')
         unreal.log(f'已注册 mod: {name}')
         return True
     except Exception as e:

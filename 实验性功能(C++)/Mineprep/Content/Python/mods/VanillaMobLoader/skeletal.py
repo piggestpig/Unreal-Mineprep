@@ -2,7 +2,7 @@
 import json
 import uuid
 import unreal
-from mineprep.model_assets import RECIPE, import_glb, pipeline
+from mineprep.model.assets import RECIPE, import_glb, pipeline
 from mineprep import i18n
 from . import importer
 from .assets import CACHE
@@ -42,7 +42,7 @@ def create_assets(entry, version, target, geometry, *, keys, material_sources, b
 
     data, mapping = encode(geometry, 'SKM_'+name)
     if float(bevel or 0.0) > 0.0:
-        from mineprep.bevel import DEFAULT_OVERLAY_BONES, bevel_glb
+        from mineprep.model.bevel import DEFAULT_OVERLAY_BONES, bevel_glb
         data = bevel_glb(
             data,
             bevel_px=float(bevel),

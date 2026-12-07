@@ -457,7 +457,7 @@ class WardrobeTab:
             if _alive(self._lite_cb):
                 self._lite_cb.target.set_is_checked(bool(self.use_lite))
             if comp is not None:
-                loc = comp.get_editor_property('relative_location')
+                loc = wops.get_component_offset(comp)
                 rot = comp.get_editor_property('relative_rotation')
                 scl = comp.get_editor_property('relative_scale3d')
                 self.options.Offset = unreal.Vector(loc.x, loc.y, loc.z)
@@ -471,7 +471,7 @@ class WardrobeTab:
 
     def _hot_swap_component(self, actor, comp, target_entry, *, physics_mode: str, material_mode: str) -> None:
         """原位热替换同一发型的完整版/精简版骨架，保留当前位移、旋转、缩放与材质/发色设置。"""
-        loc = comp.get_editor_property('relative_location')
+        loc = wops.get_component_offset(comp)
         rot = comp.get_editor_property('relative_rotation')
         scl = comp.get_editor_property('relative_scale3d')
         keep_tint = wops.get_component_tint(comp) if material_mode == 'sample_tint' else None

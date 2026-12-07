@@ -1,37 +1,22 @@
 # Remote Execution
 
-How the agent runs Unreal Editor Python when the work needs the editor. This is not a required step for every change. See [Checks](SKILL.md#checks).
-
-Mesh bake / `merge_skm` traps: [pitfalls/mesh.md](pitfalls/mesh.md) — not this file.
+How to run Unreal Editor Python when a task needs the live editor.
 
 ## Prefer order
 
-Remote transport does not change which Mineprep API fits the task. For one known
-mob, use `spawn_mob` directly; see [placement and recovery](api.md#spawn).
+1. **Official Unreal MCP toolsets** (if connected) — Scene / Actor / Object / Material / viewport capture.
+2. **`mcptools.PythonTools`** — Mineprep and arbitrary editor Python (`import mineprep` / `unreal`).
+3. **Python Remote Execution** — multicast client → editor `remote_execution` listener.
+4. **Offline / no editor** — edit files directly; for one-shot `mineprep.ui` or console scripts, give the user the snippet to paste into Output Log (**Python**).
 
-1. **Official Unreal MCP toolsets** (if connected) — Scene / Actor / Object / Material / viewport capture / etc.
-2. **`mcptools.PythonTools`** — Mineprep and arbitrary editor Python (`import mineprep` / `unreal`)
-3. **Python Remote Execution** — multicast client → editor `remote_execution` listener
-4. Neither → finish the change anyway. For `mineprep.ui` / console snippets, give the user the full code to paste into Output Log with the console set to **Python**. Do not add a helper `.py` under `Content/Python/`.
+*(Official `ProgrammaticToolset` chains other MCP tools; it is not a general Python executor.)*
 
-Do not invent browser automation or fake editor state as a substitute. Official `ProgrammaticToolset` is a sandbox for chaining other MCP tools; it is **not** a general `execute_python` and cannot replace `mcptools`.
+## Connect via MCP (`mcptools.PythonTools`)
 
-## Detect availability
-
-**MCP:** inspect available Unreal MCP tools and their connected project before running mutations. Confirm the project (plugin path, current level, or `run` of `unreal.Paths.project_dir()`). If native tools are missing, check the configured endpoint using the HTTP fallback below before trying Remote Execution; do not assume all MCP connections point to this workspace.
-
-`list_toolsets` should include `mcptools.PythonTools` after the Mineprep plugin has started (`init_unreal.py` → `mcptools.register()`). If that toolset is missing: MCP server may be up without the plugin Python having registered — restart the editor, or in Output Log (Python) run `import mcptools; mcptools.register()` then `ModelContextProtocol.RefreshTools`. AllToolsets is a plugin dependency of Mineprep; Unreal MCP still needs Auto Start Server / `ModelContextProtocol.StartServer`.
-
-## Discover and call the bridge
-
-Use the actual exposed tool names (the host may prefix them). This UE server
-exposes `list_toolsets`, `describe_toolset`, and `call_tool` as top-level tools;
-`run` need not appear as a separate native Codex tool.
+Implementation: `Plugins/Mineprep/Content/Python/mcptools.py` (registered at startup via `init_unreal.py` → `mcptools.register()`). If missing from `list_toolsets`, run `import mcptools; mcptools.register()` then `ModelContextProtocol.RefreshTools` in UE.
 
 1. Call `list_toolsets` and locate `mcptools.PythonTools`.
-2. Call `describe_toolset` with `{"toolset_name":"mcptools.PythonTools"}` to
-   confirm the live schema.
-3. Call `call_tool` with the following arguments for a read-only identity check:
+2. Verify the connected project matches this workspace before mutating scene/assets:
 
 ```json
 {
@@ -44,283 +29,90 @@ exposes `list_toolsets`, `describe_toolset`, and `call_tool` as top-level tools;
 }
 ```
 
-Match these paths to the intended workspace before editing assets or the scene.
-For subsequent calls replace `code` with editor Python, ending with the specific
-value needed. Prefer counts, selected properties or a small sample over whole
-object dumps. `loglevel=0` filters logs, not a large `result`.
+### Usage notes
+
+- **Session & `loglevel`**: `run(code, loglevel=1)` shares one namespace across the editor process (`unreal` and `mineprep` refresh each call; avoid `reset()` in shared sessions). Use **`loglevel=0`** for routine calls (`0` = Warning/Error/Fatal excluding `LogSlate*`; `1` = adds `LogPython`/`LogTemp`/`LogBlueprintUserMessages`; `2` = drops Slate/HTTP/MCP noise; `3` = unfiltered). Return values via the **last expression** rather than `print()`.
+- **Yielding `@asynctask`**: returns `{"pending": true, "name": "<func>"}` immediately and stores the runner in `_async`. Check `_async` in a later call instead of waiting inside `run`.
+- **Return format & truncation**: returns `{ok, result, logs, error}` (200k char cap; sequences/maps cap at 80 items with `truncated` / `truncation_details`). UObjects serialize as `{"uobject": "<path>", "label": "..."}` and Mineprep handles as `{"handle": "<class>", "target": ...}`. For >80 items, store plain paths in a variable and slice across calls.
+- **Log window fallback**: if `logs` is flagged `log_window_limit`, the 20k-entry in-memory log buffer wrapped before the call's marker.
+- **Reload**: after editing `mineprep/` or reloadable mods, call `mineprep.reload()` ([api.md](api.md#reload)). After editing `mcptools.py` itself, run `importlib.reload(mcptools); mcptools.register()` (or restart the editor).
+- **Blocking**: never block the game thread with `time.sleep`. Native `unreal.EditorDialog`, file pickers, and async-callback prompts wait until dismissed (synchronous `run` auto-answers `mineprep.panic()` / `dialog()` — see below).
 
 ### Non-interactive Mineprep prompts
 
-`run` temporarily sets `mcvars.PyUseDialogDefaults=True` while executing the
-snippet synchronously, restoring its previous value in `finally`, including
-errors and nested calls. This makes `mineprep.panic()` use its default No and
-raise, while `mineprep.dialog()` defaults to Yes and returns True. Each call can
-choose a boolean `default=`; automatic choices are included as warnings even at
-`loglevel=0`. See [prompt signatures](api.md#warn--errors).
+Synchronous `run` temporarily sets `mcvars.PyUseDialogDefaults = True` (restored in `finally`), so `mineprep.panic()` defaults to No (raises) and `mineprep.dialog()` defaults to Yes (`True`), logging a warning. Check destructive overwrite/uninstall intent before triggering `dialog()`. Async callbacks and native UE file pickers do not inherit this switch. See [api.md](api.md#warn--errors).
 
-Dialog Yes can continue overwrite/uninstall operations: establish authorization
-before calling them. Later asynchronous callbacks do not inherit the switch;
-native `EditorDialog` and file pickers remain interactive. This is not a general
-modal-window suppressor. Ordinary editor use keeps the switch off.
+### Direct MCP HTTP fallback
 
-## Connect from Codex
-
-For connection setup, inspect the existing project `.codex/config.toml`. Codex
-supports project MCP settings in trusted projects; user-level settings can also
-live in `~/.codex/config.toml`. Preserve other settings and update an existing
-server table instead of adding a duplicate. Typical local configuration:
+Typical local config in `.codex/config.toml` (started via `ModelContextProtocol.StartServer` in UE):
 
 ```toml
 [mcp_servers.unreal-mcp]
 url = "http://127.0.0.1:8000/mcp"
 ```
 
-Use the actual configured port (`-ModelContextProtocolPort=N` can override 8000).
-In UE's command console, `ModelContextProtocol.StartServer` starts the server.
-`ModelContextProtocol.GenerateClientConfig Codex` may refuse to overwrite an
-existing TOML file; that message does not mean the server failed. Check the
-existing table first. If a changed configuration is not reflected in Codex's
-available tools, try restarting Codex and reopening the project. Configuration
-alone is not evidence of a successful connection.
-
-Reference: [Codex MCP configuration](https://developers.openai.com/codex/mcp).
-
-### Direct MCP HTTP fallback
-
-Prefer the bundled [scripts/mcp_run.py](scripts/mcp_run.py) (host Python 3.11+)
-over rewriting connection code. Replace the angle-bracket paths below:
+When native MCP tools aren't exposed, use the bundled [scripts/mcp_run.py](scripts/mcp_run.py) (reads `.codex/config.toml` or `--url`, verifies project path, UTF-8 safe):
 
 ```text
 python <skill>/scripts/mcp_run.py --project <project> --code "unreal.SystemLibrary.get_engine_version()"
 python <skill>/scripts/mcp_run.py --project <project> --file <snippet.py> --loglevel 0
 ```
 
-It reads this project's existing `.codex/config.toml` Unreal MCP URL, or accepts
-`--url`. Each invocation discovers the bridge and verifies the editor's project
-path before submitting code (UTF-8 input, ASCII-safe JSON output; default
-`--timeout` 30s). The helper reports `outcome` (`not_submitted`, `uncertain`,
-`execution_failed`, or `completed`). After `uncertain`, inspect scene/asset
-postconditions before retrying.
+## Python Remote Execution (fallback)
 
-## MCP Python (`mcptools.PythonTools`)
-
-Implementation: `Plugins/Mineprep/Content/Python/mcptools.py`. The bridge retains its registered UE tool class across package reloads; restart or `importlib.reload(mcptools); mcptools.register()` after editing the bridge itself. Reloading it resets the shared Python session state.
-
-```
-toolset_name = "mcptools.PythonTools"
-tool_name    = "run"
-arguments    = {"code": "unreal.Paths.project_dir()", "loglevel": 0}
-```
-
-- **Session & `loglevel`**: `run(code, loglevel=1)` shares one namespace across the editor process (`unreal` and `mineprep` are updated each call; avoid `reset()` during shared sessions). Pass **`loglevel=0` for routine agent calls** (`0` = Warning/Error/Fatal excluding `LogSlate*` warnings; `1` = adds `LogPython`/`LogTemp`/`LogBlueprintUserMessages` so `print()` appears; `2` = drops Slate/HTTP/MCP noise; `3` = unfiltered). Return needed values via the **last expression** rather than relying on `print()` at level 0.
-- **Yielding `@asynctask`**: returns `{"pending": true, "name": "<func>"}` immediately and stores the runner in `_async`. Query `_async` in a later `run` call (`{"pending": false, "name": "...", "result": ...}` or `"error"`); never wait inside `run`. See [parallel.md](parallel.md).
-- **Return format & truncation**: returns `{ok, result, logs, error}` (capped at 200,000 chars; sequences/maps keep at most 80 items, with `truncated` and `truncation_details` when trimmed). UObjects serialize as `{"uobject": "<path>", "label": "..."}` and handles as `{"handle": "<class>", "target": ...}`.
-
-For large collections (>80 items), retain plain paths rather than UObject wrappers, then slice in-editor:
+Enable in **Edit → Editor Preferences → Plugins → Python → Python Remote Execution** (defaults: multicast `239.0.0.1:6766`, bind `127.0.0.1`; restart editor). Client module: `<UE_ENGINE_DIR>/Engine/Plugins/Experimental/PythonScriptPlugin/Content/Python/remote_execution.py`.
 
 ```python
-# First call: return a count and the first page.
-review_paths = [a.get_path_name() for a in mineprep.actors().target]
-len(review_paths), review_paths[:80]
-```
-
-```python
-# Later call: request the next page.
-review_paths[80:160]
-```
-
-Use the explicit count; the serialized omission marker is not an item.
-
-- `ok` + `result` (and task-specific postconditions) are the contract. `logs` are evidence of what the engine reported, not proof the mutation finished. Use status checks before retrying something that can duplicate actors or assets.
-- After plugin/mod edits, follow [Reload](api.md#reload). The shared MCP namespace
-  retains separately imported names; re-import them after reload.
-- Do not block the game thread with `time.sleep` loops. Dialogs (`panic` / `dialog`) freeze the MCP call until dismissed.
-
-```python
-# last expression is the return value
-unreal.Paths.project_dir()
-```
-
-```python
-actors = mineprep.spawn_structure(source, loc=(0, 0, 0))
-len(actors)
-```
-
-**Remote Execution (quick probe):**
-
-```python
-# Outside UE. Here UE_ENGINE_DIR means the install root containing Engine/.
-import os
-import sys
-import time
+import os, sys, time
 from pathlib import Path
 
-engine_root = os.environ.get('UE_ENGINE_DIR')
-if not engine_root:
-    raise RuntimeError('Set UE_ENGINE_DIR to the verified engine install root')
-re_py = Path(engine_root) / 'Engine/Plugins/Experimental/PythonScriptPlugin/Content/Python'
-if not (re_py / 'remote_execution.py').is_file():
-    raise RuntimeError(f'Engine remote_execution.py not found: {re_py}')
+re_py = Path(os.environ['UE_ENGINE_DIR']) / 'Engine/Plugins/Experimental/PythonScriptPlugin/Content/Python'
 sys.path.insert(0, str(re_py))
 import remote_execution as remote
 
-def discover_nodes(wait_seconds=4.5):
-    client = remote.RemoteExecution()
-    client.start()
-    try:
-        # Keep the discovery window open; the first node may be another project.
-        deadline = time.monotonic() + wait_seconds
-        while time.monotonic() < deadline:
-            time.sleep(0.3)
-        return list(client.remote_nodes)
-    finally:
-        client.stop()
-
-nodes = discover_nodes()
-# Inspect node metadata; discovery alone does not confirm a usable command channel.
-```
-
-Resolve `engine_root` from this project's engine association or ask the user. Do not hardcode another machine's drive letter.
-
-Match discovered node metadata to the intended project and host. If metadata is insufficient, use a read-only identity query on the candidate to verify its project directory before sending work. A single discovered node is not proof that it belongs to this project. Keep the verified `node_id` explicit; if the project cannot be identified unambiguously, ask for the target rather than defaulting to the first result. Re-discover and re-verify after an editor restart.
-
-## Enable Remote Execution (tell the user)
-
-In Unreal Editor:
-
-1. **Edit → Editor Preferences → Plugins → Python**
-2. Enable **Python Remote Execution**
-3. Typical defaults: multicast `239.0.0.1:6766`, bind `127.0.0.1`
-4. Restart editor if the preference was just turned on
-5. Confirm the project can `import unreal` in the Output Log
-
-Client module (shipped with Engine):
-
-`Engine/Plugins/Experimental/PythonScriptPlugin/Content/Python/remote_execution.py`
-
-## RE client pattern
-
-Use the installed client's default command endpoint unless binding fails. On Windows, `WinError 10013` can indicate an excluded TCP port; inspect `netsh interface ipv4 show excludedportrange protocol=tcp` and select a free, non-excluded loopback port. A bind failure before submission can be retried with another port; an uncertain result after submission needs the status checks below.
-
-```python
-# Host Python; use the imports and engine-module setup above.
 def ue_run(code: str, *, node_id: str, exec_mode=None, command_port=None):
-    if not node_id:
-        raise ValueError('An explicitly selected node_id is required')
-    config = remote.RemoteExecutionConfig()
+    cfg = remote.RemoteExecutionConfig()
     if command_port is not None:
-        config.command_endpoint = ('127.0.0.1', command_port)
-    re = remote.RemoteExecution(config)
-    re.start()
+        cfg.command_endpoint = ('127.0.0.1', command_port)
+    client = remote.RemoteExecution(cfg)
+    client.start()
     try:
         for _ in range(15):
             time.sleep(0.3)
-            if any(node['node_id'] == node_id for node in re.remote_nodes):
+            if any(n['node_id'] == node_id for n in client.remote_nodes):
                 break
-        if not any(node['node_id'] == node_id for node in re.remote_nodes):
-            raise RuntimeError('Selected Unreal node is unavailable; re-discover and verify the project')
-        re.open_command_connection(node_id)
-        return re.run_command(code, exec_mode=exec_mode or remote.MODE_EXEC_FILE)
+        client.open_command_connection(node_id)
+        return client.run_command(code, exec_mode=exec_mode or remote.MODE_EXEC_FILE)
     finally:
-        re.stop()
+        client.stop()
 ```
 
-- Prefer `MODE_EXEC_FILE` for multi-line scripts (and for `mineprep.ui("""...""")` blobs).
-- Host-side: read the editor snippet as **UTF-8 from a file** (`open(path, encoding='utf-8')`); delete any temporary runner script after use. Do not `sys.stdin.read()` through `cmd.exe` (GBK / surrogate `UnicodeEncodeError`).
-- Keep editor `print` concise (`CELLS 2144`, `OK`) to avoid GBK host stdout crashes.
-- If a command times out or decoding fails, check scene/asset postconditions before retrying a mutation.
-- After editing plugin Python or a reloadable mod: `mineprep.reload()` inside the remote snippet.
-- Discovery OK + bind fail → change `command_port`, do not conclude RE is disabled.
-
-## mineprep handles under RE
-
-```python
-import mineprep
-a = mineprep.actor['Steve']          # raw UObject (class subscript → .target)
-# mineprep.actor('Steve')            # handle — use handle methods or .target
-root = a.root_component              # often Body SkeletalMeshComponent
-```
-
-`warn` / `prints` from `mineprep.utils` show on-screen and in the log when run inside the editor.
+- Verify `node_id` matches the target project before mutating assets. On Windows `WinError 10013`, pick a free non-excluded TCP `command_port`.
+- Use `MODE_EXEC_FILE` for multi-line scripts; read snippets as UTF-8 from a file (avoid GBK `cmd.exe` stdin issues) and keep printed output concise.
 
 ## Remote-debug UI panels
 
-Layout joins `WidgetsCache` when `public=True` or `mcvars.DebugMode`. Mods default `_public_=False`.
+`Layout` joins `WidgetsCache` when `public=True` or `mcvars.DebugMode` is enabled (Mods default `_public_=False`):
 
-1. `mcvars.DebugMode = True` **before** the panel draws (`register(True)` / `ui()` / `redraw`). `mineprep.reload()` keeps `mcvars`.
-2. Log line `已缓存 mineprep.panel('<path>')`. Pass that **exact** path to `mineprep.panel`. A substring miss only lists candidates (`target` stays `None`). Do not call empty `mineprep.panel()` under RE (whole-cache dump; CJK can crash a GBK host).
-3. Drive the handle: SpinBox `get`/`set`; property views `get_object()` then `set_editor_property` + `on_property_changed.broadcast`; hide with `Layout(widget.target).hide(True)` (Collapsed).
-4. Save the prior `mcvars.DebugMode` value and restore it in `finally` after inspection. Off does not flush the cache; it only stops new entries.
-5. For a **visible panel**, first confirm the tab is open, then use `unreal.mineprep.widget_screenshot`. Current C++ tries a visible Slate capture, then offscreen rendering. A PNG does not prove the tab is open or shows that image on screen. Closed/stale widgets may still fail. Empty path overwrites `Saved/Screenshots/WidgetScreenshot.png`; use a fresh explicit path and inspect it. A successful call saves before returning (unlike async viewport capture). Do not use `mineprep.screenshot` for UI.
+1. Set `mcvars.DebugMode = True` before the panel draws (`register(True)` / `ui()` / `redraw`), then restore it in `finally`.
+2. Read the cached path from the `已缓存 mineprep.panel('<path>')` log and pass that exact path to `mineprep.panel(...)`. (Avoid empty `mineprep.panel()` under RE.)
+3. Capture a visible panel with optional `unreal.mineprep.widget_screenshot(widget, path, delay=0.3)` (saves immediately, then overwrites after `delay` seconds if still visible):
 
 ```python
-import mineprep
-import unreal
+import mineprep, unreal
 shot = unreal.Paths.project_saved_dir() + '/Screenshots/panel.png'
-w = mineprep.panel['Mineprep'] #插件面板
-saved = unreal.mineprep.widget_screenshot(w, shot)
+saved = unreal.mineprep.widget_screenshot(mineprep.panel['Mineprep'], shot)
 ```
-
-`widget_screenshot(w, shot, delay=0.3)` saves immediately, then captures again
-after the delay (seconds) and overwrites the same path if the target is still
-visible. Read the final image after that interval; `delay=0` captures only once.
-
-## Verification
-
-If the file log is unavailable and the 20,000-entry engine log fallback has lost the call's start marker, `logs` is empty and marked `log_window_limit`; the original count is unknown. Do not interpret this as proof that the call emitted no warnings.
 
 ## Viewport screenshot (agent can Read the png)
 
 | Need | Method |
 |------|--------|
-| Quick scene view (preferred, saves PNG directly) | MCP `mcptools.PythonTools.capture_viewport`, `show_ui=false`; wraps `CaptureViewport` in-process and returns a local `.png` path (no large Base64 payload) |
-| Raw Base64 scene view (fallback) | MCP `EditorToolset.EditorAppToolset.CaptureViewport`, `bShowUI=false`; returns Base64 PNG JSON |
-| Fixed-resolution PNG / MP4, or an alternative if MCP scene capture fails | [RenderPanel presets](api.md#rendering-renderpanel), via the Python bridge or console |
-| Python viewport PNG | `mcptools.capture_viewport_to_file(...)` (synchronous PNG) or `mineprep.screenshot(size=(1920, 1080), path=...)` (asynchronous) |
-| Editor UI | MCP `CaptureEditorImage`, or widget capture above; RenderPanel renders the scene only |
-
-Prefer `mcptools.PythonTools.capture_viewport` for scene checks: omit `location`/`rotation` to capture the active viewport camera, or pass `'x,y,z'` / `'pitch,yaw,roll'` (or JSON objects) plus an optional `output_path` (defaults to `Saved/Screenshots/MCP/`). If using raw `EditorToolset.EditorAppToolset.CaptureViewport` directly and omitted arguments fail, use `GetCameraTransform` and pass the transform plus an `annotations` object with `gridSpacing=0`, `gridExtent=0`, `gridHeight=0`, `maxLabelDistance=0`, `maxLabels=0`, `classFilter={"refPath":"/Script/Engine.Actor"}`.
-
-```python
-import mineprep
-import unreal
-import uuid
-path = unreal.Paths.project_saved_dir() + f'Screenshots/view_{uuid.uuid4().hex}.png'
-mineprep.screenshot(size=(1920, 1080), path=path)
-```
-
-For Python capture, verify that a fresh, decodable PNG exists; returning from
-the call does not prove capture completed. For RenderPanel, follow the task
-completion checks in the linked API section instead of polling viewport capture.
+| Quick scene view (preferred, saves PNG directly) | MCP `mcptools.PythonTools.capture_viewport` (`show_ui=false`, optional `location`/`rotation`/`output_path`) |
+| Fixed-resolution PNG / MP4 | [RenderPanel presets](api.md#rendering-renderpanel) |
+| Python viewport PNG | `mcptools.capture_viewport_to_file(...)` (sync) or `mineprep.screenshot(size=(1920, 1080), path=...)` (async) |
+| Editor UI | MCP `CaptureEditorImage`, or `unreal.mineprep.widget_screenshot(...)` above |
 
 ## Blueprint defaults and components
 
-Confirm `unreal.Paths.project_dir()` before writing. If `UnrealEditorSubsystem.get_game_world()` is set, PIE is running; don't reparent or compile. An editor restart clears the bridge namespace. Keep a snapshot you still need in a UTF-8 file and return a count — a large `run` result is truncated.
-
-Class defaults are on the CDO: `unreal.get_default_object(blueprint.generated_class())`. `get_editor_property` takes the variable name, including non-ASCII names. `dir()` on the CDO does not list them, and `new_variables` is not exposed on `Blueprint`. Don't `dir()` a struct or UObject to discover fields; that can freeze the editor. Use `export_text()`, or a field you already know.
-
-Components come from `SubobjectDataSubsystem.k2_gather_subobject_data_for_blueprint` and `k2_find_subobject_data_from_handle`. `get_object()` is often the parent template; writing it changes every child. `get_object_for_blueprint(data, blueprint)` is that blueprint's template — data first. Write only when the outer is this generated class (`Foo_C`) or its CDO (`Default__Foo_C`). The same object can appear twice; skip duplicates by identity. `get_components_by_class` on a child CDO is often empty, and `is_editor_property_overridden` often has no archetype value. Neither means the component is missing.
-
-```python
-sub = unreal.get_engine_subsystem(unreal.SubobjectDataSubsystem)
-lib = unreal.SubobjectDataBlueprintFunctionLibrary
-cls_name = blueprint.generated_class().get_name()
-for handle in sub.k2_gather_subobject_data_for_blueprint(blueprint):
-    data = sub.k2_find_subobject_data_from_handle(handle)
-    component = lib.get_object_for_blueprint(data, blueprint)
-    if component is None:
-        continue
-    outer = component.get_outer().get_name()
-    if outer not in (cls_name, 'Default__' + cls_name):
-        continue  # parent template
-```
-
-A native mesh or capsule sits on the CDO (`CharacterMesh0`, `CollisionCylinder`). A Blueprint component is `Name_GEN_VARIABLE` on the class. After a reparent, the same role can switch between those; match the role, not the old name. The skeletal mesh property is `skeletal_mesh_asset`. An empty `override_materials` list means the mesh default. A null mesh on a child template usually means inherit — don't clear a mesh because the source template is null.
-
-If the viewport shows a mesh the template doesn't store, the construction script is copying an actor variable onto it. Set that variable on the CDO. If this class has no such variable, set the asset on this blueprint's own component.
-
-Across editors, serialize a struct with `export_text()`, an object as its path, and an enum as `.name` (`int(enum)` fails). Walk maps and arrays the same way. Apply with `import_text`, then `set_editor_property`. Edit an existing map in place: drop extra keys, copy an existing value to insert a missing key, then `import_text` each value and assign it back. Enum keys come from `for member in type(sample)`. Two rotators can be one orientation; compare quaternion dot products before writing, or a later compile will normalize the Euler and look like a mismatch. Set capsule size with `set_capsule_size(radius, half_height)`. Rotator argument order: [pitfalls/common.md](pitfalls/common.md).
-
-`BlueprintEditorLibrary.reparent_blueprint`, `get_blueprint_parent_class`, and `compile_blueprint`. A class path ends in `.Name_C`; the blueprint asset path does not. The hierarchy-changing log is expected. Reparenting drops per-child overrides, so snapshot first and put each blueprint back on its own parent. Don't export every `*_GEN_VARIABLE` on a parent template; that can crash the editor.
-
-Compile can rebuild the CDO and drop a default you just set. Set, compile, read back. If the value is gone, set it again and save without compiling a second time. Take one asset through that check before a folder. Batch with `@mineprep.asynctask` and `yield` between assets. Keep progress in a list the next `run` can read. The runner has `done`, `result`, and `error`, not `is_running`. Save with `EditorAssetLibrary.save_loaded_asset` only after the re-read matches.
+See [blueprint-editing.md](../../../docs/blueprint-editing.md) for CDO property writes, `SubobjectDataSubsystem` child-template filtering, compile quirks, and reparenting.

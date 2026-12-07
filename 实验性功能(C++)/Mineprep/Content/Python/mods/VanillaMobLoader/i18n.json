@@ -546,7 +546,8 @@
     },
     "目标资产名称被占用，请更换保存名称：": {
       "zh": "目标资产名称被占用，请更换保存名称：",
-      "en": "Destination is occupied. Choose a different save name: "
+      "en": "Destination is occupied. Choose a different save name: ",
+      "zh-Hant": "目標資產名稱已被使用，請更換儲存名稱："
     },
     "放置 {name}": {
       "zh": "放置 {name}",
@@ -554,11 +555,13 @@
     },
     "目标资产的条目不同，请更换保存名称": {
       "zh": "目标资产的条目不同，请更换保存名称",
-      "en": "Existing asset uses a different selection. Choose a different save name."
+      "en": "Existing asset uses a different selection. Choose a different save name.",
+      "zh-Hant": "目標資產的項目不同，請更換儲存名稱"
     },
     "目标资产的导入选项不同，请重新导入或更换保存名称": {
       "zh": "目标资产的导入选项不同，请重新导入或更换保存名称",
-      "en": "Import options changed. Reimport or choose a different save name."
+      "en": "Import options changed. Reimport or choose a different save name.",
+      "zh-Hant": "目標資產的匯入選項不同，請重新匯入或更換儲存名稱"
     },
     "面部表情": {
       "zh": "面部表情",
@@ -570,6 +573,16 @@
       "zh": "无",
       "en": "None",
       "zh-Hant": "無"
+    },
+    "LoaderOptions.CustomFaceParams": {
+      "en": "Override Face Parameters",
+      "zh": "覆写表情参数",
+      "zh-Hant": "覆寫表情參數"
+    },
+    "LoaderOptions.CustomFaceParams.tooltip": {
+      "zh": "勾选后使用下方自定义参数覆盖表情模板默认值；取消勾选则沿用模板默认参数（如大眼模板的眉毛高度与眨眼联动）",
+      "en": "Override face template defaults with the custom values below; leave unchecked to inherit template defaults",
+      "zh-Hant": "勾選後使用下方自訂參數覆蓋表情範本預設值；取消勾選則沿用範本預設參數（如大眼範本的眉毛高度與眨眼連動）"
     },
     "LoaderOptions.EyeDepth": {
       "en": "Eye Depth",
@@ -643,19 +656,27 @@
     },
     "四肢弯曲": {
       "zh": "四肢弯曲",
-      "en": "Limb Bend"
+      "en": "Limb Bend",
+      "zh-Hant": "四肢彎曲"
     },
     "关闭": {
       "zh": "关闭",
-      "en": "Off"
+      "en": "Off",
+      "zh-Hant": "關閉"
     },
     "硬弯": {
       "zh": "硬弯",
-      "en": "Sharp"
+      "en": "Sharp",
+      "zh-Hant": "硬彎"
     },
     "平滑": {
       "zh": "平滑",
       "en": "Smooth"
+    },
+    "分段": {
+      "zh": "分段",
+      "en": "Segment",
+      "zh-Hant": "分段"
     },
     "外层挤出": {
       "zh": "外层挤出",

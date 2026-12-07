@@ -58,16 +58,23 @@ def face_spec_for(path: Path):
     from mineprep.mob.face import get_face_spec
     from mineprep.model import embedded_base_color_surfaces
 
+    base_spec = get_face_spec(path.stem)
+    if base_spec is None:
+        return None
     raw = path.read_bytes()
     surfs = embedded_base_color_surfaces(raw)
-    primary_png = bytes(next(iter(surfs.values()))[0]) if surfs else None
-    return get_face_spec(path.stem, primary_png)
+    surf_mat = base_spec.get('surface_material')
+    chosen = surfs.get(surf_mat) if surf_mat else None
+    if chosen is None and surfs:
+        chosen = next(iter(surfs.values()))
+    png = bytes(chosen[0]) if chosen else None
+    return get_face_spec(path.stem, png)
 
 
 def import_source(path, cache, profile=None, *, face_mode='none', face_spec=None, face_options=None,
                   bend_mode='none', bevel=0.0, extrude_mode='none'):
     """Keep the imported GLB version available for reimport and later splitting."""
-    from mineprep.bevel import DEFAULT_OVERLAY_BONES, bevel_glb, normalize_bevel
+    from mineprep.model.bevel import DEFAULT_OVERLAY_BONES, bevel_glb, normalize_bevel
     from mineprep.mob.face import normalize_face_mode, upgrade_face_glb
     from mineprep.model import cache_model_source, humanoid_edit_glb, quadruped_edit_glb
     from .bend import BEND_PROFILES, bendable_glb, normalize_bend_mode
@@ -119,7 +126,7 @@ def import_source(path, cache, profile=None, *, face_mode='none', face_spec=None
 
 def split_source(path, cache, *, face_mode='none', face_spec=None, face_options=None,
                  bend_mode='none', bevel=0.0, extrude_mode='none'):
-    from mineprep.bevel import normalize_bevel
+    from mineprep.model.bevel import normalize_bevel
     from mineprep.mob.face import normalize_face_mode, upgrade_face_glb
     from mineprep.model import cache_model_source
     from .bend import normalize_bend_mode

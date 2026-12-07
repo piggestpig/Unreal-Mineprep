@@ -34,8 +34,45 @@ import mcvars
 from mineprep.localization import Internationalization
 
 INVENTORY_FILE = Path(__file__).with_name("i18n_inventory.json")
+ENTITIES_FILE = Path(__file__).with_name("i18n_entities.json")
+MOB_LIB_ROOT = "/Game/Mineprep/生物模型rigs/Mob"
+HEAD_LIB_ROOT = "/Game/Mineprep/生物模型rigs/Head"
+_HEAD_PRESETS = {
+    "auto": f"{HEAD_LIB_ROOT}/SKM_Head_Face2D",
+    "plain": f"{HEAD_LIB_ROOT}/SKM_Head",
+    "none": f"{HEAD_LIB_ROOT}/SKM_Head",
+    "2d": f"{HEAD_LIB_ROOT}/SKM_Head_Face2D",
+    "face2d": f"{HEAD_LIB_ROOT}/SKM_Head_Face2D",
+    "3d": f"{HEAD_LIB_ROOT}/SKM_Head_Face3D",
+    "face3d": f"{HEAD_LIB_ROOT}/SKM_Head_Face3D",
+    "big_eyes_2d": f"{HEAD_LIB_ROOT}/SKM_Head_BigEyes_2D",
+    "bigeyes_2d": f"{HEAD_LIB_ROOT}/SKM_Head_BigEyes_2D",
+    "big_eyes_3d": f"{HEAD_LIB_ROOT}/SKM_Head_BigEyes_3D",
+    "bigeyes_3d": f"{HEAD_LIB_ROOT}/SKM_Head_BigEyes_3D",
+    "big_eyes": f"{HEAD_LIB_ROOT}/SKM_Head_BigEyes_3D",
+    "eyes": f"{HEAD_LIB_ROOT}/SKM_Head_BigEyes_3D",
+}
+_SPLIT_SUBDIRS = frozenset({"body", "head"})
 LANGUAGES = ("zh", "en", "zh-Hant", "zh-Hant-HK")
-NAMESPACES = ("Blocks", "Items")
+NAMESPACES = ("Blocks", "Items", "Mobs")
+_PINNED_MOBS = (
+    "player",
+    "player_sharp",
+    "player_smooth",
+    "player_segment",
+    "player_slim",
+    "player_slim_sharp",
+    "player_slim_smooth",
+    "player_slim_segment",
+)
+_PINNED_MOB_INDEX = {stem: idx for idx, stem in enumerate(_PINNED_MOBS)}
+_MOB_ALIASES = {
+    "steve": "player",
+    "史蒂夫": "player",
+    "玩家": "player",
+    "alex": "player_slim",
+    "爱丽克丝": "player_slim",
+}
 TAG_MAP = {
     1: "👤",
     2: "🟩",
@@ -87,6 +124,8 @@ def _normalize_category(category: str) -> str:
         return "Blocks"
     if value in ("items", "item"):
         return "Items"
+    if value in ("mobs", "mob"):
+        return "Mobs"
     raise ValueError(f"Unsupported inventory category: {category!r}")
 
 
@@ -169,7 +208,7 @@ def _resolve_translation(translations: dict[str, str], lang: str, fallback: str)
     return translations.get("zh") or fallback
 
 
-def _build_raw_entry(entry_id: str, stem: str, record: dict | None) -> _RawEntry:
+def _build_raw_entry(entry_id: str, stem: str, record: dict | None, *, extra_search: str = "") -> _RawEntry:
     if record is None:
         fallback = _fallback_english_name(stem)
         translations = dict.fromkeys(LANGUAGES, fallback)
@@ -182,7 +221,7 @@ def _build_raw_entry(entry_id: str, stem: str, record: dict | None) -> _RawEntry
         }
         tags = str(record.get("_tags", ""))
 
-    id_search = _normalize_text(f"{entry_id} {stem}")
+    id_search = _normalize_text(f"{entry_id} {stem} {extra_search}".strip())
     lang_search = {lang: _normalize_text(translations[lang]) for lang in LANGUAGES}
     all_search = " ".join(lang_search.values())
     return _RawEntry(
@@ -197,21 +236,104 @@ def _build_raw_entry(entry_id: str, stem: str, record: dict | None) -> _RawEntry
     )
 
 
+def _mob_extra_search(stem: str) -> str:
+    if stem == "player_slim" or stem.startswith("player_slim_"):
+        return "alex 爱丽克丝 玩家"
+    if stem == "player" or stem.startswith("player_"):
+        return "steve 史蒂夫 玩家"
+    return ""
+
+
 @lru_cache(maxsize=1)
 def _load_catalog() -> dict[str, dict[str, _RawEntry]]:
-    if not INVENTORY_FILE.is_file():
-        return {ns: {} for ns in NAMESPACES}
-    data = json.loads(INVENTORY_FILE.read_text(encoding="utf-8-sig"))
-    catalog: dict[str, dict[str, _RawEntry]] = {}
-    for ns in NAMESPACES:
-        raw_ns = data.get(ns, {})
-        Internationalization._validate(raw_ns)
-        entries: dict[str, _RawEntry] = {}
-        for entry_id, record in raw_ns.items():
-            stem = entry_id.split(":", 1)[-1]
-            entries[entry_id] = _build_raw_entry(entry_id, stem, record)
-        catalog[ns] = entries
+    catalog: dict[str, dict[str, _RawEntry]] = {ns: {} for ns in NAMESPACES}
+    if INVENTORY_FILE.is_file():
+        data = json.loads(INVENTORY_FILE.read_text(encoding="utf-8-sig"))
+        for ns in ("Blocks", "Items"):
+            raw_ns = data.get(ns, {})
+            Internationalization._validate(raw_ns)
+            entries: dict[str, _RawEntry] = {}
+            for entry_id, record in raw_ns.items():
+                stem = entry_id.split(":", 1)[-1]
+                entries[entry_id] = _build_raw_entry(entry_id, stem, record)
+            catalog[ns] = entries
+
+    if ENTITIES_FILE.is_file():
+        ent_data = json.loads(ENTITIES_FILE.read_text(encoding="utf-8-sig"))
+        raw_entities = ent_data.get("Entities", {})
+        Internationalization._validate(raw_entities)
+        mobs: dict[str, _RawEntry] = {}
+        for key, record in raw_entities.items():
+            stem = "_".join(str(key).strip().casefold().split())
+            if not stem:
+                continue
+            entry_id = f"minecraft:{stem}"
+            mobs[entry_id] = _build_raw_entry(entry_id, stem, record, extra_search=_mob_extra_search(stem))
+        catalog["Mobs"] = mobs
     return catalog
+
+
+def _scan_mob_assets(mob_assets: list[str] | tuple[str, ...] | None = None) -> tuple[dict[str, str], dict[str, str]]:
+    """扫描内置新版生物库，返回 ``(adult_paths, baby_paths)`` 映射（键为小写 stem）。"""
+    if mob_assets is None:
+        if not unreal:
+            return {}, {}
+        ar = unreal.AssetRegistryHelpers.get_asset_registry()
+        assets = ar.get_assets_by_path(MOB_LIB_ROOT, recursive=True)
+        packages = sorted(
+            str(a.package_name)
+            for a in assets
+            if str(a.asset_class_path.asset_name) == "SkeletalMesh"
+        )
+    else:
+        packages = sorted(str(p) for p in mob_assets)
+
+    adults: dict[str, str] = {}
+    babies: dict[str, str] = {}
+    for pkg in packages:
+        dir_parts = {seg.casefold() for seg in pkg.split("/")[:-1]}
+        if not dir_parts.isdisjoint(_SPLIT_SUBDIRS):
+            continue
+        stem = pkg.rsplit("/", 1)[-1]
+        if not stem.startswith("SKM_"):
+            continue
+        mob_id = stem[4:].casefold()
+        if not mob_id:
+            continue
+        if mob_id.endswith("_baby"):
+            babies.setdefault(mob_id[:-5], pkg)
+        elif mob_id.startswith("baby_"):
+            babies.setdefault(mob_id[5:], pkg)
+        else:
+            # 优先保留与所在目录同名的主资产
+            folder = pkg.rsplit("/", 2)[-2].casefold() if pkg.count("/") >= 2 else ""
+            if mob_id == folder or mob_id not in adults:
+                adults[mob_id] = pkg
+    return adults, babies
+
+
+def _scan_mobs(mob_assets: list[str] | tuple[str, ...] | None = None) -> tuple[_RawEntry, ...]:
+    adults, _ = _scan_mob_assets(mob_assets)
+    if not adults:
+        return ()
+    known = _load_catalog()["Mobs"]
+    ordered: list[_RawEntry] = []
+    seen: set[str] = set()
+
+    def _entry_for(stem: str) -> _RawEntry:
+        entry_id = f"minecraft:{stem}"
+        raw = known.get(entry_id)
+        if raw is not None:
+            return raw
+        return _build_raw_entry(entry_id, stem, None, extra_search=_mob_extra_search(stem))
+
+    for stem in _PINNED_MOBS:
+        if stem in adults:
+            ordered.append(_entry_for(stem))
+            seen.add(stem)
+    for stem in sorted(adults.keys() - seen):
+        ordered.append(_entry_for(stem))
+    return tuple(ordered)
 
 
 def _resolve_pack_dir(category: str, assets_dir: str | os.PathLike | None) -> Path | None:
@@ -233,7 +355,14 @@ def _fallback_raw_entry(stem: str) -> _RawEntry:
     return _build_raw_entry(f"minecraft:{stem}", stem, None)
 
 
-def _scan_pack(category: str, assets_dir: str | os.PathLike | None) -> tuple[_RawEntry, ...]:
+def _scan_pack(
+    category: str,
+    assets_dir: str | os.PathLike | None,
+    *,
+    mob_assets: list[str] | tuple[str, ...] | None = None,
+) -> tuple[_RawEntry, ...]:
+    if category == "Mobs":
+        return _scan_mobs(mob_assets)
     target_dir = _resolve_pack_dir(category, assets_dir)
     if target_dir is None or not target_dir.is_dir():
         return ()
@@ -298,15 +427,16 @@ def search_inventory(
     tag_filter: dict | None = None,
     lang: str | None = None,
     assets_dir: str | os.PathLike | None = None,
+    mob_assets: list[str] | tuple[str, ...] | None = None,
 ) -> list[InventoryEntry]:
-    """按名称、全语言开关及标签条件筛选当前资源包的方块或物品。"""
+    """按名称、全语言开关及标签条件筛选当前资源包的方块、物品或内置生物。"""
     ns = _normalize_category(category)
     active_lang = get_language(lang)
     tokens = _normalize_tokens(query)
     includes, excludes = _parse_tag_filter(tag_filter)
 
     results: list[InventoryEntry] = []
-    for raw in _scan_pack(ns, assets_dir):
+    for raw in _scan_pack(ns, assets_dir, mob_assets=mob_assets):
         if includes and not (includes <= raw.tag_chars):
             continue
         if excludes and not excludes.isdisjoint(raw.tag_chars):
@@ -317,7 +447,33 @@ def search_inventory(
             if not all(token in haystack for token in tokens):
                 continue
         results.append(_to_public_entry(raw, active_lang))
+    if ns == "Mobs":
+        results.sort(key=lambda e: (
+            0 if e.stem in _PINNED_MOB_INDEX else 1,
+            _PINNED_MOB_INDEX.get(e.stem, 0),
+            e.name.casefold(),
+            e.stem,
+        ))
     return results
+
+
+def search_mobs(
+    query: str = "",
+    *,
+    search_all: bool = False,
+    tag_filter: dict | None = None,
+    lang: str | None = None,
+    mob_assets: list[str] | tuple[str, ...] | None = None,
+) -> list[InventoryEntry]:
+    """查询内置新版成年生物（``/Game/Mineprep/生物模型rigs/Mob``）。"""
+    return search_inventory(
+        "Mobs",
+        query,
+        search_all=search_all,
+        tag_filter=tag_filter,
+        lang=lang,
+        mob_assets=mob_assets,
+    )
 
 
 def search_blocks(
@@ -364,14 +520,15 @@ def get_entry(
     *,
     lang: str | None = None,
     assets_dir: str | os.PathLike | None = None,
+    mob_assets: list[str] | tuple[str, ...] | None = None,
 ) -> InventoryEntry | None:
-    """按 canonical ID 或文件原名取当前资源包中的对应条目。"""
+    """按 canonical ID 或文件原名取当前资源包/生物库中的对应条目。"""
     ns = _normalize_category(category)
     target_id = _normalize_id(entry_id)
     if not target_id:
         return None
     active_lang = get_language(lang)
-    for raw in _scan_pack(ns, assets_dir):
+    for raw in _scan_pack(ns, assets_dir, mob_assets=mob_assets):
         if raw.id == target_id:
             return _to_public_entry(raw, active_lang)
     return None
@@ -615,8 +772,9 @@ def refresh_combo(
     tag_filter: dict | None = None,
     lang: str | None = None,
     assets_dir: str | os.PathLike | None = None,
+    mob_assets: list[str] | tuple[str, ...] | None = None,
 ) -> list[str]:
-    """用最新查询结果刷新单个方块或物品 ComboBoxString，返回平行 ID 列表。"""
+    """用最新查询结果刷新单个方块、物品或生物 ComboBoxString，返回平行 ID 列表。"""
     ns = _normalize_category(category)
     entries = search_inventory(
         ns,
@@ -625,6 +783,7 @@ def refresh_combo(
         tag_filter=tag_filter,
         lang=lang,
         assets_dir=assets_dir,
+        mob_assets=mob_assets,
     )
     ids = tuple(entry.id for entry in entries)
     options = tuple(format_option_labels(entries))
@@ -644,10 +803,11 @@ def refresh_generator(
     preset_combo=None,
     lang: str | None = None,
     assets_dir: str | os.PathLike | None = None,
+    mob_assets: list[str] | tuple[str, ...] | None = None,
     table_data=None,
     table_path=None,
 ) -> dict[str, list[str]]:
-    """一次刷新生成器下拉框（方块/物品走新查询层，可选兼管旧表第 2/3/4 段）。"""
+    """一次刷新生成器下拉框（方块/物品/新版生物走新查询层，预设/附加组件暂留旧表第 3/4 段）。"""
     if query is None and generator is not None:
         tb = _get_widget(generator, "过滤名称文本框")
         query = str(tb.get_text()) if tb is not None else ""
@@ -677,8 +837,14 @@ def refresh_generator(
             tag_filter=type_filter, lang=lang, assets_dir=assets_dir,
         )
 
+    m_combo = _get_widget(generator, "放置生物选项", mob_combo)
+    if m_combo is not None:
+        results["Mobs"] = refresh_combo(
+            m_combo, "Mobs", query, search_all=search_all,
+            tag_filter=type_filter, lang=lang, mob_assets=mob_assets,
+        )
+
     for seg_id, attr_name, explicit, result_key in (
-        (2, "放置生物选项", mob_combo, "Mobs"),
         (3, "预设素材选项", preset_combo, "Presets"),
         (4, "附加组件选项", attach_combo, "Attach"),
     ):
@@ -701,16 +867,29 @@ def _resolve_target_entry(
     *,
     lang: str | None = None,
     assets_dir: str | os.PathLike | None = None,
+    mob_assets: list[str] | tuple[str, ...] | None = None,
 ) -> InventoryEntry | None:
     ns = _normalize_category(category)
-    direct = get_entry(ns, target, lang=lang, assets_dir=assets_dir)
+    raw_target = str(target).strip()
+    if ns == "Mobs" and raw_target:
+        lower = raw_target.casefold()
+        if lower in _MOB_ALIASES:
+            raw_target = _MOB_ALIASES[lower]
+        elif raw_target.startswith("SKM_"):
+            raw_target = raw_target[4:]
+        elif " " in raw_target and ":" not in raw_target:
+            slug = "_".join(lower.split())
+            direct_slug = get_entry(ns, slug, lang=lang, assets_dir=assets_dir, mob_assets=mob_assets)
+            if direct_slug is not None:
+                return direct_slug
+    direct = get_entry(ns, raw_target, lang=lang, assets_dir=assets_dir, mob_assets=mob_assets)
     if direct is not None:
         return direct
-    target_cf = str(target).strip().casefold()
+    target_cf = raw_target.casefold()
     if not target_cf:
         return None
     active_lang = get_language(lang)
-    all_entries = search_inventory(ns, "", lang=active_lang, assets_dir=assets_dir)
+    all_entries = search_inventory(ns, "", lang=active_lang, assets_dir=assets_dir, mob_assets=mob_assets)
     for entry in all_entries:
         if entry.name.casefold() == target_cf:
             return entry
@@ -718,6 +897,91 @@ def _resolve_target_entry(
         if any(text.casefold() == target_cf for text in entry.translations.values()):
             return entry
     return None
+
+
+def resolve_mob_asset(
+    target="",
+    *,
+    baby: bool = False,
+    id: int | None = None,
+    combo=None,
+    lang: str | None = None,
+    mob_assets: list[str] | tuple[str, ...] | None = None,
+) -> tuple[str, InventoryEntry | None, bool]:
+    """解析新版生物资产路径，返回 ``(asset_path, entry, fell_back_to_adult)``。"""
+    if isinstance(target, str) and target.strip().startswith("/"):
+        return target.strip(), None, False
+
+    adults, babies = _scan_mob_assets(mob_assets)
+    if not adults:
+        return "", None, False
+
+    entry: InventoryEntry | None = None
+    if id is not None or isinstance(target, int):
+        idx = id if id is not None else target
+        ordered = search_mobs("", lang=lang, mob_assets=mob_assets)
+        if isinstance(idx, int) and 0 <= idx < len(ordered):
+            entry = ordered[idx]
+    elif isinstance(target, str) and target.strip():
+        entry = _resolve_target_entry("Mobs", target, lang=lang, mob_assets=mob_assets)
+    elif combo is not None:
+        selected_id = get_selected_id("Mobs", combo, lang=lang)
+        if selected_id:
+            entry = get_entry("Mobs", selected_id, lang=lang, mob_assets=mob_assets)
+        else:
+            get_opt = getattr(combo, "get_selected_option", None)
+            opt = str(get_opt()).strip() if callable(get_opt) else ""
+            if opt:
+                entry = _resolve_target_entry("Mobs", opt, lang=lang, mob_assets=mob_assets)
+    else:
+        ordered = search_mobs("", lang=lang, mob_assets=mob_assets)
+        entry = ordered[0] if ordered else None
+
+    if entry is None:
+        return "", None, False
+
+    if baby:
+        baby_pkg = babies.get(entry.stem)
+        if baby_pkg:
+            return baby_pkg, entry, False
+        return adults.get(entry.stem, ""), entry, True
+
+    return adults.get(entry.stem, ""), entry, False
+
+
+def resolve_head_asset(head) -> str:
+    """将内置头部短名（plain/2d/3d/big_eyes_2d/big_eyes_3d）或资产路径解析为头部骨骼网格体路径。"""
+    if head is True:
+        return _HEAD_PRESETS["3d"]
+    if not head:
+        return ""
+    raw = str(head).strip()
+    if not raw:
+        return ""
+    if raw.startswith("/"):
+        return raw.split(".", 1)[0]
+    key = raw.casefold().replace("-", "_").replace(" ", "_")
+    if key in _HEAD_PRESETS:
+        return _HEAD_PRESETS[key]
+    if raw.startswith("SKM_"):
+        return f"{HEAD_LIB_ROOT}/{raw}"
+    return ""
+
+
+def resolve_split_body_asset(mob_asset_path: str) -> str:
+    """由一体生物资产路径推导其同目录 `Body/` 下的无头身体资产路径（如 `player/Body/SKM_player_Body_Smooth`）。"""
+    pkg = str(mob_asset_path or "").strip().split(".", 1)[0]
+    if "/" not in pkg:
+        return ""
+    folder, asset_name = pkg.rsplit("/", 1)
+    if folder.rsplit("/", 1)[-1].casefold() == "body":
+        return pkg
+    mob_dir = folder.rsplit("/", 1)[-1]
+    prefix = f"SKM_{mob_dir}"
+    if not asset_name.startswith(prefix):
+        return ""
+    suffix = asset_name[len(prefix):]
+    return f"{folder}/Body/{prefix}_Body{suffix}"
 
 
 def select_option_by_target(

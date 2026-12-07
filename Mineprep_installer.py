@@ -727,6 +727,7 @@ def write_project_ini(opt, dest):
             'r.Substrate.ProjectGBufferFormat': '0' if opt.gbuffer == 0 else '1',
             'r.Substrate.OpaqueMaterialRoughRefraction': 'True',
             'r.GenerateMeshDistanceFields': 'True',
+            'r.Velocity.TemporalResponsiveness.Supported': '1',
         },
         '/Script/Engine.GarbageCollectionSettings': {
             'gc.AssetClustreringEnabled': 'True',

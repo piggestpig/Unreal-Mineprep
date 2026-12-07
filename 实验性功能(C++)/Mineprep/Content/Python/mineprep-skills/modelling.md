@@ -2,7 +2,7 @@
 
 Use `mineprep.LowPolyModel` for instanced static meshes and
 `mineprep.SkeletalModel` for rigidly skinned box models.
-Both are implemented in [mineprep/model.py](../mineprep/model.py).
+Both live in [mineprep/model/](../mineprep/model/__init__.py) (`lowpoly.py`, `skeletal.py`, `shaders.py`, `glb.py`, `bevel.py`, `assets.py`).
 Recipes and data validation work without Unreal; placement and asset preparation
 require the editor. Do not install extra packages.
 
@@ -51,31 +51,54 @@ that group's recipe and child groups, without changing placed output.
   It rotates the supplied position about that point, without creating a group.
   Geometry size/scale stays about the mesh's own origin; it does not scale the
   distance to pivot.
-- `LowPolyModel.from_blocks(blocks, cell_size=1, cull=2, merge=3)` copies and
+- `LowPolyModel.from_blocks(blocks, *, cell_size=1, cull=2, merge=3)` copies and
   expands existing Blocks through the MC pipeline, converts Y-up to Z-up, and
   preserves the MC origin cell's minimum corner as the model origin. Cell size
   scales both positions and geometry. Existing Blocks are not modified.
 
 Free instances append without grid occupancy, face culling or boolean merging (use `Blocks` first when occupancy/culling/merging is needed). Author non-overlapping boundaries to avoid coplanar z-fighting.
 
-## Appearance: fixed eight-float layout
+## Appearance: 8-to-12-float layout & custom HLSL shaders
 
-The shared color material is `/Game/Mineprep/材质/Core/纯色实例材质` (Masked + two-sided by default):
+The shared color material is `/Game/Mineprep/材质/Core/纯色实例材质` (Masked + two-sided + world-space normals by default):
 
-| Index | Value | Default |
-|---|---|---|
-| 0..3 | Linear RGBA | 1, 1, 1, 1 |
-| 4 | Metallic | 0 |
-| 5 | Specular | 0.5 |
-| 6 | Roughness | 0.65 |
-| 7 | Emissive strength | 0 |
+| Index | HLSL | Value | Default |
+|---|---|---|---|
+| 0..3 | `D0` | Linear RGBA | 1, 1, 1, 1 |
+| 4 | `D1.x` | Metallic | 0 |
+| 5 | `D1.y` | Specular | 0.5 |
+| 6 | `D1.z` | Roughness | 0.65 |
+| 7 | `D1.w` | Emissive strength | 0 |
+| 8..11 | `D2` | Optional user custom floats (`custom=`) | 0, 0, 0, 0 |
 
 `color` accepts `#RRGGBB`, `#RRGGBBAA`, or 0..1 sRGB(A), including `[N,3/4]`
 for `add_many`. RGB is converted to linear; alpha is not. `metallic`, `specular`,
 `roughness` accept 0..1 and `emissive` accepts finite nonnegative values (scalar or `[N]`).
-Primitive helpers default to white; imported assets keep their original materials
+Pass `custom=` (scalar, `[1..4]`, or `[N,1..4]`) to populate `D2` (promoting the batch from 8 to 12 floats),
+or `instance_data=` (`[1..12]` or `[N,1..12]`) to pass raw un-converted floats (exclusive with `color`/surface/`custom`).
+Primitive helpers default to white (unless `material` or `instance_data` is given); imported assets keep their original materials
 unless appearance is overridden. `material` accepts a MaterialInterface object/path
-or a slot-ordered sequence (mutually exclusive with color/surface overrides).
+or a slot-ordered sequence (mutually exclusive with color/surface/custom overrides).
+
+### Custom HLSL shaders & `model.textures`
+
+Start with plain `color=` / PBR overrides above. Only use HLSL shaders or `textures` when you need per-instance animation or multi-texture ISM batching:
+
+1. **Custom `pixel_shader` / `vertex_shader`** (`LowPolyModel(..., pixel_shader=..., vertex_shader=..., bounds_scale=...)`):
+   Derives and caches a variant of `纯色实例材质` under `/Game/mc/LowPoly/M_LowPoly_<hash>`. `None`, `""`, and `...` keep the default template.
+   - **Shared inputs** (12 on `vertex`, 13 on `pixel`): `D0`, `D1`, `D2` (`float4`), `Time` (`float`), `MPC` (`float4`, `MPC1..4` from `/Game/Mineprep/材质/Core/材质动画参数集`), `LocalPos`, `WorldPos`, `ObjectPos` (per-instance world pivot on ISM), `BaseNormal` (pre-WPO `VertexNormalWS`), `UV` (`TexCoord[0]`), `TexCollection`, `TexCount` (`float`); `pixel` additionally receives `WPONormal` (interpolated `vertex` `WPONormal`).
+   - **Outputs**: `vertex` assigns `WPONormal` (`WPONormal = BaseNormal;`) and **`return`s world-space WPO `float3` directly** (cm; never wire WPO to an `AdditionalOutput`). `pixel` assigns `Opacity`, `Metallic`, `Specular`, `Roughness`, `EmissiveColor`, `Normal` (`Normal = WPONormal;`, normalized downstream) and **`return`s linear `BaseColor` `float3` directly**.
+   - **Bounds**: `bounds_scale` defaults to `2.0` when `vertex_shader` is set (raise for large WPO drops). For distortion-free rigid rotation on non-uniform boxes, rotate `WorldPos - ObjectPos` and `BaseNormal`.
+2. **Per-instance texture collections (`model.textures = [...]`)**:
+   Pass an ordered list of `Texture2D`, `/Game/...` asset paths, local image files (imported as sRGB by default), or `(local_path, False)` for linear data/height maps. Mineprep caches a `TextureCollection` and a lightweight MIC overriding `TexCollection`—swapping `textures` on the same HLSL **does not create or recompile a new parent `Material`**.
+   - Setting `textures` alone keeps the default `return D0.rgb;`. Pair it with `pixel_shader=LowPolyModel.TEXTURE_PIXEL_SHADER` (crisp point sampling by `D2.x`, RGB × `D0.rgb`, Alpha × `D0.a`) or `LowPolyModel.PIXEL_ART_SHADER` (near Mip-0 point + far Wrap sampling using the World texture group's filter settings, supporting anisotropic filtering):
+     ```python
+     m = mineprep.LowPolyModel('Blocks', textures=['stone.png', 'wood.png'],
+                               pixel_shader=mineprep.LowPolyModel.TEXTURE_PIXEL_SHADER)
+     m.box(position=(0, 0, 0), custom=(0,))
+     m.box(position=(1, 0, 0), custom=(1,))
+     ```
+   - For custom multi-face/vertex sampling (e.g. grass block top/side/bottom via `BaseNormal` or vertex heightmaps via `SampleLevel`), compose with `LowPolyModel.COLLECTION_SAMPLER` / `LowPolyModel.VERTEX_COLLECTION_SAMPLER`—see the full snippets and grass-block example in [mineprep/model/shaders.py](../mineprep/model/shaders.py).
 
 ## LowPolyModel skeletal output
 
@@ -150,7 +173,7 @@ layout = model.uv_layout()
 
 ## LowPolyModel component output
 
-`spawn(position=(0,0,0), pitch=0, yaw=0, roll=0, scale=1, collision=False)` returns
+`spawn(*, position=(0,0,0), pitch=0, yaw=0, roll=0, scale=1, collision=False)` returns
 a raw root Actor, or `None` for an empty recipe. Each model is **one Actor**:
 the root and named groups are movable SceneComponents, and render batches are
 ISM components attached with identity relative transform. The editor may add an
@@ -160,7 +183,7 @@ cached under `/Game/mc/LowPoly`, independently of size and color.
 Generated mesh names end with an eight-character recipe hash.
 Conflicting unowned assets are rejected instead of overwritten.
 
-`update(root, collision=False)` requires a live component-format root from this API in the current
+`update(root, *, collision=False)` requires a live component-format root from this API in the current
 editor world. Root transform, label, folder and attachment are preserved. Named
 group components retain identity; their poses come from the recipe. Generated render
 components and their instance indices may change. User edits on those render components
@@ -188,6 +211,6 @@ wing.channels('Rotation.X').loop('cycle')
 - **Bind to named groups**: part-level `pivot` is baked into ISM instance transforms and cannot be animated independently. Bind animation to `group()` components, which preserve identity across `model.update(root)` (whereas ISM render batches and instance indices may be replaced).
 - **Defaults & relative keys**: new Transform sections initialize all 9 channel defaults from the group's starting local pose, so single-axis keys preserve pivot offsets and other axes. Use `relative=True` to add offsets onto channel defaults without accumulating on re-runs, and `.channels(...).clear()` to remove keys while restoring the base pose.
 - **Tilted spinning wheels**: place the fixed mounting orientation on a parent group and animate Euler keys (`0 → 360`, `interp='linear'`, `loop('offset')`) on a child spin group's local axis with quaternion interpolation disabled.
-- Full keyframe, wave, tangent and channel contracts: [Sequencer in api.md](api.md#sequencer-level-sequence).
+- Full keyframe, wave, tangent and channel contracts: [sequencer.md](sequencer.md).
 
 Ownership is stored in Actor/component tags, so `update(root)` works across map reloads and preserves untagged user-attached components. Delete the root Actor to remove the model. `collision=True` enables the `BlockAll` profile on generated components (`False` by default).

@@ -747,6 +747,7 @@ def install():
             'r.Substrate.ProjectGBufferFormat': '0' if mc.blendable_gbuffer else '1',
             'r.Substrate.OpaqueMaterialRoughRefraction': 'True',
             'r.GenerateMeshDistanceFields': 'True',
+            'r.Velocity.TemporalResponsiveness.Supported': '1',
         },
         '/Script/Engine.GarbageCollectionSettings': {
             'gc.AssetClustreringEnabled': 'True',

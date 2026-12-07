@@ -241,26 +241,6 @@ def _sponge_data(data):
     unreal.log(f"Sponge schematic v{schem.get('Version',2)} ({size}, palette={len(palette)}, data={len(raw)}B)")
     return CellData.linear(values,size,palette,source_size=size)
 
-
-def process_java_nbt(data):
-    """将 Java 版 .nbt 数据解析为 {(x, y, z): {'name', 'properties'}} 稀疏字典。"""
-    return _java_data(data).to_cells()
-
-
-def process_bedrock_structure(data):
-    """将基岩版 .mcstructure 数据解析为稀疏方块字典。"""
-    return _bedrock_data(data).to_cells()
-
-
-def process_classic_schematic(data):
-    """将经典 .schematic 数据解析为稀疏方块字典。"""
-    return _classic_data(data).to_cells()
-
-
-def process_sponge_schematic(data):
-    """将 Sponge .schem 数据解析为稀疏方块字典。"""
-    return _sponge_data(data).to_cells()
-
 # ==========================================
 # 3. 方块状态映射与虚幻引擎数据结构组装
 # ==========================================

@@ -89,6 +89,8 @@ FACE_BONE_ALIASES = {
 
 FACE2D_CORE_MATERIAL = '/Game/Mineprep/材质/Core/M_Face2D'
 FACE3D_CORE_MATERIAL = '/Game/Mineprep/材质/Core/M_Face3D'
+EYE_HIGHLIGHT_DEFAULT_TEX = '/Game/Mineprep/材质/Tex/眼睛高光_透明'
+EYE_HIGHLIGHT_FALLBACK_TEX = '/Game/Mineprep/材质/Core/Tex/透明TransparentPixel'
 FACE3D_SOLVER_CR_PATH = '/Game/Mineprep/生物模型rigs/Core/CR_MineprepFace3DSolver'
 FACE3D_POST_ABP_PATH = '/Game/Mineprep/生物模型rigs/Core/ABP_MineprepFace3D'
 FACE_RIG_CR_PATH = '/Game/Mineprep/生物模型rigs/Rig/CR_MC_Face'
@@ -96,8 +98,8 @@ FACE2D_SLOT = 'Face2D'
 FACE3D_SLOT = 'Face3D'
 
 # Simple version tags (warn on mismatch without overwriting user-edited core assets unless rebuild=True)
-FACE2D_MATERIAL_VERSION = '8'
-FACE3D_MATERIAL_VERSION = '9'
+FACE2D_MATERIAL_VERSION = '11'
+FACE3D_MATERIAL_VERSION = '12'
 FACE3D_SOLVER_VERSION = '3'
 FACE_RIG_VERSION = '6'
 FACE_SPEC_VERSION = '1.0'
@@ -170,10 +172,22 @@ def linear_rgba_to_hex(rgba) -> str:
     return f'#{sr:02x}{sg:02x}{sb:02x}'
 
 
-def normalize_face_options(options: dict | None = None) -> dict:
+def normalize_face_options(options: dict | None = None, *, spec: dict | None = None) -> dict:
+    """Resolve effective face options: `DEFAULT_FACE_OPTIONS` -> template `spec` defaults -> explicit `options`."""
     out = dict(DEFAULT_FACE_OPTIONS)
+    src: dict = {}
+    if spec:
+        for key in (
+            'eye_depth', 'mouth_depth', 'mouth_thickness', 'brow_thickness', 'brow_height',
+            'use_teeth', 'brow_blink_follow', 'mouth_cavity_color',
+        ):
+            if key in spec and spec[key] is not None:
+                src[key] = spec[key]
     if options:
-        src = dict(options)
+        for key, value in options.items():
+            if value is not None:
+                src[key] = value
+    if src:
         if 'mouth_depth' not in src and 'mouth_thickness' in src:
             src['mouth_depth'] = src['mouth_thickness']
         for key, lo, hi in (
@@ -259,16 +273,29 @@ def load_face_templates(*, reload: bool = False) -> dict:
     return _TEMPLATES_CACHE
 
 
+def _open_template_rgba(png_bytes: bytes, spec: dict):
+    """Open skin PNG normalized to template resolution (NEAREST) for pixel analysis only."""
+    from PIL import Image
+
+    tw, th = (int(x) for x in spec.get('tex_size', (64, 64)))
+    with Image.open(BytesIO(png_bytes)) as image:
+        rgba = image.convert('RGBA')
+        if rgba.size != (tw, th):
+            resample = getattr(getattr(Image, 'Resampling', Image), 'NEAREST', Image.NEAREST)
+            if rgba.width * th == rgba.height * tw:
+                rgba = rgba.resize((tw, th), resample)
+            elif tw == th and rgba.width == 2 * rgba.height and rgba.width != tw:
+                rgba = rgba.resize((tw, tw // 2), resample)
+        return rgba
+
+
 def _refine_player_skin_spec(spec: dict, png_bytes: bytes | None) -> dict:
     if not png_bytes or not spec.get('auto_player_skin'):
         return spec
-    from PIL import Image
-
-    with Image.open(BytesIO(png_bytes)) as image:
-        rgba = image.convert('RGBA')
-        if rgba.size != (64, 64):
-            return spec
-        px = rgba.load()
+    rgba = _open_template_rgba(png_bytes, spec)
+    if rgba.width < 16 or rgba.height < 16:
+        return spec
+    px = rgba.load()
 
     def dist(a, b):
         return sum((int(a[i]) - int(b[i])) ** 2 for i in range(3))
@@ -300,12 +327,11 @@ def _refine_player_skin_spec(spec: dict, png_bytes: bytes | None) -> dict:
 def _extract_skin_mouth_hex(spec: dict, png_bytes: bytes | None) -> dict:
     if not png_bytes or not spec.get('mouth'):
         return spec
-    from PIL import Image
-
-    with Image.open(BytesIO(png_bytes)) as image:
-        rgba = image.convert('RGBA')
-        tw, th = rgba.size
-        px = rgba.load()
+    if spec.get('mouth_style') == 'anime_patch' or float(spec.get('mouth_alpha', 0.0)) > 0.5:
+        return spec
+    rgba = _open_template_rgba(png_bytes, spec)
+    tw, th = rgba.size
+    px = rgba.load()
     mx0, my0, mx1, my1 = (int(round(x)) for x in spec['mouth'])
     samples = [
         px[u, v]
@@ -323,6 +349,30 @@ def _extract_skin_mouth_hex(spec: dict, png_bytes: bytes | None) -> dict:
     return out
 
 
+def _extract_skin_brow_hex(spec: dict, png_bytes: bytes | None) -> dict:
+    """For player skins without painted eyebrows (e.g. vanilla Steve/Alex), sample a default BrowColor."""
+    if not png_bytes or not spec.get('auto_player_skin') or spec.get('use_brows') or not spec.get('brow_3d_uv'):
+        return spec
+    rgba = _open_template_rgba(png_bytes, spec)
+    tw, th = rgba.size
+    px = rgba.load()
+    bx0, by0, bx1, by1 = (int(round(x)) for x in spec['brow_3d_uv'])
+    samples = [
+        px[u, v]
+        for u in range(max(0, bx0), min(tw, bx1))
+        for v in range(max(0, by0), min(th, by1))
+        if px[u, v][3] > 128
+    ]
+    if not samples:
+        return spec
+    out = copy.deepcopy(spec)
+    r = int(round(sum(c[0] for c in samples) / len(samples)))
+    g = int(round(sum(c[1] for c in samples) / len(samples)))
+    b = int(round(sum(c[2] for c in samples) / len(samples)))
+    out['brow_3d_hex'] = f'#{r:02x}{g:02x}{b:02x}'
+    return out
+
+
 def get_face_spec(model_name: str, png_bytes: bytes | None = None) -> dict | None:
     stem = Path(str(model_name)).stem
     for suffix in ('_head', '_body'):
@@ -335,6 +385,7 @@ def get_face_spec(model_name: str, png_bytes: bytes | None = None) -> dict | Non
     if png_bytes is not None:
         out = _refine_player_skin_spec(out, png_bytes)
         out = _extract_skin_mouth_hex(out, png_bytes)
+        out = _extract_skin_brow_hex(out, png_bytes)
     return out
 
 
@@ -440,6 +491,7 @@ def infer_eye_head_margins(spec: dict | None) -> dict[str, float]:
 
 def _normalize_surfaces(spec: dict) -> list[dict]:
     """Expand a template into one or more per-quad surface descriptors."""
+    default_mat = spec.get('surface_material')
     if spec.get('surfaces'):
         out = []
         for raw in spec['surfaces']:
@@ -447,6 +499,7 @@ def _normalize_surfaces(spec: dict) -> list[dict]:
                 'bone': raw.get('bone', spec.get('head_bone', 'head')),
                 'uv': raw['uv'],
                 'normal': raw.get('normal'),
+                'material': raw.get('material', default_mat),
                 'skin_uv': raw.get('skin_uv', spec['skin_uv']),
                 'eyes': tuple(raw.get('eyes', ())),
                 'use_brows': bool(raw.get('use_brows', False)),
@@ -460,6 +513,7 @@ def _normalize_surfaces(spec: dict) -> list[dict]:
         'bone': spec.get('head_bone', 'head'),
         'uv': spec['front_uv'],
         'normal': spec.get('front_normal', '+x'),
+        'material': default_mat,
         'skin_uv': spec['skin_uv'],
         'eyes': eyes,
         'use_brows': bool(spec.get('brow_l') and spec.get('brow_r')),
@@ -492,7 +546,7 @@ def supported_face_curves(
         has_brow_r = bool(spec.get('use_brows')) and _rect_nonempty(spec.get('brow_r'))
         has_mouth = bool(spec.get('use_mouth')) and _rect_nonempty(spec.get('mouth'))
     else:
-        opts = normalize_face_options(options)
+        opts = normalize_face_options(options, spec=spec)
         brows_3d = (
             _rect_nonempty(spec.get('brow_l'))
             and _rect_nonempty(spec.get('brow_r'))
@@ -502,11 +556,15 @@ def supported_face_curves(
         has_brow_l = brows_3d
         has_brow_r = brows_3d
         has_mouth = False
+        is_anime_mouth = (spec.get('mouth_style') == 'anime_patch')
         if _rect_nonempty(spec.get('mouth')):
             my0 = float(spec['mouth'][1])
             for s in surfaces:
                 if not s['use_mouth']:
                     continue
+                if is_anime_mouth:
+                    has_mouth = True
+                    break
                 eye_holes = [spec[f'eye_{side}'] for side in s['eyes'] if _rect_nonempty(spec.get(f'eye_{side}'))]
                 eye_bot = max((float(h[3]) for h in eye_holes), default=float(s['uv'][1]))
                 if my0 > eye_bot + 0.25:
@@ -532,11 +590,14 @@ def supported_face_curves(
     }
 
     out: dict[str, str] = {}
+    is_anime_mouth = (norm_mode == '3d' and spec.get('mouth_style') == 'anime_patch')
     for cname in FACE_CURVES:
         if not enabled.get(cname):
             continue
         if norm_mode == '2d':
             out[cname] = 'material'
+        elif is_anime_mouth and cname.startswith('face_mouth_'):
+            out[cname] = 'morph'
         else:
             out[cname] = 'morph+material' if cname in FACE3D_MATERIAL_DRIVEN_CURVES else 'morph'
     return out

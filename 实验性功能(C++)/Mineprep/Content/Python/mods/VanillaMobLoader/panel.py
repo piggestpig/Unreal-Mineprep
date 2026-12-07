@@ -46,7 +46,7 @@ class VanillaMobLoader(mineprep.Mod):
         saved_bend = settings.get('bend_mode', 'off')
         if saved_bend == 'none':
             saved_bend = 'off'
-        self.bend_mode = saved_bend if saved_bend in ('off', 'sharp', 'smooth') else 'off'
+        self.bend_mode = saved_bend if saved_bend in ('off', 'sharp', 'smooth', 'segment') else 'off'
         saved_extrude = settings.get('extrude_mode', 'off')
         if saved_extrude == 'none':
             saved_extrude = 'off'
@@ -56,6 +56,7 @@ class VanillaMobLoader(mineprep.Mod):
         self.options.TrySplitHead = settings.get('try_split_head', self.face_mode in ('2d', '3d'))
         self.options.Bevel = float(settings.get('bevel', 0.0))
         from mineprep.mob.face import DEFAULT_FACE_OPTIONS, hex_to_linear_rgba
+        self.options.CustomFaceParams = bool(settings.get('custom_face_params', False))
         self.options.EyeDepth = float(settings.get('eye_depth', 0.12))
         self.options.MouthDepth = float(settings.get('mouth_depth', 0.22))
         self.options.UseTeeth = bool(settings.get('use_teeth', False))
@@ -96,6 +97,8 @@ class VanillaMobLoader(mineprep.Mod):
         self._details_key = None
         self._missing = 0
         self._status = ''
+        self._status_text = None
+        self._image_view = None
 
         selected_entry = self.catalog.by_key.get(self.selected) if self.catalog else None
         self.expanded = {selected_entry.parent_key} if selected_entry and selected_entry.parent_key else set()
@@ -192,6 +195,7 @@ class VanillaMobLoader(mineprep.Mod):
                 'off': i18n('关闭', 'Off'),
                 'sharp': i18n('硬弯', 'Sharp'),
                 'smooth': i18n('平滑', 'Smooth'),
+                'segment': i18n('分段', 'Segment'),
             },
             selected=self.bend_mode,
             fill=1,
@@ -217,6 +221,7 @@ class VanillaMobLoader(mineprep.Mod):
         self.reload_button.set_is_enabled(False)
 
         self.status = root.text('', size=11, wrap=True)
+        self._status_text = None
 
         self._build_categories()
         self._build_grid(rebuild=True)
@@ -240,10 +245,12 @@ class VanillaMobLoader(mineprep.Mod):
 
     def set_category(self, name):
         self.category = name
+        self.grid_scroll.set_scroll_offset(0)
         self._build_categories()
         self._build_grid()
 
     def _build_grid(self, rebuild=False):
+        self._image_view = None
         if rebuild:
             if self.catalog:
                 names.register(self.catalog)
@@ -280,8 +287,11 @@ class VanillaMobLoader(mineprep.Mod):
                 elif count:
                     self._badges[entry.key] = content.text('', size=9, align=(2, 1), padding=(0, 1))
 
-                button.set_tool_tip_text(str(names.text(entry.name)) + ' · ' + entry.id
-                                         + (' · ' + str(names.text(entry.parent_name)) if entry.parent_name else ''))
+                tip = (unreal.Text('{name} · {id} · {parent}').format(
+                           name=names.text(entry.name), id=entry.id, parent=names.text(entry.parent_name))
+                       if entry.parent_name else
+                       unreal.Text('{name} · {id}').format(name=names.text(entry.name), id=entry.id))
+                button.set_tool_tip_text(tip)
                 self._buttons[entry.key] = button
                 self._cells[entry.key] = cell
                 if entry.id in self.textures:
@@ -301,7 +311,11 @@ class VanillaMobLoader(mineprep.Mod):
             title.hide(not group[1] and self.category != 'ALL')
 
         for key, badge in self._badges.items():
-            badge.set_text(('−' if key in self.expanded else '+') + str(len(self.catalog.variants[key])) + ' ' + str(i18n('变体', 'Variants')))
+            badge.set_text(unreal.Text('{sign}{count} {label}').format(
+                sign='−' if key in self.expanded else '+',
+                count=len(self.catalog.variants[key]),
+                label=i18n('变体', 'Variants'),
+            ))
 
         valid = [k for k in self.selected_keys if self.catalog and k in self.catalog.by_key]
         if valid != self.selected_keys:
@@ -309,7 +323,7 @@ class VanillaMobLoader(mineprep.Mod):
             self.options.SaveName = composition.automatic_name(self.selected_entries(), self.face_mode, self.bend_mode, self.options.Bevel, self.extrude_mode)
         count = sum(self.category == 'ALL' or e.category == self.category
                     for e in self.catalog.entries) if self.catalog else 0
-        self.heading.set_text(f'{label(self.category)} · {count}')
+        self.heading.set_text(unreal.Text('{label} · {count}').format(label=label(self.category), count=count))
         self.empty.hide(bool(self.rows))
         self.empty.set_text(i18n('没有匹配的模板', 'No matching templates') if self.catalog else
                             i18n('尚未下载模板目录，请点击「刷新资源」获取最新信息。', 'No template catalog. Click Refresh assets to download the latest information.'))
@@ -329,6 +343,7 @@ class VanillaMobLoader(mineprep.Mod):
                              prefer_java=self.options.PreferJava, try_split_head=self.options.TrySplitHead,
                              bevel=float(self.options.Bevel),
                              face_mode=self.face_mode, bend_mode=self.bend_mode, extrude_mode=self.extrude_mode,
+                             custom_face_params=bool(self.options.CustomFaceParams),
                              eye_depth=self.options.EyeDepth, mouth_depth=self.options.MouthDepth,
                              use_teeth=bool(self.options.UseTeeth),
                              mouth_cavity_color=linear_rgba_to_hex(self.options.MouthCavityColor),
@@ -350,7 +365,7 @@ class VanillaMobLoader(mineprep.Mod):
         return {
             composition.automatic_name(entries, fm, bm, bv, em)
             for fm in ('off', 'none', '2d', '3d')
-            for bm in ('off', 'none', 'sharp', 'smooth')
+            for bm in ('off', 'none', 'sharp', 'smooth', 'segment')
             for bv in (0.0, 0.1)
             for em in ('off', 'none', 'all', 'head', 'body')
         }
@@ -365,7 +380,7 @@ class VanillaMobLoader(mineprep.Mod):
         self._save()
 
     def _bend_mode_changed(self, key, _reason=None):
-        new_mode = str(key) if str(key) in ('off', 'sharp', 'smooth') else 'off'
+        new_mode = str(key) if str(key) in ('off', 'sharp', 'smooth', 'segment') else 'off'
         entries = self.selected_entries()
         auto_candidates = self._auto_name_candidates(entries)
         self.bend_mode = new_mode
@@ -564,16 +579,19 @@ class VanillaMobLoader(mineprep.Mod):
                 finally:
                     self._finish_build()
 
-            from mineprep.mob.face import linear_rgba_to_hex
-            face_opts = {
-                'eye_depth': self.options.EyeDepth,
-                'mouth_depth': self.options.MouthDepth,
-                'use_teeth': bool(self.options.UseTeeth),
-                'mouth_cavity_color': linear_rgba_to_hex(self.options.MouthCavityColor),
-                'brow_thickness': self.options.BrowThickness,
-                'brow_height': self.options.BrowHeight,
-                'brow_blink_follow': bool(self.options.BrowFollowBlink),
-            }
+            if self.options.CustomFaceParams:
+                from mineprep.mob.face import linear_rgba_to_hex
+                face_opts = {
+                    'eye_depth': self.options.EyeDepth,
+                    'mouth_depth': self.options.MouthDepth,
+                    'use_teeth': bool(self.options.UseTeeth),
+                    'mouth_cavity_color': linear_rgba_to_hex(self.options.MouthCavityColor),
+                    'brow_thickness': self.options.BrowThickness,
+                    'brow_height': self.options.BrowHeight,
+                    'brow_blink_follow': bool(self.options.BrowFollowBlink),
+                }
+            else:
+                face_opts = None
             self._build_job = api.build_entity(self.catalog, [e.key for e in entries],
                 save_path=self.options.SavePath, name=name, layer_expansion=self.options.LayerExpansion,
                 random_scale=self.options.RandomScale, reload=reload, prefer_java=self.options.PreferJava,
@@ -619,6 +637,7 @@ class VanillaMobLoader(mineprep.Mod):
         self.store.close()
         self.store = AssetStore()
         self.attempted.clear()
+        self._image_view = None
         self._missing = 0
         self.refresh_button.set_is_enabled(False)
         self.load_button.set_is_enabled(False)
@@ -684,8 +703,12 @@ class VanillaMobLoader(mineprep.Mod):
         messages = [self._status] if self._status else []
         if self._missing:
             messages.append(str(i18n('部分缩略图不可用', 'Some thumbnails unavailable')))
-        self.status.set_text(' · '.join(messages))
+        text = ' · '.join(messages)
+        if text == self._status_text:
+            return
+        self.status.set_text(text)
         self.status.hide(not messages)
+        self._status_text = text
 
     def _apply_png(self, ident, raw):
         if not raw:
@@ -720,8 +743,13 @@ class VanillaMobLoader(mineprep.Mod):
         # 优先加载当前选中项与滚动视口附近的缩略图
         middle_w = max(124, int((self._size[0] - 180) * self.main_split_ratio))
         columns = max(1, int(middle_w / 130))
-        start = max(0, int(self.grid_scroll.get_scroll_offset() / 156) * columns - columns)
-        candidates = self.rows[start:start + columns * 8]
+        window = columns * 8
+        max_start = max(0, len(self.rows) - window)
+        start = min(max_start, max(0, int(self.grid_scroll.get_scroll_offset() / 156) * columns - columns))
+        view = (columns, start, self.selected, len(self.rows))
+        if view == self._image_view:
+            return
+        candidates = self.rows[start:start + window]
         chosen = self.catalog.by_key.get(self.selected) if self.catalog else None
         if chosen:
             candidates = [chosen] + candidates
@@ -737,7 +765,10 @@ class VanillaMobLoader(mineprep.Mod):
             self.attempted.add(ident)
             if self._apply_png(ident, self.store.cached_png(ident)):
                 continue
-        self._update_status()
+            self._missing += 1
+        else:
+            # Cache only once this view is exhausted; a full budget continues next tick.
+            self._image_view = view
 
     def _tick(self, delta):
         if self.closed:
@@ -762,8 +793,10 @@ class VanillaMobLoader(mineprep.Mod):
                 return
             if self._search_due and time.monotonic() >= self._search_due:
                 self._search_due = 0
+                self.grid_scroll.set_scroll_offset(0)
                 self._build_grid()
             self._images_tick()
+            self._update_status()
         except Exception as exc:
             mineprep.warn('VanillaMobLoader UI', exc)
             self.destruct()

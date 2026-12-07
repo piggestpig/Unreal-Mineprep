@@ -11,7 +11,7 @@ Open with [../ui.md](../ui.md). Common reload / instantiate / `force_update`: [c
 | Want a level Actor picker / hard `unreal.Actor` stays `None` | Transient PG UObject cannot hard-ref world actors | Keep `_softcast_ = True` (default); annotate `Actor: unreal.Actor` |
 | Picker shows wrong assets | Blueprint filter without `_C` | `AllowedClasses`: `.../Asset.Asset_C` |
 | Auto-fill / callback silent no-op | Renamed field; UI still compares old name | Grep old name across panel/ops/util |
-| `TypeError` converting `str` to `Key` / other struct | Class default `'LeftControl'` is a Python `str` | `k = unreal.Key(); k.import_text('LeftControl'); a: unreal.Key = k` — [../ui.md](../ui.md) § PropertyGroup |
+| `TypeError` converting `str` to `Key` / other struct | Class default `'LeftControl'` is a Python `str` | `k = unreal.Key(); k.import_text('LeftControl'); a: unreal.Key = k` — [../ui.md](../ui.md#propertygroup) |
 | `Cannot nativize 'Texture2D' as 'SavePath' (StrProperty)` on `load` | `/Game/...` **string** field treated as an asset | Keep `str` as text. Only `load_asset` when the field is a UObject / Soft path |
 
 ## Layout / UI
@@ -41,7 +41,7 @@ Open with [../ui.md](../ui.md). Common reload / instantiate / `force_update`: [c
 
 `FGeometry` size/transform fields are not reflected to Python, so `widget.get_cached_geometry()` and pointer-event `FGeometry` arguments arrive in Python with local size `(0, 0)`.
 
-- **Do**: use `layout.border` (callbacks receive the Border's `Layout`) and call `w.get_mouse_local()`, `w.get_mouse_uv()`, and `w.get_local_size()`. EventReply rules: [../ui.md](../ui.md) § border.
+- **Do**: use `layout.border` (callbacks receive the Border's `Layout`) and call `w.get_mouse_local()`, `w.get_mouse_uv()`, and `w.get_local_size()`. EventReply rules: [../ui.md](../ui.md#border--mouse).
 - **Do not**: call `SlateLibrary.absolute_to_local` / `get_local_size` on `FGeometry` in Python, or pass `FGeometry` from Python into Blueprint functions.
 
 ## Paint / sketch RT
@@ -51,7 +51,7 @@ Painting recipe: [../ui.md](../ui.md#sketch-rt).
 | Symptom | Cause | Fix |
 |---------|--------|-----|
 | `rt.resize_target` missing | Not bound in Python | `unreal.RenderingLibrary.resize_render_target2d(rt, w, h)` |
-| Click / drag / round brush glaze differently; trails blotchy | `draw_line` is opaque and skips zero-length; each move composites line + 2 caps | Coverage RT + one translucent composite — [../ui.md](../ui.md) § Sketch RT |
+| Click / drag / round brush glaze differently; trails blotchy | `draw_line` is opaque and skips zero-length; each move composites line + 2 caps | Coverage RT + one translucent composite — [../ui.md](../ui.md#sketch-rt) |
 
 Dark exports and canvas loss after refresh: [Textures / RT](common.md#textures--rt).
 VAT bake RTs (AnimToTexture cache, premul): [vat.md](vat.md) — not this file.

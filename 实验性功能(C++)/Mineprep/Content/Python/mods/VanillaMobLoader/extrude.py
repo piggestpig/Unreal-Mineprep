@@ -13,8 +13,7 @@ from io import BytesIO
 import math
 import struct
 
-from mineprep.bevel import (
-    DEFAULT_OVERLAY_BONES,
+from mineprep.model.bevel import (
     MC_PIXEL_METERS,
     _decode_rows,
     _vcross,
@@ -25,7 +24,6 @@ from mineprep.bevel import (
 )
 from mineprep.model import pack_glb, read_glb
 
-EXTRUDE_MODES = ('none', 'all', 'head', 'body')
 EXTRUDE_META_MODE = 'Mineprep.ExtrudeMode'
 
 HEAD_OVERLAY_BONES = frozenset({'hat'})

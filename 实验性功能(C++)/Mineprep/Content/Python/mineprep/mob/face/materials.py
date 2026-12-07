@@ -8,6 +8,8 @@ except ModuleNotFoundError:
 
 from .protocol import (
     DEFAULT_FACE_OPTIONS,
+    EYE_HIGHLIGHT_DEFAULT_TEX,
+    EYE_HIGHLIGHT_FALLBACK_TEX,
     FACE2D_CORE_MATERIAL,
     FACE2D_MATERIAL_VERSION,
     FACE3D_CORE_MATERIAL,
@@ -36,6 +38,7 @@ FACE2D_HLSL = """
 float2 texSize = max(float2(TexWidth, TexHeight), float2(1.0, 1.0));
 float2 p = UV0 * texSize;
 float4 col = Texture2DSampleLevel(SkinTex, SkinTexSampler, UV1, 0);
+float eyeGlowWeight = 0.0;
 
 // --- 1. Eyes (Sclera + Dynamic Blink / Wide + Independent Scaled Sliding Pupil) ---
 float4 sockets[2] = { Rect_Eye_L, Rect_Eye_R };
@@ -64,12 +67,24 @@ for (int ei = 0; ei < 2; ++ei)
         }
         if (p.x >= s.x && p.x < s.z && p.y >= openTop && p.y < bot && (bot - openTop) > 0.02)
         {
-            col.rgb = lerp(col.rgb, ScleraColor.rgb, saturate(ScleraColor.a));
-            col.a = max(col.a, step(0.01, ScleraColor.a));
-
             float4 pr = pupils[ei];
             float pw = max(pr.z - pr.x, 0.5);
             float ph = max(pr.w - pr.y, 0.5);
+            if (ScleraColor.a < 0.999 && (sw - pw) > 0.1)
+            {
+                float scU = (pr.x - s.x > s.z - pr.z) ? 0.5 * (s.x + pr.x) : 0.5 * (pr.z + s.z);
+                float scV = clamp(p.y, s.y + 0.02, s.w - 0.02);
+                float4 scCol = Texture2DSampleLevel(SkinTex, SkinTexSampler, float2(scU, scV) / texSize, 0);
+                col.rgb = lerp(scCol.rgb, ScleraColor.rgb, saturate(ScleraColor.a));
+                col.a = max(col.a, scCol.a);
+            }
+            else
+            {
+                col.rgb = lerp(col.rgb, ScleraColor.rgb, saturate(ScleraColor.a));
+                col.a = max(col.a, step(0.01, ScleraColor.a));
+            }
+            eyeGlowWeight = max(eyeGlowWeight, saturate(EyeEmissiveSclera));
+
             float maxDx = max(sw - pw, pw * 0.85);
             float maxDy = max((bot - top) - ph, ph * 0.40);
             float2 shift = float2(lookXs[ei] * maxDx, -lookY * maxDy);
@@ -88,6 +103,10 @@ for (int ei = 0; ei < 2; ++ei)
                 if (pCol.a > 0.05)
                 {
                     col = pCol;
+                    float2 hlUV = clamp((p - pMin) / max(pMax - pMin, float2(1e-4, 1e-4)), float2(1e-4, 1e-4), float2(1.0 - 1e-4, 1.0 - 1e-4));
+                    float4 hlCol = Texture2DSampleLevel(EyeHighlightTex, EyeHighlightTexSampler, hlUV, 0);
+                    col.rgb = lerp(col.rgb, hlCol.rgb, saturate(hlCol.a));
+                    eyeGlowWeight = 1.0;
                 }
             }
         }
@@ -114,7 +133,8 @@ if (UseBrows > 0.5)
         float relX = p.x - midX;
         float normX = clamp(relX / halfSpan, -1.0, 1.0);
 
-        float blinkDip = (0.5 * (blinks[0] + blinks[1]) + 0.5 * (blinks[0] - blinks[1]) * normX) * (0.90 * saturate(BrowFollowBlink));
+        float eyeHRef = max(0.5, 0.5 * ((sockets[0].w - sockets[0].y) + (sockets[1].w - sockets[1].y)));
+        float blinkDip = (0.5 * (blinks[0] + blinks[1]) + 0.5 * (blinks[0] - blinks[1]) * normX) * (0.90 * eyeHRef * clamp(BrowFollowBlink, 0.0, 2.0));
         float baseShiftY = -(0.5 * (browYL + browYR) + 0.5 * (browYL - browYR) * normX) * 1.25 + blinkDip;
         float centerDip  = -0.5 * (browRL + browRR) * 0.48;
         float sideSlope  = (relX >= 0.0 ? browRL : browRR) * 0.96 * abs(normX);
@@ -131,6 +151,7 @@ if (UseBrows > 0.5)
             if (bCol.a > 0.05)
             {
                 col = bCol;
+                eyeGlowWeight = 0.0;
             }
         }
     }
@@ -148,7 +169,8 @@ if (UseBrows > 0.5)
             if (br.z > br.x && br.w > br.y)
             {
                 float2 bc = 0.5 * (br.xy + br.zw);
-                float2 shift = float2(0.0, -browYs[bi] * 1.25 + blinks[bi] * (0.90 * saturate(BrowFollowBlink)));
+                float eyeH = max(0.5, sockets[bi].w - sockets[bi].y);
+                float2 shift = float2(0.0, -browYs[bi] * 1.25 + blinks[bi] * (0.90 * eyeH * clamp(BrowFollowBlink, 0.0, 2.0)));
                 if (PixelSnap > 0.5)
                 {
                     shift = round(shift * 2.0) * 0.5;
@@ -165,6 +187,7 @@ if (UseBrows > 0.5)
                     if (bCol.a > 0.05)
                     {
                         col = bCol;
+                        eyeGlowWeight = 0.0;
                     }
                 }
             }
@@ -189,6 +212,7 @@ if (UseMouth > 0.5 && Rect_Mouth.z > Rect_Mouth.x && Rect_Mouth.w > Rect_Mouth.y
             float4 lipRest = Texture2DSampleLevel(SkinTex, SkinTexSampler, UV0, 0);
             col.rgb = lerp(lipRest.rgb, MouthColor.rgb, saturate(MouthColor.a));
             col.a = lipRest.a;
+            eyeGlowWeight = 0.0;
         }
     }
     else
@@ -211,10 +235,14 @@ if (UseMouth > 0.5 && Rect_Mouth.z > Rect_Mouth.x && Rect_Mouth.w > Rect_Mouth.y
             float4 lipCol = Texture2DSampleLevel(SkinTex, SkinTexSampler, lipSample / texSize, 0);
             col.rgb = lerp(lipCol.rgb, MouthColor.rgb, saturate(MouthColor.a));
             col.a = 1.0;
+            eyeGlowWeight = 0.0;
         }
     }
 }
 
+float glowPower = max(0.0, EyeEmissiveIntensity) * eyeGlowWeight;
+float3 glowBase = lerp(col.rgb, EyeEmissiveColor.rgb, saturate(EyeEmissiveColor.a));
+EyeEmissive = glowBase * glowPower;
 return col;
 """.strip()
 
@@ -243,17 +271,17 @@ float xn = VCol.g * 2.0 - 1.0;
 if (abs(xn) < 0.01) xn = 0.0;
 float sw = VCol.b * 2.0 - 1.0;
 float w  = (abs(sw) < 0.02) ? 0.0 : abs(sw);
-float arch = max(0.22, 1.0 - 0.70 * xn * xn);
 float mOpenPos = max(0.0, face_mouth_open);
 float mPucker  = max(0.0, -face_mouth_open);
 float du_px = w * (xn * ({_MOUTH_WIDE_X} * face_mouth_wide + {_MOUTH_SMILE_X} * face_mouth_smile - {_MOUTH_PUCKER_X} * mPucker) + {_MOUTH_SHIFT_X} * face_mouth_x);
-float dv_px = w * ((sw >= 0.0 ? -{_MOUTH_OPEN_UP} : {_MOUTH_OPEN_DN}) * arch * mOpenPos + (sw >= 0.0 ? {_MOUTH_PUCKER_V} : -{_MOUTH_PUCKER_V}) * mPucker - (xn * xn - 0.25) * {_MOUTH_SMILE_Y} * face_mouth_smile);
+float dv_px = w * ((sw >= 0.0 ? -{_MOUTH_OPEN_UP} : {_MOUTH_OPEN_DN}) * mOpenPos + (sw >= 0.0 ? {_MOUTH_PUCKER_V} : -{_MOUTH_PUCKER_V}) * mPucker - (xn * xn - 0.25) * {_MOUTH_SMILE_Y} * face_mouth_smile);
 return float2(du_px, dv_px) * invTex;
 """.strip()
 
 
 FACE3D_PS_HLSL = """
-// Mineprep 3D Face Pixel Shader (Single UV0 + VertexInterpolator DeltaUV + MouthCavityColor)
+// Mineprep 3D Face Pixel Shader (Single UV0 + VertexInterpolator DeltaUV + MouthCavityColor + BrowColor + Eye Highlight/Emissive)
+EyeEmissive = float3(0.0, 0.0, 0.0);
 if (VColR < 0.25)
 {
     return float4(MouthCavityColor.rgb, 1.0);
@@ -273,6 +301,28 @@ if (VColA < 0.25 && Rect_Mouth_UV.z > Rect_Mouth_UV.x && Rect_Mouth_UV.w > Rect_
 }
 float4 col = Texture2DSampleLevel(SkinTex, SkinTexSampler, finalUV, 0);
 col.rgb *= VColR;
+float eyeGlowWeight = 0.0;
+if (VColA >= 0.94)
+{
+    if (VColG < 0.1 && BrowColor.a > 0.001)
+    {
+        col.rgb = lerp(col.rgb, BrowColor.rgb, saturate(BrowColor.a));
+    }
+}
+else if (VColA >= 0.84)
+{
+    float2 hlUV = clamp(float2(VColG, VColB), float2(1e-4, 1e-4), float2(1.0 - 1e-4, 1.0 - 1e-4));
+    float4 hlCol = Texture2DSampleLevel(EyeHighlightTex, EyeHighlightTexSampler, hlUV, 0);
+    col.rgb = lerp(col.rgb, hlCol.rgb, saturate(hlCol.a));
+    eyeGlowWeight = 1.0;
+}
+else if (VColA > 0.75)
+{
+    eyeGlowWeight = saturate(EyeEmissiveSclera);
+}
+float glowPower = max(0.0, EyeEmissiveIntensity) * eyeGlowWeight;
+float3 glowBase = lerp(col.rgb, EyeEmissiveColor.rgb, saturate(EyeEmissiveColor.a));
+EyeEmissive = glowBase * glowPower;
 return col;
 """.strip()
 
@@ -291,21 +341,92 @@ def _copy_labpbr_defaults(instance) -> None:
         mel.set_material_instance_vector_parameter_value(
             instance, vname, mel.get_material_instance_vector_parameter_value(steve_ref, vname),
         )
+    if 'uvlock' in [str(n) for n in mel.get_static_switch_parameter_names(instance)]:
+        mel.set_material_instance_static_switch_parameter_value(instance, 'uvlock', False)
 
 
-def _wire_labpbr_output(mat, source_expr, x: int, y: int) -> None:
+def _wire_labpbr_output(mat, source_expr, x: int, y: int, *, emissive_pin: str = '') -> None:
     mel = unreal.MaterialEditingLibrary
     lab_fn_asset = unreal.load_asset('/Game/Mineprep/材质/Core/LabPBR总材质函数')
     if lab_fn_asset is not None:
         lab_call = mel.create_material_expression(mat, unreal.MaterialExpressionMaterialFunctionCall, x, y)
         lab_call.set_material_function(lab_fn_asset)
         mel.connect_material_expressions(source_expr, '', lab_call, '重载纹理贴图')
+        if emissive_pin:
+            mel.connect_material_expressions(source_expr, emissive_pin, lab_call, '重载自发光')
         mel.connect_material_property(lab_call, '已遮罩材质', unreal.MaterialProperty.MP_FRONT_MATERIAL)
         mel.connect_material_property(lab_call, '不透明蒙版', unreal.MaterialProperty.MP_OPACITY_MASK)
         mel.connect_material_property(lab_call, '环境光遮挡', unreal.MaterialProperty.MP_AMBIENT_OCCLUSION)
         mel.connect_material_property(lab_call, '全局位置偏移', unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET)
     else:
         mel.connect_material_property(source_expr, '', unreal.MaterialProperty.MP_BASE_COLOR)
+        if emissive_pin:
+            mel.connect_material_property(source_expr, emissive_pin, unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+
+
+def _load_default_eye_highlight_tex():
+    tex = unreal.load_asset(EYE_HIGHLIGHT_DEFAULT_TEX)
+    if tex is None:
+        tex = unreal.load_asset(EYE_HIGHLIGHT_FALLBACK_TEX)
+    return tex
+
+
+def _add_eye_effect_params(mat, x: int, y: int) -> list[tuple[str, object, str]]:
+    """Create the 4 unified Chinese eye highlight & emissive parameters (group `05_眼部效果`)."""
+    mel = unreal.MaterialEditingLibrary
+    group = '05_眼部效果'
+
+    hl_tex = mel.create_material_expression(mat, unreal.MaterialExpressionTextureObjectParameter, x, y)
+    hl_tex.set_editor_property('parameter_name', '眼睛高光贴图')
+    hl_tex.set_editor_property('group', group)
+    default_hl = _load_default_eye_highlight_tex()
+    if default_hl:
+        hl_tex.set_editor_property('texture', default_hl)
+
+    em_int = mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, x, y + 180)
+    em_int.set_editor_property('parameter_name', '眼睛发光强度')
+    em_int.set_editor_property('default_value', 0.0)
+    em_int.set_editor_property('group', group)
+
+    em_col = mel.create_material_expression(mat, unreal.MaterialExpressionVectorParameter, x, y + 270)
+    em_col.set_editor_property('parameter_name', '眼睛发光颜色RGB+覆盖A')
+    em_col.set_editor_property('default_value', unreal.LinearColor(1.0, 1.0, 1.0, 0.0))
+    em_col.set_editor_property('group', group)
+    em_col_v4 = mel.create_material_expression(mat, unreal.MaterialExpressionAppendVector, x + 220, y + 270)
+    mel.connect_material_expressions(em_col, '', em_col_v4, 'A')
+    mel.connect_material_expressions(em_col, 'A', em_col_v4, 'B')
+
+    em_sclera = mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, x, y + 430)
+    em_sclera.set_editor_property('parameter_name', '眼白发光')
+    em_sclera.set_editor_property('default_value', 0.0)
+    em_sclera.set_editor_property('group', group)
+
+    return [
+        ('EyeHighlightTex', hl_tex, ''),
+        ('EyeEmissiveIntensity', em_int, ''),
+        ('EyeEmissiveColor', em_col_v4, ''),
+        ('EyeEmissiveSclera', em_sclera, ''),
+    ]
+
+
+def _apply_eye_effect_defaults(instance) -> None:
+    """Explicitly override eye effect parameters on the MI so they appear in Dynamic Material details."""
+    mel = unreal.MaterialEditingLibrary
+    default_hl = _load_default_eye_highlight_tex()
+    if default_hl is not None:
+        mel.set_material_instance_texture_parameter_value(instance, '眼睛高光贴图', default_hl)
+    mel.set_material_instance_scalar_parameter_value(instance, '眼睛发光强度', 0.0)
+    mel.set_material_instance_vector_parameter_value(
+        instance, '眼睛发光颜色RGB+覆盖A', unreal.LinearColor(1.0, 1.0, 1.0, 0.0),
+    )
+    mel.set_material_instance_scalar_parameter_value(instance, '眼白发光', 0.0)
+
+
+def _add_custom_emissive_output(custom) -> None:
+    co = unreal.CustomOutput()
+    co.set_editor_property('output_name', 'EyeEmissive')
+    co.set_editor_property('output_type', unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+    custom.set_editor_property('additional_outputs', [co])
 
 
 def _warn_face(msg: str) -> None:
@@ -337,7 +458,14 @@ def _prepare_master_material(destination: str, *, rebuild: bool, expected_versio
     mel = unreal.MaterialEditingLibrary
     if lib.does_asset_exist(destination):
         mat = unreal.load_asset(destination)
+        # Close any open Material Editor for this asset first so stale graph custom-output nodes
+        # (e.g. TemporalResponsivenessOutput) are never duplicated on rebuild.
+        aes = unreal.get_editor_subsystem(unreal.AssetEditorSubsystem)
+        if aes is not None:
+            aes.close_all_editors_for_asset(mat)
         mel.delete_all_material_expressions(mat)
+        for leftover in list(mel.get_material_expressions(mat) or ()):
+            mel.delete_material_expression(mat, leftover)
     else:
         mat = unreal.AssetToolsHelpers.get_asset_tools().create_asset(
             asset_name, folder, unreal.Material, unreal.MaterialFactoryNew(),
@@ -431,6 +559,7 @@ def ensure_face2d_material(destination: str = FACE2D_CORE_MATERIAL, *, rebuild: 
     ]
     sclera_col = add_vector4('ScleraColor', (1.0, 1.0, 1.0, 1.0), '03_Colors', -1100, 1540)
     mouth_col = add_vector4('MouthColor', (0.0, 0.0, 0.0, 0.0), '03_Colors', -1100, 1710)
+    eye_fx_wiring = _add_eye_effect_params(mat, -1100, 1900)
     curve_nodes = [
         (cname, add_scalar(cname, 0.0, '04_Face Curves', -720, -520 + i * 95))
         for i, cname in enumerate(FACE_CURVES)
@@ -440,6 +569,7 @@ def ensure_face2d_material(destination: str = FACE2D_CORE_MATERIAL, *, rebuild: 
     custom.set_editor_property('description', 'Face2D_HLSL')
     custom.set_editor_property('output_type', unreal.CustomMaterialOutputType.CMOT_FLOAT4)
     custom.set_editor_property('code', FACE2D_HLSL)
+    _add_custom_emissive_output(custom)
 
     wiring = [
         ('UV0', uv0, ''), ('UV1', uv1, ''), ('SkinTex', skin_tex, ''),
@@ -448,10 +578,11 @@ def ensure_face2d_material(destination: str = FACE2D_CORE_MATERIAL, *, rebuild: 
         ('BrowFollowBlink', brow_follow_blink, ''),
         *((name, node, '') for name, node in rect_nodes),
         ('ScleraColor', sclera_col, ''), ('MouthColor', mouth_col, ''),
+        *eye_fx_wiring,
         *((cname, node, '') for cname, node in curve_nodes),
     ]
     _wire_custom_inputs(mat, custom, wiring)
-    _wire_labpbr_output(mat, custom, 180, 120)
+    _wire_labpbr_output(mat, custom, 180, 120, emissive_pin='EyeEmissive')
 
     mel.recompile_material(mat)
     lib = unreal.EditorAssetLibrary
@@ -539,19 +670,38 @@ def ensure_face3d_material(destination: str = FACE3D_CORE_MATERIAL, *, rebuild: 
     skin_tex = _add_default_skin_tex(mat, -940, 140)
     rect_mouth = add_vector4('Rect_Mouth_UV', (0.0, 0.0, 0.0, 0.0), '01_Textures & Layout', -940, 320)
     cavity_col = add_vector4('MouthCavityColor', hex_to_linear_rgba(DEFAULT_FACE_OPTIONS['mouth_cavity_color'], 1.0), '03_Colors', -940, 490)
+    brow_col = add_vector4('BrowColor', (0.0, 0.0, 0.0, 0.0), '03_Colors', -940, 660)
+    eye_fx_wiring = _add_eye_effect_params(mat, -940, 860)
 
     ps_custom = mel.create_material_expression(mat, unreal.MaterialExpressionCustom, -240, 40)
     ps_custom.set_editor_property('description', 'Face3D_PS_HLSL')
     ps_custom.set_editor_property('output_type', unreal.CustomMaterialOutputType.CMOT_FLOAT4)
     ps_custom.set_editor_property('code', FACE3D_PS_HLSL)
+    _add_custom_emissive_output(ps_custom)
     _wire_custom_inputs(mat, ps_custom, [
         ('UV0', uv0, ''), ('DeltaUV', vi, ''),
-        ('VColR', vcol, 'R'), ('VColA', vcol, 'A'),
+        ('VColR', vcol, 'R'), ('VColG', vcol, 'G'), ('VColB', vcol, 'B'), ('VColA', vcol, 'A'),
         ('SkinTex', skin_tex, ''), ('TexWidth', tex_w, ''),
         ('Rect_Mouth_UV', rect_mouth, ''), ('MouthCavityColor', cavity_col, ''),
+        ('BrowColor', brow_col, ''),
+        *eye_fx_wiring,
     ])
 
-    _wire_labpbr_output(mat, ps_custom, 180, 40)
+    _wire_labpbr_output(mat, ps_custom, 180, 40, emissive_pin='EyeEmissive')
+
+    # UV sliding during morph animation does not follow geometric motion vectors.
+    existing_tr = [
+        e for e in (mel.get_material_expressions(mat) or ())
+        if isinstance(e, unreal.MaterialExpressionTemporalResponsivenessOutput)
+    ]
+    for dup in existing_tr[1:]:
+        mel.delete_material_expression(mat, dup)
+    responsiveness = mel.create_material_expression(mat, unreal.MaterialExpressionConstant, -240, 680)
+    responsiveness.set_editor_property('r', 1.0)
+    temporal = existing_tr[0] if existing_tr else mel.create_material_expression(
+        mat, unreal.MaterialExpressionTemporalResponsivenessOutput, 0, 680,
+    )
+    mel.connect_material_expressions(responsiveness, '', temporal, '')
 
     mel.recompile_material(mat)
     lib = unreal.EditorAssetLibrary
@@ -566,21 +716,26 @@ def ensure_face3d_material(destination: str = FACE3D_CORE_MATERIAL, *, rebuild: 
 
 def create_face2d_material(
     texture, destination: str, spec: dict, created: list | None = None, *, options: dict | None = None,
+    existing=None,
 ):
-    """Create a configured MaterialInstanceConstant from `M_Face2D` matching LabPBR defaults."""
+    """Create or update in-place a MaterialInstanceConstant from `M_Face2D` matching LabPBR defaults."""
     if unreal is None:
         raise RuntimeError('create_face2d_material requires Unreal Editor')
     mel = unreal.MaterialEditingLibrary
-    opts = normalize_face_options(options)
+    opts = normalize_face_options(options, spec=spec)
     parent = ensure_face2d_material()
-    folder, asset_name = destination.rsplit('/', 1)
-    instance = unreal.AssetToolsHelpers.get_asset_tools().create_asset(
-        asset_name, folder, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew(),
-    )
-    if not isinstance(instance, unreal.MaterialInstanceConstant):
-        raise RuntimeError('Failed to create Face2D material instance: ' + destination)
-    if created is not None:
-        created.append(instance)
+    if isinstance(existing, unreal.MaterialInstanceConstant):
+        instance = existing
+        instance.modify()
+    else:
+        folder, asset_name = destination.rsplit('/', 1)
+        instance = unreal.AssetToolsHelpers.get_asset_tools().create_asset(
+            asset_name, folder, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew(),
+        )
+        if not isinstance(instance, unreal.MaterialInstanceConstant):
+            raise RuntimeError('Failed to create Face2D material instance: ' + destination)
+        if created is not None:
+            created.append(instance)
     mel.set_material_instance_parent(instance, parent)
     _copy_labpbr_defaults(instance)
 
@@ -594,7 +749,9 @@ def create_face2d_material(
     mel.set_material_instance_scalar_parameter_value(instance, 'UseBrows', 1.0 if spec.get('use_brows') else 0.0)
     mel.set_material_instance_scalar_parameter_value(instance, 'UseMouth', 1.0 if spec.get('use_mouth') else 0.0)
     mel.set_material_instance_scalar_parameter_value(instance, 'PixelSnap', float(spec.get('pixel_snap', 0.0)))
-    mel.set_material_instance_scalar_parameter_value(instance, 'BrowFollowBlink', 1.0 if opts.get('brow_blink_follow') else 0.0)
+    brow_follow = bool(opts.get('brow_blink_follow', False))
+    brow_follow_val = (float(spec.get('brow_blink_dip', 0.90)) / 0.90) if brow_follow else 0.0
+    mel.set_material_instance_scalar_parameter_value(instance, 'BrowFollowBlink', brow_follow_val)
 
     for param_name, key in (
         ('Rect_Eye_L', 'eye_l'), ('Rect_Eye_R', 'eye_r'),
@@ -610,9 +767,9 @@ def create_face2d_material(
     sclera_rgba = hex_to_linear_rgba(spec.get('sclera_hex', '#ffffff'), float(spec.get('sclera_alpha', 1.0)))
     mel.set_material_instance_vector_parameter_value(instance, 'ScleraColor', unreal.LinearColor(*sclera_rgba))
     mouth_alpha = float(spec.get('mouth_alpha', 0.0))
-    if mouth_alpha > 0.0:
-        mouth_rgba = hex_to_linear_rgba(spec.get('mouth_hex', '#5a2220'), mouth_alpha)
-        mel.set_material_instance_vector_parameter_value(instance, 'MouthColor', unreal.LinearColor(*mouth_rgba))
+    mouth_rgba = hex_to_linear_rgba(spec.get('mouth_hex', '#5a2220'), mouth_alpha)
+    mel.set_material_instance_vector_parameter_value(instance, 'MouthColor', unreal.LinearColor(*mouth_rgba))
+    _apply_eye_effect_defaults(instance)
     mel.update_material_instance(instance)
     return instance
 
@@ -620,8 +777,9 @@ def create_face2d_material(
 def create_face3d_material(
     texture, destination: str, spec: dict | None = None, created: list | None = None,
     *, uv_slide_mode: int = 0, face_u_grad=None, face_v_grad=None, options: dict | None = None,
+    existing=None,
 ):
-    """Create a configured MaterialInstanceConstant from `M_Face3D`.
+    """Create or update in-place a MaterialInstanceConstant from `M_Face3D`.
 
     - `uv_slide_mode=0`: Bone-invariant analytic slide (for standard 3D mobs, unsplit or split-head).
     - `uv_slide_mode=1`: Geometric `(PosCurr - PosBind)` projection (for Tier-3 custom multi-bone split heads).
@@ -629,16 +787,20 @@ def create_face3d_material(
     if unreal is None:
         raise RuntimeError('create_face3d_material requires Unreal Editor')
     mel = unreal.MaterialEditingLibrary
-    opts = normalize_face_options(options)
+    opts = normalize_face_options(options, spec=spec)
     parent = ensure_face3d_material()
-    folder, asset_name = destination.rsplit('/', 1)
-    instance = unreal.AssetToolsHelpers.get_asset_tools().create_asset(
-        asset_name, folder, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew(),
-    )
-    if not isinstance(instance, unreal.MaterialInstanceConstant):
-        raise RuntimeError('Failed to create Face3D material instance: ' + destination)
-    if created is not None:
-        created.append(instance)
+    if isinstance(existing, unreal.MaterialInstanceConstant):
+        instance = existing
+        instance.modify()
+    else:
+        folder, asset_name = destination.rsplit('/', 1)
+        instance = unreal.AssetToolsHelpers.get_asset_tools().create_asset(
+            asset_name, folder, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew(),
+        )
+        if not isinstance(instance, unreal.MaterialInstanceConstant):
+            raise RuntimeError('Failed to create Face3D material instance: ' + destination)
+        if created is not None:
+            created.append(instance)
     mel.set_material_instance_parent(instance, parent)
     _copy_labpbr_defaults(instance)
 
@@ -653,11 +815,25 @@ def create_face3d_material(
         tw, th = spec['tex_size']
         mel.set_material_instance_scalar_parameter_value(instance, 'TexWidth', float(tw))
         mel.set_material_instance_scalar_parameter_value(instance, 'TexHeight', float(th))
-        if spec.get('use_mouth') and spec.get('mouth') and not spec.get('keep_3d_lip_uv'):
+        if (spec.get('use_mouth') and spec.get('mouth')
+                and not spec.get('keep_3d_lip_uv') and spec.get('mouth_style') != 'anime_patch'):
             mx0, my0, mx1, my1 = (float(x) for x in spec['mouth'])
             mel.set_material_instance_vector_parameter_value(
                 instance, 'Rect_Mouth_UV', unreal.LinearColor(mx0 / tw, my0 / th, mx1 / tw, my1 / th),
             )
+        brow_hex = spec.get('brow_3d_hex')
+        if brow_hex:
+            brow_rgba = hex_to_linear_rgba(brow_hex, 1.0)
+        else:
+            brow_rgba = (0.0, 0.0, 0.0, 0.0)
+        mel.set_material_instance_vector_parameter_value(
+            instance, 'BrowColor', unreal.LinearColor(*brow_rgba),
+        )
+    else:
+        mel.set_material_instance_vector_parameter_value(
+            instance, 'BrowColor', unreal.LinearColor(0.0, 0.0, 0.0, 0.0),
+        )
+    _apply_eye_effect_defaults(instance)
     if face_u_grad is not None:
         mel.set_material_instance_vector_parameter_value(
             instance, 'FaceU_Grad', unreal.LinearColor(float(face_u_grad[0]), float(face_u_grad[1]), float(face_u_grad[2]), 0.0),

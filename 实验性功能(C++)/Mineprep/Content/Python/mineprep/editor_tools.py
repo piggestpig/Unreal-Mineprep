@@ -8,7 +8,7 @@ from mineprep.handles import MineprepAPIHandle, actor
 from mineprep.importer import import_block
 from mineprep.localization import i18n, tooltip
 from mineprep.prep import prepare_assets, prepare_materials, prepare_scene, replace_materials
-from mineprep.utils import askdirectory, bpclass, cast, get_hotkey_object, prints, uclass, unreal, warn
+from mineprep.utils import askdirectory, bpclass, cast, get_hotkey_object, prints, uclass, unreal, warn, world
 
 
 def help():
@@ -328,20 +328,37 @@ class toolbar(MineprepAddonHandle):
         get_hotkey_object().call_method('Toolbar', (str(name),))
         super().__init__(None, name)
 
+def list_hotkeys() -> dict:
+    """返回可用快捷键字典（核心默认空表；模组可通过 `@inject("editor_tools.list_hotkeys")` 扩展）。"""
+    return {}
+
+
+def execute_hotkey(name: str) -> None:
+    """执行指定名称的快捷键（核心默认调用蓝图同名函数；模组可通过 `@inject("editor_tools.execute_hotkey")` 接管）。"""
+    hotkey_obj = get_hotkey_object()
+    if not hotkey_obj:
+        warn(i18n('无法获取自定义快捷键蓝图对象', 'Failed to get hotkey blueprint object'))
+        return
+    try:
+        hotkey_obj.call_method(str(name))
+        unreal.log(f'[Mineprep] 触发蓝图快捷键函数: [{name}]')
+    except Exception as exc:
+        warn(i18n('蓝图快捷键 [{name}] 执行报错', 'BP Shortcut [{name}] error').format(name=name), exc)
+
+
 class hotkey(MineprepAddonHandle):
     def __init__(self, name = ''):
-        """执行自定义快捷键。不带名称时打印全部快捷键；有名称时优先运行保存的代码，代码为空时调用蓝图同名函数。"""
-        from mods.EditorShortcuts.ops import execute_shortcut, get_shortcuts
+        """执行自定义快捷键。不带名称时打印全部快捷键；有名称时优先运行模组扩展逻辑，否则调用蓝图同名函数。"""
         if not name:
             lines = [str(tooltip('所有快捷键'))]
-            for shortcut_name, item in get_shortcuts().items():
+            for shortcut_name, item in list_hotkeys().items():
                 lines.append(shortcut_name)
                 lines.append(f"  {i18n.hotkey.chord('按键', 'Chord')}: {self._chord_label(item.get('chord_text', ''))}")
                 lines.append(f"  {i18n.hotkey.tooltip('提示', 'Tooltip')}: {item.get('tooltip', '')}")
                 lines.append('')
             prints('\n'.join(lines), duration=8)
             return
-        execute_shortcut(str(name))
+        execute_hotkey(str(name))
         super().__init__(None, name)
 
     @staticmethod
@@ -405,10 +422,164 @@ def spawn_item(target='', loc=None, rot=None, scale=None) -> unreal.Actor:
     """放置物品"""
     return spawn_helper('放置物品', target, loc, rot, scale)
 
-def spawn_mob(target='', loc=None, rot=None, scale=None, baby=False, id: int=None) -> unreal.Actor:
-    """放置生物, 指定id时忽略target名称"""
-    panel("生成器子面板.生物宝宝_可点击").select(int(baby))
-    return spawn_helper('放置生物', target, loc, rot, scale, id)
+_BASE_MOB_BP = '/Game/Mineprep/生物模型rigs/Core/基础生物模型'
+_SPLIT_MOB_BP = '/Game/Mineprep/生物模型rigs/Core/头身分离绑定基础生物模型'
+_SLIM_HEAD_MATERIALS = {
+    'SKM_Head': {'*': '/Game/Mineprep/生物模型rigs/Mob/Biped/player_slim/MI_player_slim'},
+    'SKM_Head_Face2D': {
+        'Face2D': '/Game/Mineprep/生物模型rigs/Mob/Biped/player_slim/MI_player_slim_Face2D',
+        '*': '/Game/Mineprep/生物模型rigs/Mob/Biped/player_slim/MI_player_slim',
+    },
+    'SKM_Head_Face3D': {'*': '/Game/Mineprep/生物模型rigs/Mob/Biped/player_slim/MI_player_slim_Face3D'},
+}
+
+
+def _as_vector(value, *, default=None):
+    if value is None:
+        return default
+    if isinstance(value, unreal.Vector):
+        return value
+    if isinstance(value, (int, float)):
+        v = float(value)
+        return unreal.Vector(v, v, v)
+    return unreal.Vector(float(value[0]), float(value[1]), float(value[2]))
+
+
+def _as_rotator(value):
+    if value is None:
+        return unreal.Rotator(pitch=0.0, yaw=0.0, roll=0.0)
+    if isinstance(value, unreal.Rotator):
+        return value
+    return unreal.Rotator(pitch=float(value[0]), yaw=float(value[1]), roll=float(value[2]))
+
+
+def _mob_placement_target():
+    editor = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem)
+    camera = editor.get_level_viewport_camera_info()
+    if not camera or camera[0] is None:
+        return unreal.Vector(0.0, 0.0, 0.0), False
+    location, rotation = camera
+    direction = unreal.MathLibrary.get_forward_vector(rotation)
+    hit = unreal.SystemLibrary.line_trace_single(
+        world(), location, location + direction * 100000.0,
+        unreal.TraceTypeQuery.ECC_VISIBILITY, True, [], unreal.DrawDebugTrace.NONE)
+    if hit:
+        values = hit.to_tuple()
+        if values[0]:
+            return values[5], True
+    return location + direction * 500.0, False
+
+
+def spawn_mob(target='', loc=None, rot=None, scale=None, baby=False, id: int=None, *, select=False, combo=None, head=None) -> unreal.Actor:
+    """直接放置内置新版生物（不依赖生成器蓝图面板）；默认 select=False 以便批量放置。
+
+    Args:
+        head: 可选，仅对已内置无头身体的角色（如 player / player_slim）生效。传入 `'auto'` 时，
+            若目标有内置无头身体则自动以头身分离装配默认 2D 表情头，否则静默回退为一体模型；
+            也可显式传短名（`'plain'` / `'2d'` / `'3d'` / `'big_eyes_2d'` / `'big_eyes_3d'`）
+            或完整头部 SkeletalMesh 路径。
+    """
+    from mineprep import inventory
+
+    asset_path, entry, fell_back = inventory.resolve_mob_asset(
+        target, baby=bool(baby), id=id, combo=combo,
+    )
+    if not asset_path:
+        label = target if target != '' else (id if id is not None else 'selected')
+        warn(i18n.spawn.target_missing('{button}: {target} 不存在', '{button}: {target} does not exist').format(
+            button='放置生物', target=str(label)))
+        return None
+
+    display = entry.name if entry is not None else asset_path.rsplit('/', 1)[-1]
+    if fell_back:
+        warn(f'暂未内置 {display} 的幼体资产，已回退放置成年版本')
+
+    head_mesh = None
+    head_path = ''
+    if head is not None and head is not False and str(head).strip() != '':
+        is_auto_head = isinstance(head, str) and head.strip().casefold() == 'auto'
+        body_path = inventory.resolve_split_body_asset(asset_path)
+        has_split_body = bool(body_path and unreal.EditorAssetLibrary.does_asset_exist(body_path))
+        if is_auto_head:
+            if has_split_body:
+                head_path = inventory.resolve_head_asset('2d')
+                loaded_head = unreal.load_asset(head_path) if head_path else None
+                if isinstance(loaded_head, unreal.SkeletalMesh):
+                    head_mesh = loaded_head
+                    asset_path = body_path
+        else:
+            head_path = inventory.resolve_head_asset(head)
+            if not head_path:
+                warn(f'无法识别头部选项: {head!r}（支持 auto / plain / 2d / 3d / big_eyes_2d / big_eyes_3d 或资产路径）')
+                return None
+            head_mesh = unreal.load_asset(head_path)
+            if not isinstance(head_mesh, unreal.SkeletalMesh):
+                warn(f'放置头身分离生物失败，未找到头部骨骼网格体: {head_path}')
+                return None
+            if not has_split_body:
+                warn(f'{display} 暂未内置头身分离无头身体资产（期望路径: {body_path or asset_path}）')
+                return None
+            asset_path = body_path
+
+    mesh = unreal.load_asset(asset_path)
+    if not isinstance(mesh, unreal.SkeletalMesh):
+        warn(f'放置生物失败，未找到骨骼网格体: {asset_path}')
+        return None
+
+    bp_path = _SPLIT_MOB_BP if head_mesh is not None else _BASE_MOB_BP
+    actor_class = unreal.load_class(None, bp_path + '.' + bp_path.rsplit('/', 1)[-1] + '_C')
+    if actor_class is None:
+        raise RuntimeError(f'找不到生物基础蓝图: {bp_path}')
+
+    scale_vec = _as_vector(scale, default=unreal.Vector(1.0, 1.0, 1.0))
+    rot_val = _as_rotator(rot)
+    if loc is not None:
+        position = _as_vector(loc)
+    else:
+        position, grounded = _mob_placement_target()
+        if grounded:
+            bounds = mesh.get_bounds()
+            bottom = bounds.origin.z - bounds.box_extent.z
+            position = unreal.Vector(position.x, position.y, position.z - bottom * scale_vec.z)
+
+    subsystem = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+    with unreal.ScopedEditorTransaction('放置生物'):
+        mob_actor = subsystem.spawn_actor_from_class(actor_class, position, rot_val)
+        if not mob_actor:
+            raise RuntimeError('Failed to spawn mob Actor')
+        try:
+            mob_actor.skeletal_mesh_component.set_skeletal_mesh_asset(mesh)
+            if head_mesh is not None:
+                head_comp = next(
+                    c for c in mob_actor.get_components_by_class(unreal.SkeletalMeshComponent)
+                    if c.get_name() == 'Head'
+                )
+                head_comp.set_anim_instance_class(None)
+                head_comp.set_skeletal_mesh_asset(head_mesh)
+                head_comp.set_animation_mode(unreal.AnimationMode.ANIMATION_CUSTOM_MODE)
+                head_comp.set_relative_transform(unreal.Transform(), False, True)
+                if '/player_slim/' in asset_path:
+                    slot_map = _SLIM_HEAD_MATERIALS.get(head_mesh.get_name())
+                    if slot_map:
+                        for idx, slot in enumerate(head_mesh.get_editor_property('materials')):
+                            sname = str(slot.get_editor_property('material_slot_name'))
+                            slim_mi_path = slot_map.get(sname) or slot_map.get('*')
+                            if slim_mi_path and unreal.EditorAssetLibrary.does_asset_exist(slim_mi_path):
+                                slim_mi = unreal.load_asset(slim_mi_path)
+                                if slim_mi is not None:
+                                    head_comp.set_material(idx, slim_mi)
+            if scale is not None:
+                mob_actor.set_actor_scale3d(scale_vec)
+            from mineprep.mob.aux_collision import sync_actor_aux_collision
+            sync_actor_aux_collision(mob_actor, force=True)
+            mob_actor.set_actor_label(display)
+            if select:
+                subsystem.set_selected_level_actors([mob_actor])
+        except Exception:
+            subsystem.destroy_actor(mob_actor)
+            raise
+    mcvars.ActorCache = mob_actor
+    return mob_actor
 
 def spawn_preset(target='', loc=None, rot=None, scale=None, id: int=None) -> unreal.Actor:
     """放置预设素材, 指定id时忽略target名称"""

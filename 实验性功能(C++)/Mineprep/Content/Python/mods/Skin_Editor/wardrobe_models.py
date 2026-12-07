@@ -116,7 +116,7 @@ def _ue_mesh_bone_parents(mesh) -> dict[str, str | None]:
 def ensure_wardrobe_mesh(entry: WardrobeEntry, *, destination_root: str = DEFAULT_WARDROBE_DEST, reload: bool = False):
     """确保装扮对应的 UE SkeletalMesh 与无自碰撞胶囊体 PhysicsAsset 已就绪并返回。"""
     import unreal
-    from mineprep.model_assets import RECIPE, SOURCE, publish_skinned_glb
+    from mineprep.model.assets import RECIPE, SOURCE, publish_skinned_glb
     from . import wardrobe_physics
 
     lib = unreal.EditorAssetLibrary
@@ -180,12 +180,6 @@ def ensure_wardrobe_mesh(entry: WardrobeEntry, *, destination_root: str = DEFAUL
     mesh = publish_skinned_glb(target, glb_path, owner=owner, metadata=meta, allow_pose_change=True)
     if mesh is None:
         raise RuntimeError(f'烘焙装扮网格失败: {entry.id}')
-
-    lib.set_metadata_tag(mesh, WARDROBE_META_ID, entry.id)
-    lib.set_metadata_tag(mesh, WARDROBE_META_VERSION, WARDROBE_ASSET_VERSION)
-    lib.set_metadata_tag(mesh, WARDROBE_META_CHAINS, json.dumps(entry.dynamic_chains))
-    lib.set_metadata_tag(mesh, WARDROBE_META_SOURCE_HASH, source_hash)
-    lib.save_loaded_asset(mesh)
 
     wardrobe_physics.ensure_wardrobe_physics_asset(mesh, entry, rebuild=reload, source_hash=source_hash)
     return mesh

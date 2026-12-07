@@ -48,7 +48,7 @@ layout.prop(props)
 
 - Spawns an Editor Utility tab (template asset title often 「MOD自定义面板」).
 - Execution and console fallback: [remote.md](remote.md#prefer-order).
-- Already-open panel: [remote.md](remote.md) § panel.
+- Already-open panel: [remote.md](remote.md#remote-debug-ui-panels).
 - Keep the script string **self-contained**: imports used inside callbacks (`from collections import defaultdict`, etc.) must appear **inside** the `ui("""...""")` string — outer-scope imports are not visible to the panel script.
 - Each `ui()` execution has its own Python namespace. Top-level `props`, paths,
   helpers and callback bindings belong to that execution; rerunning the script
@@ -58,7 +58,7 @@ layout.prop(props)
   persistence and `_unique_` behavior remain unchanged. Use descriptive class
   names for different tools, not a random name on every run.
 
-AnimSequence bone tracks (asset CONTROL channels): [pitfalls/anim.md](pitfalls/anim.md). Level Sequence character keys: [api.md](api.md) § Control Rig — not a Layout concern.
+AnimSequence bone tracks: [pitfalls/anim.md](pitfalls/anim.md). Level Sequence character keys: [sequencer.md](sequencer.md#control-rig).
 
 ## Layout
 
@@ -208,7 +208,7 @@ values must change too, call the same update helper from both paths.
 
 ### border / mouse
 
-`layout.border(..., on_mouse_button_down=..., on_mouse_move=..., on_mouse_button_up=...)` binds UMG `Border` pointer events. The engine callback is `(FGeometry, FPointerEvent)` — **do not use those structs in Python** ([pitfalls/ui.md](pitfalls/ui.md) § UMG Geometry). Mineprep passes the **Border’s `Layout`** instead.
+`layout.border(..., on_mouse_button_down=..., on_mouse_double_click=..., on_mouse_move=..., on_mouse_button_up=...)` binds UMG `Border` pointer events. The engine callback is `(FGeometry, FPointerEvent)` — **do not use those structs in Python** ([pitfalls/ui.md](pitfalls/ui.md#umg-geometry-python-empty-struct)). Mineprep passes the **Border’s `Layout`** instead.
 
 ```python
 def down(w):
@@ -368,7 +368,7 @@ p = Props()   # REQUIRED
 p.Mesh = skm
 ```
 
-`save(path='')` / `load(path='')` persist fields to JSON (best-effort; failures log via `debug`). When `path` is omitted, the file is `{source directory}/__pycache__/{ClassName}.json` (for `ui()` classes, `{plugin Python dir}/__pycache__/{ClassName}.json`; console classes with no source file require an explicit `path`). Because `__pycache__` can hold saved `.json` configurations, do not blindly delete the entire `__pycache__` directory.
+`save(path='')` / `load(path='')` persist fields to JSON (best-effort; failures log via `debug`). When `path` is omitted, the file is `{source directory}/__pycache__/{ClassName}.json` (for `ui()` classes, `{plugin Python dir}/mineprep/__pycache__/{ClassName}.json`; console classes with no source file require an explicit `path`). Because `__pycache__` can hold saved `.json` configurations, do not blindly delete the entire `__pycache__` directory.
 
 - **Default `_autosave_ = False`**. Setting `_autosave_ = True` loads the default JSON on instantiation and saves on Python `setattr` and `layout.prop` Details edits.
 - **Saved fields**: all declared PropertyGroup fields (including hidden helper bools) are saved; Python-only instance attributes are not.
@@ -433,7 +433,7 @@ sp.import_text(asset.get_path_name())
 props.uobject.set_editor_property('Data', sp)
 ```
 
-5. Renaming a field: update **all** `props.OldName`, `assign_soft_prop(..., 'OldName')`, and `on_property_changed` string compares — mismatches fail silently.
+5. Renaming a field: update **all** `props.OldName`, `uobject.set_editor_property('OldName', ...)`, and `on_property_changed` string compares — mismatches fail silently.
 6. Access underlying UObject via `props.uobject` when UE APIs need it.
 
 ### Localization

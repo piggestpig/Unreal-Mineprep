@@ -12,7 +12,7 @@ BODY_RIG_DIR = '/Game/Mineprep/生物模型rigs/Rig'
 BIPED_RIG_PATH = f'{BODY_RIG_DIR}/CR_MC_Biped'
 QUADRUPED_RIG_PATH = f'{BODY_RIG_DIR}/CR_MC_Quadruped'
 VERSION_TAG = 'Mineprep.BodyRigVersion'
-VERSION = '5'
+VERSION = '6'
 
 # Canonical zero-offset static superset hierarchies.
 # UE's SetBoneInitialTransformsFromRefSkeleton syncs local RefPose for every existing bone while
@@ -447,7 +447,7 @@ def _limb_forward_graph(g, spec, has_upper):
 
     g.write('Bone', upper, tf_1bone)
 
-    # --- Branch B: 2-Bone Single-Axis Hinge IK (bendable Smooth/Sharp limbs, exact fixed segment lengths) ---
+    # --- Branch B: 2-Bone Single-Axis Hinge IK (Smooth/Sharp/Segment limbs, supports eccentric edge hinges) ---
     g.event = bone_branch, 'True'
     lower_rest = g.read('Bone', lower, initial=True, local=True)
     lower_local = _translation(lower_rest)
@@ -457,18 +457,48 @@ def _limb_forward_graph(g, spec, has_upper):
 
     flex_local = g.math('TransformRotateVector', Transform=upper_inv, Vector=flex_vec)
     rest_tip = g.math('TransformRotateVector', Transform=lower_rest, Vector=tip_local)
-    hinge_raw = g.vector('Cross', flex_local, rest_tip)
+    rest_chord = g.vector('Add', lower_local, rest_tip)
+    # Use rest_tip (lower -> tip) first so a lateral shoulder offset on lower_local
+    # never tilts the hinge axis out of the sagittal bend plane.
+    hinge_tip = g.vector('Cross', flex_local, rest_tip)
+    hinge_chord = g.vector('Cross', flex_local, rest_chord)
+    hinge_raw = g.math('VectorSelectBool',
+                       Condition=g.math('FloatGreater', A=g.length(hinge_tip), B=0.001),
+                       IfTrue=hinge_tip, IfFalse=hinge_chord)
     hinge = g.unit(g.math('VectorSelectBool',
                           Condition=g.math('FloatGreater', A=g.length(hinge_raw), B=0.001),
                           IfTrue=hinge_raw, IfFalse='(X=0,Y=1,Z=0)'))
+    p1_raw = g.plane(lower_local, hinge)
+    p2_raw = g.plane(rest_tip, hinge)
     lateral = g.math('FloatMul', A=g.vector('Dot', lower_local, hinge), B=g.vector('Dot', rest_tip, hinge))
-    sagittal = g.math('FloatMul', A=g.length(g.plane(lower_local, hinge)), B=g.length(g.plane(rest_tip, hinge)))
+    sagittal = g.math('FloatMul', A=g.length(p1_raw), B=g.length(p2_raw))
     rest_square = g.math('FloatAdd', A=g.math('FloatMul', A=a, B=a), B=g.math('FloatMul', A=b, B=b))
     base = g.math('FloatAdd', A=rest_square, B=g.math('FloatMul', A=lateral, B=2))
     radius = g.math('FloatMax', A=g.math('FloatMul', A=sagittal, B=2), B=0.0001)
-    # Clamp 2-bone IK flexion smoothly at <= 125 deg (cos 125 deg = -0.5736) to avoid extreme origami self-folding.
-    min_sq = g.math('FloatMax', A=g.math('FloatSub', A=base, B=g.math('FloatMul', A=radius, B=0.573576)), B=0.0001)
-    max_sq = g.math('FloatAdd', A=base, B=radius)
+
+    # Signed rest flexion angle between lower_local and rest_tip in the hinge plane
+    # (0 rad on collinear smooth/sharp limbs; >0 rad on outer-edge-hinged segment limbs).
+    p1 = g.unit(p1_raw)
+    p2 = g.unit(p2_raw)
+    rest_cos = g.math('FloatClamp', Value=g.vector('Dot', p1, p2), Minimum=-1, Maximum=1)
+    rest_sin = g.vector('Dot', g.vector('Cross', p1, p2), hinge)
+    rest_mag = g.math('FloatAcos', Value=rest_cos)
+    rest_angle = g.math('FloatSelectBool',
+                        Condition=g.math('FloatGreaterEqual', A=rest_sin, B=0.0),
+                        IfTrue=rest_mag,
+                        IfFalse=g.math('FloatMul', A=rest_mag, B=-1.0))
+
+    # Clamp flexion delta smoothly to [0 deg, 125 deg] relative to rest pose (<= 175 deg total).
+    max_total_angle = g.math('FloatMin',
+                             A=g.math('FloatAdd', A=rest_angle, B=math.radians(125.0)),
+                             B=math.radians(175.0))
+    min_total_angle = g.math('FloatMax', A=rest_angle, B=0.0)
+    min_sq = g.math('FloatMax',
+                    A=g.math('FloatAdd', A=base, B=g.math('FloatMul', A=radius, B=g.math('FloatCos', Value=max_total_angle))),
+                    B=0.0001)
+    max_sq = g.math('FloatMax',
+                    A=g.math('FloatAdd', A=base, B=g.math('FloatMul', A=radius, B=g.math('FloatCos', Value=min_total_angle))),
+                    B=0.0001)
     min_length = g.math('FloatSqrt', Value=min_sq)
     max_length = g.math('FloatSqrt', Value=max_sq)
 
@@ -492,8 +522,9 @@ def _limb_forward_graph(g, spec, has_upper):
     effector = g.vector('Add', root, g.scale(axis, distance))
     distance_sq = g.math('FloatMul', A=distance, B=distance)
     cosine = g.math('FloatDiv', A=g.math('FloatSub', A=distance_sq, B=base), B=radius)
-    angle = g.math('FloatAcos', Value=g.math('FloatClamp', Value=cosine, Minimum=-1, Maximum=1))
-    bend = g.math('QuaternionFromAxisAndAngle', Axis=hinge, Angle=angle)
+    total_angle = g.math('FloatAcos', Value=g.math('FloatClamp', Value=cosine, Minimum=-1, Maximum=1))
+    delta_angle = g.math('FloatSub', A=total_angle, B=rest_angle)
+    bend = g.math('QuaternionFromAxisAndAngle', Axis=hinge, Angle=delta_angle)
     flexed_tip = g.math('QuaternionRotateVector', Quaternion=bend, Vector=rest_tip)
     # Aim the whole flexed limb, preserving the real outboard elbow offset.
     # The pole specifies the hinge plane. A triangle-only pole would twist the

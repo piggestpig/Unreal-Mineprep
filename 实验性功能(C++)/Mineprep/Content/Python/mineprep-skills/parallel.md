@@ -1,7 +1,7 @@
 # Delay / tick / asynctask / thread
 
 Implementation: `Plugins/Mineprep/Content/Python/mineprep/parallel.py`
-Public names: `mineprep.delay`, `tick`, `asynctask`, `thread`, `asyncthread`, `until` (and the runner classes). After editing the `mineprep/` package, `mineprep.reload()` is enough.
+Public names: `mineprep.delay`, `retriggerable_delay`, `tick`, `asynctask`, `thread`, `asyncthread`, `until` (and the runner classes). After editing the `mineprep/` package, `mineprep.reload()` is enough.
 
 Worker threads must not call `unreal.*` or `mineprep.prints`. `callback` runs on the game thread and may touch UE. Runner exceptions are reported through `mineprep.warn` (on-screen + traceback).
 
@@ -12,6 +12,7 @@ There is no thread pool: each `@thread` / `@asyncthread` start creates a new dae
 | Need | Decorator |
 |------|-----------|
 | Run once after a delay | `@delay` / `@delay(0.5)` |
+| Restart the wait on each call; only execute the latest call | `@retriggerable_delay(0.1)` |
 | Repeat every frame or every N seconds; caller stops it | `@tick` / `@tick(0.5)` |
 | Game-thread stepping / waiting, may `yield` | `@asynctask` |
 | Start in the background immediately; `callback` gets the result | `@thread` |
@@ -38,6 +39,40 @@ runner = later()       # DelayRunner; runner.destroy() cancels before it fires
 ```
 
 The call returns the handle immediately, **not** the wrapped function's return value.
+
+## `@retriggerable_delay`
+
+Each call cancels the pending delay and starts a full new wait with the latest
+arguments. Uses the same game-thread ticker and exception reporting as `delay`;
+there is no extra thread or permanent Tick. Continuous calls postpone execution
+until calls stop for the specified duration.
+
+```python
+@mineprep.retriggerable_delay(0.1)
+def refresh(value):
+    mineprep.prints(value)
+
+refresh('old')
+runner = refresh('latest')  # only 'latest' executes after 0.1s
+refresh.cancel()            # idempotent; future refresh(...) calls still work
+# runner.destroy() also cancels that particular call, as with delay
+```
+
+Supports `@retriggerable_delay`, `@retriggerable_delay()` and an explicit number
+of seconds. Zero delay means a later ticker dispatch, not a guaranteed new engine
+frame. The call returns a `DelayRunner`, not the callback's result.
+
+Separate decorated functions/closures and bound instance methods have separate
+pending calls. Bound methods require weak-referenceable, hashable Python instances;
+the descriptor does not keep the instance alive. Define the decorator inside
+`draw()` when the closure belongs to a particular UI construction.
+
+Call `.cancel()` in the owning panel's `destruct()` and before rebuilding its UI;
+runners are not automatically owned by a Mod. Clear pending automatic refreshes
+before a manual immediate refresh. The pending state is cleared before callback
+execution, so a callback can schedule itself again. Cancellation does not interrupt
+a callback that is already running. Existing `delay` still schedules every call
+independently.
 
 ## `@tick`
 

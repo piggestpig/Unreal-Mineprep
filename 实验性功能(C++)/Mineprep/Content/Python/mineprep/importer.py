@@ -9,8 +9,8 @@ try:
 except ModuleNotFoundError:
     from mineprep.utils import Lazy as unreal
 from mineprep.math_tools import MODEL_FRAME, model_vertices_to_ue
-from mineprep.prep import prep_texture, apply_mc_material_defaults, _read_png_size, _texture_animation
-from mineprep.utils import warn, debug, get_tex_size, throw, dialog
+from mineprep.prep import prep_texture, apply_mc_material_defaults, _read_png_size
+from mineprep.utils import warn, get_tex_size, throw, dialog
 from mineprep.localization import i18n
 
 
@@ -461,57 +461,13 @@ def _sample_texture_alpha_mask(texture_asset, alpha_threshold=0.5, max_resolutio
     return width, height, opaque_mask
 
 
-def _get_polygroup_ids(mesh):
-    """列出 DynamicMesh 全部 polygroup id"""
-    polygroup_ids_out = unreal.GeometryScriptIndexList()
-    result = unreal.GeometryScript_PolyGroups.get_polygroup_i_ds_in_mesh(mesh, DEFAULT_GROUP_LAYER, polygroup_ids_out)
-    extracted = _extract_first_of_type(result, unreal.GeometryScriptIndexList)
-    if extracted is not None:
-        polygroup_ids_out = extracted
-    return _index_list_to_array(polygroup_ids_out)
-
-
 def _get_all_triangle_ids(mesh):
     """列出全部三角形 id"""
     result = unreal.GeometryScript_MeshQueries.get_all_triangle_i_ds(mesh)
     triangle_id_list = _extract_first_of_type(result, unreal.GeometryScriptIndexList)
     if triangle_id_list is None:
-        for item in _as_tuple(result):
-            if isinstance(item, unreal.GeometryScriptIndexList):
-                triangle_id_list = item
-                break
-    if triangle_id_list is None:
         raise RuntimeError("Failed to query triangle IDs")
     return _index_list_to_array(triangle_id_list)
-
-
-def _get_triangles_in_polygroup(mesh, polygroup_id):
-    """取某 polygroup 内三角形 id"""
-    triangle_ids_out = unreal.GeometryScriptIndexList()
-    result = unreal.GeometryScript_PolyGroups.get_triangles_in_polygroup(
-        mesh,
-        DEFAULT_GROUP_LAYER,
-        polygroup_id,
-        triangle_ids_out,
-    )
-    extracted = _extract_first_of_type(result, unreal.GeometryScriptIndexList)
-    if extracted is not None:
-        triangle_ids_out = extracted
-    return _index_list_to_array(triangle_ids_out)
-
-
-def _get_triangle_normal(mesh, triangle_id) -> unreal.Vector:
-    """计算三角形法线"""
-    result = unreal.GeometryScript_MeshQueries.get_triangle_face_normal(mesh, triangle_id)
-    normal = _extract_first_of_type(result, unreal.Vector)
-    if normal is None:
-        for item in _as_tuple(result):
-            if isinstance(item, unreal.Vector):
-                normal = item
-                break
-    if normal is None:
-        raise RuntimeError(f"Failed to query triangle normal: {triangle_id}")
-    return normal
 
 
 def _set_triangle_uvs(mesh, triangle_id, uv_values, uv_set=0):
@@ -528,14 +484,6 @@ def _set_material_id_on_triangles(mesh, triangle_ids, material_id):
         return
     triangle_list = _array_to_index_list(triangle_ids, unreal.GeometryScriptIndexType.TRIANGLE)
     unreal.GeometryScript_Materials.set_material_id_on_triangles(mesh, triangle_list, int(material_id))
-
-
-def _delete_triangles(mesh, triangle_ids):
-    """删除指定三角形"""
-    if not triangle_ids:
-        return
-    triangle_list = _array_to_index_list(triangle_ids, unreal.GeometryScriptIndexType.TRIANGLE)
-    unreal.GeometryScript_MeshEdits.delete_triangles_from_mesh(mesh, triangle_list)
 
 
 def _pixel_uv_rect(x_index, y_index, width, height) -> tuple[float, float, float, float]:
@@ -658,32 +606,6 @@ def _create_static_mesh_asset(dynamic_mesh, asset_path, materials=None, *, prese
     write_lod = unreal.GeometryScriptMeshWriteLOD()
     unreal.GeometryScript_AssetUtils.copy_mesh_to_static_mesh(dynamic_mesh, static_mesh, copy_options, write_lod)
     return static_mesh
-
-
-def _infer_face_direction(mesh, polygroup_id) -> str:
-    """根据法线推断 MC 方块面朝向名"""
-    triangle_ids = _get_triangles_in_polygroup(mesh, polygroup_id)
-    if not triangle_ids:
-        raise RuntimeError(f"Polygroup has no triangles: {polygroup_id}")
-
-    normal = _get_triangle_normal(mesh, triangle_ids[0])
-    ax = abs(normal.x)
-    ay = abs(normal.y)
-    az = abs(normal.z)
-
-    if az >= ax and az >= ay:
-        return "up" if normal.z >= 0.0 else "down"
-    if ax >= ay:
-        return "east" if normal.x >= 0.0 else "west"
-    return "south" if normal.y >= 0.0 else "north"
-
-
-def _rotate_uv(u_value, v_value, rotation_deg) -> tuple[float, float]:
-    """旋转 UV 坐标（度）"""
-    turns = (int(rotation_deg) // 90) % 4
-    for _ in range(turns):
-        u_value, v_value = v_value, 1.0 - u_value
-    return u_value, v_value
 
 
 def _resolve_face_uv_rect(face_name, face_uv, bounds_from, bounds_to):
@@ -1142,15 +1064,6 @@ def _build_element_corners(bounds_from, bounds_to, rotation=None):
     return [unreal.Vector(*map(float, p)) for p in model_vertices_to_ue(corners)]
 
 
-def _mc_to_ue_dimensions(bounds_from, bounds_to) -> tuple[float, float, float]:
-    """元素尺寸转 UE 厘米"""
-    return (
-        max((float(bounds_to[0]) - float(bounds_from[0])) * MC_UNIT_TO_CM, 0.01),
-        max((float(bounds_to[2]) - float(bounds_from[2])) * MC_UNIT_TO_CM, 0.01),
-        max((float(bounds_to[1]) - float(bounds_from[1])) * MC_UNIT_TO_CM, 0.01),
-    )
-
-
 def _build_item_dynamic_mesh(width_cm, height_cm, thickness_cm, opaque_mask) -> unreal.DynamicMesh:
     """按像素保留轮廓和 UV，一次提交全部顶点、三角形和属性。"""
     pixel_height = len(opaque_mask)
@@ -1428,7 +1341,7 @@ def _clone_styled_mesh(style_key, target_path, materials, *, simple_cube=False, 
     if simple_cube:
         unreal.EditorAssetLibrary.set_metadata_tag(mesh, COLLISION_POLICY_TAG, SIMPLE_AND_COMPLEX_POLICY)
     if bevel > 0.0:
-        from mineprep.bevel import BEVEL_META_WIDTH
+        from mineprep.model.bevel import BEVEL_META_WIDTH
         unreal.EditorAssetLibrary.set_metadata_tag(mesh, BEVEL_META_WIDTH, f'{float(bevel):.4g}')
     unreal.EditorAssetLibrary.save_loaded_asset(mesh)
     unreal.log(f"import_block (json): duplicated style from {proto}")
@@ -1494,7 +1407,7 @@ def _face_uv_alpha(face_name, uv_mode) -> float:
 
 def _append_beveled_block_element(target_mesh, elem_faces, bevel_cm, uv_mode) -> bool:
     """将完整 6 面方块 element 以微倒角水密盒写入 DynamicMesh；非 6 面或退化盒返回 False。"""
-    from mineprep.bevel import _extract_box_from_triangles, bevel_box
+    from mineprep.model.bevel import _extract_box_from_triangles, bevel_box
 
     if len(elem_faces) != 6 or len({f["face_name"] for f in elem_faces}) != 6:
         return False
@@ -1838,7 +1751,7 @@ def import_block(
     bevel=0.0,
 ) -> unreal.StaticMesh:
     """从模型路径或名称导入方块网格；支持 fluid_level 与显式可选微倒角 bevel（MC 像素，默认 0 关闭；适合近景独立道具）。"""
-    from mineprep.bevel import BEVEL_META_WIDTH, normalize_bevel
+    from mineprep.model.bevel import BEVEL_META_WIDTH, normalize_bevel
 
     bevel_px = normalize_bevel(bevel)
     source, source_name, destination_path = _resolve_import_source(filepath, "block", destination_path)

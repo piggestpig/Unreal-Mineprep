@@ -122,14 +122,12 @@ def refresh(mod, _selection_set=None, reset_index=True):
     if not selected or not actor or not skms:
         _set_object(mod._body_view, None)
         _set_object(mod._head_view, None)
-        if not selected:
+        if not selected or not actor:
             body_msg = i18n('未选中 Actor', 'No actor selected')
-        elif not skms:
+        else:
             body_msg = i18n(
                 '选中的 Actor 中未找到骨骼网格体',
                 'No skeletal mesh component on the selected actor')
-        else:
-            body_msg = i18n('未选中 Actor', 'No actor selected')
         _set_text(mod._body_title, body_msg)
         _set_text(mod._head_title, i18n('无头部', 'No Head'))
         wardrobe_tab = getattr(mod, '_wardrobe', None)

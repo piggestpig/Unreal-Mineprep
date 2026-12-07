@@ -22,25 +22,27 @@
       "en": "Acacia Sign",
       "zh": "金合欢木告示牌",
       "zh-Hant": "相思木告示牌",
-      "zh-Hant-HK": "相思木告示牌"
+      "zh-Hant-HK": "相思木指示牌"
     },
     "acacia wall sign": {
       "en": "Acacia Wall Sign",
       "zh": "墙上的金合欢木告示牌",
       "zh-Hant": "牆上的相思木告示牌",
-      "zh-Hant-HK": "牆上相思木告示牌"
+      "zh-Hant-HK": "牆上的相思木指示牌"
     },
     "allay": {
       "en": "Allay",
       "zh": "悦灵",
       "zh-Hant": "悅靈",
-      "zh-Hant-HK": "悅靈"
+      "zh-Hant-HK": "悦靈",
+      "_tags": "🟩✨"
     },
     "armadillo": {
       "en": "Armadillo",
       "zh": "犰狳",
       "zh-Hant": "犰狳",
-      "zh-Hant-HK": "犰狳"
+      "zh-Hant-HK": "犰狳",
+      "_tags": "🟩"
     },
     "armor": {
       "en": "Armor",
@@ -64,7 +66,8 @@
       "en": "Axolotl",
       "zh": "美西螈",
       "zh-Hant": "六角恐龍",
-      "zh-Hant-HK": "墨西哥蠑螈"
+      "zh-Hant-HK": "墨西哥蠑螈",
+      "_tags": "🟩🌊"
     },
     "bamboo hanging sign": {
       "en": "Bamboo Hanging Sign",
@@ -76,13 +79,13 @@
       "en": "Bamboo Sign",
       "zh": "竹告示牌",
       "zh-Hant": "竹告示牌",
-      "zh-Hant-HK": "竹告示牌"
+      "zh-Hant-HK": "竹指示牌"
     },
     "bamboo wall sign": {
       "en": "Bamboo Wall Sign",
       "zh": "墙上的竹告示牌",
       "zh-Hant": "牆上的竹告示牌",
-      "zh-Hant-HK": "牆上竹告示牌"
+      "zh-Hant-HK": "牆上的竹指示牌"
     },
     "banner": {
       "en": "Banner",
@@ -94,7 +97,8 @@
       "en": "Bat",
       "zh": "蝙蝠",
       "zh-Hant": "蝙蝠",
-      "zh-Hant-HK": "蝙蝠"
+      "zh-Hant-HK": "蝙蝠",
+      "_tags": "🟩"
     },
     "bed": {
       "en": "Bed",
@@ -106,7 +110,8 @@
       "en": "Bee",
       "zh": "蜜蜂",
       "zh-Hant": "蜜蜂",
-      "zh-Hant-HK": "蜜蜂"
+      "zh-Hant-HK": "蜜蜂",
+      "_tags": "🟩"
     },
     "bee stinger": {
       "en": "Bee Stinger",
@@ -142,19 +147,20 @@
       "en": "Birch Sign",
       "zh": "白桦木告示牌",
       "zh-Hant": "樺木告示牌",
-      "zh-Hant-HK": "樺木告示牌"
+      "zh-Hant-HK": "樺木指示牌"
     },
     "birch wall sign": {
       "en": "Birch Wall Sign",
       "zh": "墙上的白桦木告示牌",
       "zh-Hant": "牆上的樺木告示牌",
-      "zh-Hant-HK": "牆上樺木告示牌"
+      "zh-Hant-HK": "牆上的樺木指示牌"
     },
     "blaze": {
       "en": "Blaze",
       "zh": "烈焰人",
       "zh-Hant": "烈焰使者",
-      "zh-Hant-HK": "烈焰使者"
+      "zh-Hant-HK": "烈焰使者",
+      "_tags": "🟥"
     },
     "boat": {
       "en": "Boat",
@@ -178,7 +184,8 @@
       "en": "Bogged",
       "zh": "沼骸",
       "zh-Hant": "沼骸",
-      "zh-Hant-HK": "沼骸"
+      "zh-Hant-HK": "沼骨",
+      "_tags": "🟩"
     },
     "book": {
       "en": "Book",
@@ -190,7 +197,8 @@
       "en": "Breeze",
       "zh": "旋风人",
       "zh-Hant": "旋風使者",
-      "zh-Hant-HK": "旋風使者"
+      "zh-Hant-HK": "旋風使者",
+      "_tags": "🟩✨"
     },
     "breeze eyes": {
       "en": "Breeze Eyes",
@@ -220,13 +228,14 @@
       "en": "Camel",
       "zh": "骆驼",
       "zh-Hant": "駱駝",
-      "zh-Hant-HK": "駱駝"
+      "zh-Hant-HK": "駱駝",
+      "_tags": "🟩"
     },
     "camel husk": {
       "en": "Camel Husk",
-      "zh": "尸壳骆驼",
-      "zh-Hant": "屍殼駱駝",
-      "zh-Hant-HK": "屍殼駱駝"
+      "zh": "骆驼尸壳",
+      "zh-Hant": "駱駝屍殼",
+      "zh-Hant-HK": "駱駝屍殼"
     },
     "cape": {
       "en": "Cape",
@@ -238,13 +247,15 @@
       "en": "Cat",
       "zh": "猫",
       "zh-Hant": "貓",
-      "zh-Hant-HK": "貓"
+      "zh-Hant-HK": "貓",
+      "_tags": "🟩"
     },
     "cave spider": {
       "en": "Cave Spider",
       "zh": "洞穴蜘蛛",
       "zh-Hant": "洞穴蜘蛛",
-      "zh-Hant-HK": "洞穴蜘蛛"
+      "zh-Hant-HK": "洞穴蜘蛛",
+      "_tags": "🟩"
     },
     "cherry boat": {
       "en": "Cherry Boat",
@@ -268,13 +279,13 @@
       "en": "Cherry Sign",
       "zh": "樱花木告示牌",
       "zh-Hant": "櫻花木告示牌",
-      "zh-Hant-HK": "櫻花木告示牌"
+      "zh-Hant-HK": "櫻花木指示牌"
     },
     "cherry wall sign": {
       "en": "Cherry Wall Sign",
       "zh": "墙上的樱花木告示牌",
       "zh-Hant": "牆上的櫻花木告示牌",
-      "zh-Hant-HK": "牆上櫻花木告示牌"
+      "zh-Hant-HK": "牆上的櫻花木指示牌"
     },
     "chest": {
       "en": "Chest",
@@ -292,13 +303,15 @@
       "en": "Chicken",
       "zh": "鸡",
       "zh-Hant": "雞",
-      "zh-Hant-HK": "雞"
+      "zh-Hant-HK": "雞",
+      "_tags": "🟩"
     },
     "cod": {
       "en": "Cod",
       "zh": "鳕鱼",
       "zh-Hant": "鱈魚",
-      "zh-Hant-HK": "鱈魚"
+      "zh-Hant-HK": "鱈魚",
+      "_tags": "🟩🌊"
     },
     "cold chicken": {
       "en": "Cold Chicken",
@@ -328,37 +341,41 @@
       "en": "Copper Golem",
       "zh": "铜傀儡",
       "zh-Hant": "銅魔像",
-      "zh-Hant-HK": "銅魔像"
+      "zh-Hant-HK": "銅人",
+      "_tags": "🟩✨"
     },
     "copper golem statue": {
       "en": "Copper Golem Statue",
-      "zh": "铜傀儡雕像",
-      "zh-Hant": "銅魔像雕像",
-      "zh-Hant-HK": "銅魔像雕像"
+      "zh": "铜傀儡像",
+      "zh-Hant": "銅像",
+      "zh-Hant-HK": "銅人雕像"
     },
     "coral zombie nautilus": {
       "en": "Coral Zombie Nautilus",
       "zh": "珊瑚僵尸鹦鹉螺",
       "zh-Hant": "珊瑚殭屍鸚鵡螺",
-      "zh-Hant-HK": "珊瑚殭屍鸚鵡螺"
+      "zh-Hant-HK": "珊瑚喪屍鸚鵡螺"
     },
     "cow": {
       "en": "Cow",
       "zh": "牛",
       "zh-Hant": "牛",
-      "zh-Hant-HK": "牛"
+      "zh-Hant-HK": "牛",
+      "_tags": "🟩"
     },
     "creaking": {
       "en": "Creaking",
       "zh": "嘎枝",
-      "zh-Hant": "吱嘎",
-      "zh-Hant-HK": "吱嘎"
+      "zh-Hant": "嘎枝",
+      "zh-Hant-HK": "異響樹妖",
+      "_tags": "🟩✨"
     },
     "creeper": {
       "en": "Creeper",
       "zh": "苦力怕",
       "zh-Hant": "苦力怕",
-      "zh-Hant-HK": "Creeper"
+      "zh-Hant-HK": "Creeper",
+      "_tags": "🟩"
     },
     "creeper charge": {
       "en": "Creeper Charge",
@@ -376,19 +393,19 @@
       "en": "Crimson Hanging Sign",
       "zh": "悬挂式绯红木告示牌",
       "zh-Hant": "懸掛式緋紅蕈木告示牌",
-      "zh-Hant-HK": "緋紅菌木吊牌"
+      "zh-Hant-HK": "猩紅菌木吊牌"
     },
     "crimson sign": {
       "en": "Crimson Sign",
       "zh": "绯红木告示牌",
       "zh-Hant": "緋紅蕈木告示牌",
-      "zh-Hant-HK": "緋紅菌木告示牌"
+      "zh-Hant-HK": "猩紅菌木指示牌"
     },
     "crimson wall sign": {
       "en": "Crimson Wall Sign",
       "zh": "墙上的绯红木告示牌",
       "zh-Hant": "牆上的緋紅蕈木告示牌",
-      "zh-Hant-HK": "牆上緋紅菌木告示牌"
+      "zh-Hant-HK": "牆上的猩紅菌木指示牌"
     },
     "dark oak boat": {
       "en": "Dark Oak Boat",
@@ -412,25 +429,26 @@
       "en": "Dark Oak Sign",
       "zh": "深色橡木告示牌",
       "zh-Hant": "黑橡木告示牌",
-      "zh-Hant-HK": "黑橡木告示牌"
+      "zh-Hant-HK": "黑橡木指示牌"
     },
     "dark oak wall sign": {
       "en": "Dark Oak Wall Sign",
       "zh": "墙上的深色橡木告示牌",
       "zh-Hant": "牆上的黑橡木告示牌",
-      "zh-Hant-HK": "牆上黑橡木告示牌"
+      "zh-Hant-HK": "牆上的黑橡木指示牌"
     },
     "decorated pot": {
       "en": "Decorated Pot",
       "zh": "饰纹陶罐",
       "zh-Hant": "飾紋陶罐",
-      "zh-Hant-HK": "飾紋陶罐"
+      "zh-Hant-HK": "裝飾陶罐"
     },
     "dolphin": {
       "en": "Dolphin",
       "zh": "海豚",
       "zh-Hant": "海豚",
-      "zh-Hant-HK": "海豚"
+      "zh-Hant-HK": "海豚",
+      "_tags": "🟩🌊"
     },
     "donkey": {
       "en": "Donkey",
@@ -448,7 +466,7 @@
       "en": "Double Trapped Chest",
       "zh": "大型陷阱箱",
       "zh-Hant": "大型陷阱儲物箱",
-      "zh-Hant-HK": "大型陷阱儲物箱"
+      "zh-Hant-HK": "大型陷阱箱"
     },
     "dragon fireball": {
       "en": "Dragon Fireball",
@@ -460,7 +478,8 @@
       "en": "Drowned",
       "zh": "溺尸",
       "zh-Hant": "沉屍",
-      "zh-Hant-HK": "沉屍"
+      "zh-Hant-HK": "沉屍",
+      "_tags": "🟩🌊"
     },
     "egg": {
       "en": "Egg",
@@ -472,7 +491,8 @@
       "en": "Elder Guardian",
       "zh": "远古守卫者",
       "zh-Hant": "遠古深海守衛",
-      "zh-Hant-HK": "遠古深海守衛"
+      "zh-Hant-HK": "遠古深海守衞",
+      "_tags": "🟩🌊✨"
     },
     "elytra": {
       "en": "Elytra",
@@ -508,7 +528,8 @@
       "en": "Ender Dragon",
       "zh": "末影龙",
       "zh-Hant": "終界龍",
-      "zh-Hant-HK": "終界龍"
+      "zh-Hant-HK": "終界龍",
+      "_tags": "🟨✨"
     },
     "ender dragon head": {
       "en": "Ender Dragon Head",
@@ -526,19 +547,22 @@
       "en": "Enderman",
       "zh": "末影人",
       "zh-Hant": "終界使者",
-      "zh-Hant-HK": "終界使者"
+      "zh-Hant-HK": "終界使者",
+      "_tags": "🟩🟥🟨"
     },
     "endermite": {
       "en": "Endermite",
       "zh": "末影螨",
       "zh-Hant": "終界蟎",
-      "zh-Hant-HK": "終界蟎"
+      "zh-Hant-HK": "終界蟎",
+      "_tags": "🟨"
     },
     "evoker": {
       "en": "Evoker",
       "zh": "唤魔者",
       "zh-Hant": "喚魔者",
-      "zh-Hant-HK": "喚魔者"
+      "zh-Hant-HK": "喚魔者",
+      "_tags": "🟩✨"
     },
     "evoker fangs": {
       "en": "Evoker Fangs",
@@ -586,25 +610,28 @@
       "en": "Fox",
       "zh": "狐狸",
       "zh-Hant": "狐狸",
-      "zh-Hant-HK": "狐狸"
+      "zh-Hant-HK": "狐狸",
+      "_tags": "🟩"
     },
     "frog": {
       "en": "Frog",
       "zh": "青蛙",
       "zh-Hant": "青蛙",
-      "zh-Hant-HK": "青蛙"
+      "zh-Hant-HK": "青蛙",
+      "_tags": "🟩🌊"
     },
     "ghast": {
       "en": "Ghast",
       "zh": "恶魂",
       "zh-Hant": "地獄幽靈",
-      "zh-Hant-HK": "地獄幽靈"
+      "zh-Hant-HK": "地獄幽靈",
+      "_tags": "🟥"
     },
     "ghastling": {
       "en": "Ghastling",
       "zh": "小恶魂",
-      "zh-Hant": "小惡魂",
-      "zh-Hant-HK": "小惡魂"
+      "zh-Hant": "小幽靈",
+      "zh-Hant-HK": "小幽靈"
     },
     "giant": {
       "en": "Giant",
@@ -616,25 +643,28 @@
       "en": "Glow Item Frame",
       "zh": "荧光物品展示框",
       "zh-Hant": "螢光物品展示框",
-      "zh-Hant-HK": "螢光物品展示框"
+      "zh-Hant-HK": "熒光物品展示框"
     },
     "glow squid": {
       "en": "Glow Squid",
       "zh": "发光鱿鱼",
       "zh-Hant": "螢光魷魚",
-      "zh-Hant-HK": "螢光墨魚"
+      "zh-Hant-HK": "熒光墨魚",
+      "_tags": "🟩🌊"
     },
     "goat": {
       "en": "Goat",
       "zh": "山羊",
       "zh-Hant": "山羊",
-      "zh-Hant-HK": "山羊"
+      "zh-Hant-HK": "山羊",
+      "_tags": "🟩"
     },
     "guardian": {
       "en": "Guardian",
       "zh": "守卫者",
       "zh-Hant": "深海守衛",
-      "zh-Hant-HK": "深海守衛"
+      "zh-Hant-HK": "深海守衞",
+      "_tags": "🟩🌊"
     },
     "gurgle": {
       "en": "Gurgle",
@@ -651,20 +681,21 @@
     "happy ghast": {
       "en": "Happy Ghast",
       "zh": "快乐恶魂",
-      "zh-Hant": "快樂惡魂",
-      "zh-Hant-HK": "快樂惡魂"
+      "zh-Hant": "快樂幽靈",
+      "zh-Hant-HK": "快樂幽靈",
+      "_tags": "🟩🟥"
     },
     "happy ghast harness": {
       "en": "Happy Ghast Harness",
       "zh": "快乐恶魂挽具",
-      "zh-Hant": "快樂惡魂挽具",
-      "zh-Hant-HK": "快樂惡魂挽具"
+      "zh-Hant": "快樂幽靈帽鞍",
+      "zh-Hant-HK": "快樂幽靈牽引器具"
     },
     "happy ghast ropes": {
       "en": "Happy Ghast Ropes",
       "zh": "快乐恶魂绳索",
-      "zh-Hant": "快樂惡魂繩索",
-      "zh-Hant-HK": "快樂惡魂繩索"
+      "zh-Hant": "快樂幽靈繩索",
+      "zh-Hant-HK": "快樂幽靈繩索"
     },
     "held trident": {
       "en": "Held Trident",
@@ -675,32 +706,37 @@
     "hoglin": {
       "en": "Hoglin",
       "zh": "疣猪兽",
-      "zh-Hant": "豬布林獸",
-      "zh-Hant-HK": "豬人獸"
+      "zh-Hant": "豬布獸",
+      "zh-Hant-HK": "野豬獸",
+      "_tags": "🟥"
     },
     "horse": {
       "en": "Horse",
       "zh": "马",
       "zh-Hant": "馬",
-      "zh-Hant-HK": "馬"
+      "zh-Hant-HK": "馬",
+      "_tags": "🟩"
     },
     "husk": {
       "en": "Husk",
       "zh": "尸壳",
       "zh-Hant": "屍殼",
-      "zh-Hant-HK": "屍殼"
+      "zh-Hant-HK": "屍殼",
+      "_tags": "🟩"
     },
     "illusioner": {
       "en": "Illusioner",
       "zh": "幻术师",
       "zh-Hant": "幻術師",
-      "zh-Hant-HK": "幻術師"
+      "zh-Hant-HK": "幻術師",
+      "_tags": "🟩✨"
     },
     "iron golem": {
       "en": "Iron Golem",
       "zh": "铁傀儡",
       "zh-Hant": "鐵魔像",
-      "zh-Hant-HK": "鐵人"
+      "zh-Hant-HK": "鐵人",
+      "_tags": "🟩✨"
     },
     "item frame": {
       "en": "Item Frame",
@@ -730,13 +766,13 @@
       "en": "Jungle Sign",
       "zh": "丛林木告示牌",
       "zh-Hant": "叢林木告示牌",
-      "zh-Hant-HK": "叢林木告示牌"
+      "zh-Hant-HK": "叢林木指示牌"
     },
     "jungle wall sign": {
       "en": "Jungle Wall Sign",
       "zh": "墙上的丛林木告示牌",
       "zh-Hant": "牆上的叢林木告示牌",
-      "zh-Hant-HK": "牆上叢林木告示牌"
+      "zh-Hant-HK": "牆上的叢林木指示牌"
     },
     "kitten": {
       "en": "Kitten",
@@ -784,7 +820,8 @@
       "en": "Llama",
       "zh": "羊驼",
       "zh-Hant": "駱馬",
-      "zh-Hant-HK": "羊駝"
+      "zh-Hant-HK": "羊駝",
+      "_tags": "🟩"
     },
     "llama spit": {
       "en": "Llama Spit",
@@ -796,37 +833,38 @@
       "en": "Magma Cube",
       "zh": "岩浆怪",
       "zh-Hant": "岩漿立方怪",
-      "zh-Hant-HK": "岩漿史萊姆"
+      "zh-Hant-HK": "巖漿史萊姆",
+      "_tags": "🟥"
     },
     "mangrove boat": {
       "en": "Mangrove Boat",
       "zh": "红树木船",
-      "zh-Hant": "紅樹木船",
+      "zh-Hant": "紅樹林木船",
       "zh-Hant-HK": "紅樹木船"
     },
     "mangrove boat with chest": {
       "en": "Mangrove Boat with Chest",
       "zh": "红树木运输船",
-      "zh-Hant": "紅樹木儲物箱船",
+      "zh-Hant": "紅樹林木儲物箱船",
       "zh-Hant-HK": "紅樹木儲物箱船"
     },
     "mangrove hanging sign": {
       "en": "Mangrove Hanging Sign",
       "zh": "悬挂式红树木告示牌",
-      "zh-Hant": "懸掛式紅樹木告示牌",
+      "zh-Hant": "懸掛式紅樹林木告示牌",
       "zh-Hant-HK": "紅樹木吊牌"
     },
     "mangrove sign": {
       "en": "Mangrove Sign",
       "zh": "红树木告示牌",
-      "zh-Hant": "紅樹木告示牌",
-      "zh-Hant-HK": "紅樹木告示牌"
+      "zh-Hant": "紅樹林木告示牌",
+      "zh-Hant-HK": "紅樹木指示牌"
     },
     "mangrove wall sign": {
       "en": "Mangrove Wall Sign",
       "zh": "墙上的红树木告示牌",
-      "zh-Hant": "牆上的紅樹木告示牌",
-      "zh-Hant-HK": "牆上紅樹木告示牌"
+      "zh-Hant": "牆上的紅樹林木告示牌",
+      "zh-Hant-HK": "牆上的紅樹木指示牌"
     },
     "minecart": {
       "en": "Minecart",
@@ -874,7 +912,8 @@
       "en": "Mooshroom",
       "zh": "哞菇",
       "zh-Hant": "哞菇",
-      "zh-Hant-HK": "蘑菇牛"
+      "zh-Hant-HK": "蘑菇牛",
+      "_tags": "🟩"
     },
     "mule": {
       "en": "Mule",
@@ -886,7 +925,8 @@
       "en": "Nautilus",
       "zh": "鹦鹉螺",
       "zh-Hant": "鸚鵡螺",
-      "zh-Hant-HK": "鸚鵡螺"
+      "zh-Hant-HK": "鸚鵡螺",
+      "_tags": "🟩🌊"
     },
     "oak boat": {
       "en": "Oak Boat",
@@ -910,19 +950,20 @@
       "en": "Oak Sign",
       "zh": "橡木告示牌",
       "zh-Hant": "橡木告示牌",
-      "zh-Hant-HK": "橡木告示牌"
+      "zh-Hant-HK": "橡木指示牌"
     },
     "oak wall sign": {
       "en": "Oak Wall Sign",
       "zh": "墙上的橡木告示牌",
       "zh-Hant": "牆上的橡木告示牌",
-      "zh-Hant-HK": "牆上橡木告示牌"
+      "zh-Hant-HK": "牆上的橡木指示牌"
     },
     "ocelot": {
       "en": "Ocelot",
       "zh": "豹猫",
       "zh-Hant": "山貓",
-      "zh-Hant-HK": "豹貓"
+      "zh-Hant-HK": "豹貓",
+      "_tags": "🟩"
     },
     "painting": {
       "en": "Painting",
@@ -952,43 +993,48 @@
       "en": "Pale Oak Sign",
       "zh": "苍白橡木告示牌",
       "zh-Hant": "蒼白橡木告示牌",
-      "zh-Hant-HK": "蒼白橡木告示牌"
+      "zh-Hant-HK": "蒼白橡木指示牌"
     },
     "pale oak wall sign": {
       "en": "Pale Oak Wall Sign",
       "zh": "墙上的苍白橡木告示牌",
       "zh-Hant": "牆上的蒼白橡木告示牌",
-      "zh-Hant-HK": "牆上蒼白橡木告示牌"
+      "zh-Hant-HK": "牆上的蒼白橡木指示牌"
     },
     "panda": {
       "en": "Panda",
       "zh": "熊猫",
       "zh-Hant": "貓熊",
-      "zh-Hant-HK": "熊貓"
+      "zh-Hant-HK": "熊貓",
+      "_tags": "🟩"
     },
     "parched": {
       "en": "Parched",
       "zh": "焦骸",
-      "zh-Hant": "焦骸",
-      "zh-Hant-HK": "焦骸"
+      "zh-Hant": "枯骸",
+      "zh-Hant-HK": "旱骨",
+      "_tags": "🟩"
     },
     "parrot": {
       "en": "Parrot",
       "zh": "鹦鹉",
       "zh-Hant": "鸚鵡",
-      "zh-Hant-HK": "鸚鵡"
+      "zh-Hant-HK": "鸚鵡",
+      "_tags": "🟩"
     },
     "phantom": {
       "en": "Phantom",
       "zh": "幻翼",
       "zh-Hant": "夜魅",
-      "zh-Hant-HK": "夜魅"
+      "zh-Hant-HK": "夜魅",
+      "_tags": "🟩"
     },
     "pig": {
       "en": "Pig",
       "zh": "猪",
       "zh-Hant": "豬",
-      "zh-Hant-HK": "豬"
+      "zh-Hant-HK": "豬",
+      "_tags": "🟩"
     },
     "piglet": {
       "en": "Piglet",
@@ -1000,13 +1046,15 @@
       "en": "Piglin",
       "zh": "猪灵",
       "zh-Hant": "豬布林",
-      "zh-Hant-HK": "豬人"
+      "zh-Hant-HK": "豬人",
+      "_tags": "🟥"
     },
     "piglin brute": {
       "en": "Piglin Brute",
       "zh": "猪灵蛮兵",
       "zh-Hant": "豬布林蠻兵",
-      "zh-Hant-HK": "豬人蠻兵"
+      "zh-Hant-HK": "殘暴豬人",
+      "_tags": "🟥"
     },
     "piglin head": {
       "en": "Piglin Head",
@@ -1018,13 +1066,15 @@
       "en": "Pillager",
       "zh": "掠夺者",
       "zh-Hant": "掠奪者",
-      "zh-Hant-HK": "掠奪者"
+      "zh-Hant-HK": "掠奪者",
+      "_tags": "🟩"
     },
     "player": {
-      "en": "Player",
-      "zh": "玩家",
-      "zh-Hant": "玩家",
-      "zh-Hant-HK": "玩家"
+      "en": "Steve",
+      "zh": "Steve",
+      "zh-Hant": "Steve",
+      "zh-Hant-HK": "Steve",
+      "_tags": "👤"
     },
     "player head": {
       "en": "Player Head",
@@ -1032,11 +1082,61 @@
       "zh-Hant": "玩家頭顱",
       "zh-Hant-HK": "玩家頭顱"
     },
+    "player segment": {
+      "en": "Steve (Segment Bend)",
+      "zh": "Steve (分段弯曲)",
+      "zh-Hant": "Steve (分段彎曲)",
+      "zh-Hant-HK": "Steve (分段彎曲)",
+      "_tags": "👤"
+    },
+    "player sharp": {
+      "en": "Steve (Sharp Bend)",
+      "zh": "Steve (硬弯)",
+      "zh-Hant": "Steve (硬彎)",
+      "zh-Hant-HK": "Steve (硬彎)",
+      "_tags": "👤"
+    },
+    "player slim": {
+      "en": "Alex (Slim)",
+      "zh": "Alex (细手臂)",
+      "zh-Hant": "Alex (細手臂)",
+      "zh-Hant-HK": "Alex (幼手臂)",
+      "_tags": "👤"
+    },
+    "player slim segment": {
+      "en": "Alex (Segment Bend)",
+      "zh": "Alex (分段弯曲)",
+      "zh-Hant": "Alex (分段彎曲)",
+      "zh-Hant-HK": "Alex (分段彎曲)",
+      "_tags": "👤"
+    },
+    "player slim sharp": {
+      "en": "Alex (Sharp Bend)",
+      "zh": "Alex (硬弯)",
+      "zh-Hant": "Alex (硬彎)",
+      "zh-Hant-HK": "Alex (硬彎)",
+      "_tags": "👤"
+    },
+    "player slim smooth": {
+      "en": "Alex (Smooth Bend)",
+      "zh": "Alex (平滑弯曲)",
+      "zh-Hant": "Alex (平滑彎曲)",
+      "zh-Hant-HK": "Alex (平滑彎曲)",
+      "_tags": "👤"
+    },
+    "player smooth": {
+      "en": "Steve (Smooth Bend)",
+      "zh": "Steve (平滑弯曲)",
+      "zh-Hant": "Steve (平滑彎曲)",
+      "zh-Hant-HK": "Steve (平滑彎曲)",
+      "_tags": "👤"
+    },
     "polar bear": {
       "en": "Polar Bear",
       "zh": "北极熊",
       "zh-Hant": "北極熊",
-      "zh-Hant-HK": "北極熊"
+      "zh-Hant-HK": "北極熊",
+      "_tags": "🟩"
     },
     "potion": {
       "en": "Potion",
@@ -1048,7 +1148,15 @@
       "en": "Pufferfish",
       "zh": "河豚",
       "zh-Hant": "河豚",
-      "zh-Hant-HK": "雞泡魚"
+      "zh-Hant-HK": "河豚",
+      "_tags": "🟩🌊"
+    },
+    "pufferfish small": {
+      "en": "Pufferfish (Small)",
+      "zh": "河豚 (小)",
+      "zh-Hant": "河豚 (小)",
+      "zh-Hant-HK": "河豚 (細)",
+      "_tags": "🟩🌊"
     },
     "puppy": {
       "en": "Puppy",
@@ -1060,7 +1168,8 @@
       "en": "Rabbit",
       "zh": "兔子",
       "zh-Hant": "兔子",
-      "zh-Hant-HK": "兔"
+      "zh-Hant-HK": "兔",
+      "_tags": "🟩"
     },
     "raft": {
       "en": "Raft",
@@ -1077,26 +1186,29 @@
     "ravager": {
       "en": "Ravager",
       "zh": "劫掠兽",
-      "zh-Hant": "劫掠獸",
-      "zh-Hant-HK": "劫掠獸"
+      "zh-Hant": "劫毀獸",
+      "zh-Hant-HK": "劫毀獸",
+      "_tags": "🟩✨"
     },
     "running copper golem statue": {
       "en": "Running Copper Golem Statue",
       "zh": "奔跑铜傀儡雕像",
       "zh-Hant": "奔跑銅魔像雕像",
-      "zh-Hant-HK": "奔跑銅魔像雕像"
+      "zh-Hant-HK": "奔跑銅人雕像"
     },
     "salmon": {
       "en": "Salmon",
       "zh": "鲑鱼",
       "zh-Hant": "鮭魚",
-      "zh-Hant-HK": "三文魚"
+      "zh-Hant-HK": "三文魚",
+      "_tags": "🟩🌊"
     },
     "sheep": {
       "en": "Sheep",
       "zh": "绵羊",
       "zh-Hant": "綿羊",
-      "zh-Hant-HK": "綿羊"
+      "zh-Hant-HK": "綿羊",
+      "_tags": "🟩"
     },
     "shield": {
       "en": "Shield",
@@ -1108,7 +1220,8 @@
       "en": "Shulker",
       "zh": "潜影贝",
       "zh-Hant": "界伏蚌",
-      "zh-Hant-HK": "界伏蚌"
+      "zh-Hant-HK": "界伏蚌",
+      "_tags": "🟨"
     },
     "shulker box": {
       "en": "Shulker Box",
@@ -1132,19 +1245,21 @@
       "en": "Silverfish",
       "zh": "蠹虫",
       "zh-Hant": "蠹魚",
-      "zh-Hant-HK": "蠹魚"
+      "zh-Hant-HK": "蠹魚",
+      "_tags": "🟩"
     },
     "sitting copper golem statue": {
       "en": "Sitting Copper Golem Statue",
       "zh": "坐姿铜傀儡雕像",
       "zh-Hant": "坐姿銅魔像雕像",
-      "zh-Hant-HK": "坐姿銅魔像雕像"
+      "zh-Hant-HK": "坐姿銅人雕像"
     },
     "skeleton": {
       "en": "Skeleton",
       "zh": "骷髅",
       "zh-Hant": "骷髏",
-      "zh-Hant-HK": "骷髏骨"
+      "zh-Hant-HK": "骷髏骨",
+      "_tags": "🟩🟥"
     },
     "skeleton horse": {
       "en": "Skeleton Horse",
@@ -1162,7 +1277,8 @@
       "en": "Slime",
       "zh": "史莱姆",
       "zh-Hant": "史萊姆",
-      "zh-Hant-HK": "史萊姆"
+      "zh-Hant-HK": "史萊姆",
+      "_tags": "🟩"
     },
     "small armor stand": {
       "en": "Small Armor Stand",
@@ -1184,7 +1300,7 @@
     },
     "small sulfur cube": {
       "en": "Small Sulfur Cube",
-      "zh": "小硫磺怪",
+      "zh": "小硫方怪",
       "zh-Hant": "小硫磺立方怪",
       "zh-Hant-HK": "小硫磺史萊姆"
     },
@@ -1192,7 +1308,8 @@
       "en": "Sniffer",
       "zh": "嗅探兽",
       "zh-Hant": "嗅探獸",
-      "zh-Hant-HK": "嗅探獸"
+      "zh-Hant-HK": "嗅探獸",
+      "_tags": "🟩✨"
     },
     "snifflet": {
       "en": "Snifflet",
@@ -1204,7 +1321,8 @@
       "en": "Snow Golem",
       "zh": "雪傀儡",
       "zh-Hant": "雪人",
-      "zh-Hant-HK": "雪人"
+      "zh-Hant-HK": "雪人",
+      "_tags": "🟩✨"
     },
     "snowball": {
       "en": "Snowball",
@@ -1215,14 +1333,15 @@
     "spectral arrow": {
       "en": "Spectral Arrow",
       "zh": "光灵箭",
-      "zh-Hant": "光靈箭",
-      "zh-Hant-HK": "光靈箭"
+      "zh-Hant": "追跡之箭",
+      "zh-Hant-HK": "追跡之箭"
     },
     "spider": {
       "en": "Spider",
       "zh": "蜘蛛",
       "zh-Hant": "蜘蛛",
-      "zh-Hant-HK": "蜘蛛"
+      "zh-Hant-HK": "蜘蛛",
+      "_tags": "🟩"
     },
     "spruce boat": {
       "en": "Spruce Boat",
@@ -1246,19 +1365,20 @@
       "en": "Spruce Sign",
       "zh": "云杉木告示牌",
       "zh-Hant": "杉木告示牌",
-      "zh-Hant-HK": "杉木告示牌"
+      "zh-Hant-HK": "杉木指示牌"
     },
     "spruce wall sign": {
       "en": "Spruce Wall Sign",
       "zh": "墙上的云杉木告示牌",
       "zh-Hant": "牆上的杉木告示牌",
-      "zh-Hant-HK": "牆上杉木告示牌"
+      "zh-Hant-HK": "牆上的杉木指示牌"
     },
     "squid": {
       "en": "Squid",
       "zh": "鱿鱼",
       "zh-Hant": "魷魚",
-      "zh-Hant-HK": "墨魚"
+      "zh-Hant-HK": "墨魚",
+      "_tags": "🟩🌊"
     },
     "squirt": {
       "en": "Squirt",
@@ -1270,23 +1390,25 @@
       "en": "Star Copper Golem Statue",
       "zh": "星星铜傀儡雕像",
       "zh-Hant": "星星銅魔像雕像",
-      "zh-Hant-HK": "星星銅魔像雕像"
+      "zh-Hant-HK": "星星銅人雕像"
     },
     "stray": {
       "en": "Stray",
       "zh": "流浪者",
       "zh-Hant": "流髑",
-      "zh-Hant-HK": "流浪者"
+      "zh-Hant-HK": "流浪者",
+      "_tags": "🟩"
     },
     "strider": {
       "en": "Strider",
       "zh": "炽足兽",
       "zh-Hant": "熾足獸",
-      "zh-Hant-HK": "熾足獸"
+      "zh-Hant-HK": "熾足獸",
+      "_tags": "🟥"
     },
     "sulfur cube": {
       "en": "Sulfur Cube",
-      "zh": "硫磺怪",
+      "zh": "硫方怪",
       "zh-Hant": "硫磺立方怪",
       "zh-Hant-HK": "硫磺史萊姆"
     },
@@ -1294,7 +1416,8 @@
       "en": "Tadpole",
       "zh": "蝌蚪",
       "zh-Hant": "蝌蚪",
-      "zh-Hant-HK": "蝌蚪"
+      "zh-Hant-HK": "蝌蚪",
+      "_tags": "🟩🌊"
     },
     "tnt": {
       "en": "TNT",
@@ -1306,19 +1429,19 @@
       "en": "Trader Llama",
       "zh": "行商羊驼",
       "zh-Hant": "商駝",
-      "zh-Hant-HK": "行商羊駝"
+      "zh-Hant-HK": "商隊羊駝"
     },
     "trapped chest": {
       "en": "Trapped Chest",
       "zh": "陷阱箱",
       "zh-Hant": "陷阱儲物箱",
-      "zh-Hant-HK": "陷阱儲物箱"
+      "zh-Hant-HK": "陷阱箱"
     },
     "trapped double chest": {
       "en": "Trapped Double Chest",
       "zh": "大型陷阱箱",
       "zh-Hant": "大型陷阱儲物箱",
-      "zh-Hant-HK": "大型陷阱儲物箱"
+      "zh-Hant-HK": "大型陷阱箱"
     },
     "trident": {
       "en": "Trident",
@@ -1342,25 +1465,29 @@
       "en": "Turtle",
       "zh": "海龟",
       "zh-Hant": "海龜",
-      "zh-Hant-HK": "海龜"
+      "zh-Hant-HK": "海龜",
+      "_tags": "🟩🌊"
     },
     "vex": {
       "en": "Vex",
       "zh": "恼鬼",
       "zh-Hant": "惱鬼",
-      "zh-Hant-HK": "惱鬼"
+      "zh-Hant-HK": "惱鬼",
+      "_tags": "🟩"
     },
     "villager": {
       "en": "Villager",
       "zh": "村民",
       "zh-Hant": "村民",
-      "zh-Hant-HK": "村民"
+      "zh-Hant-HK": "村民",
+      "_tags": "🟩"
     },
     "vindicator": {
       "en": "Vindicator",
       "zh": "卫道士",
       "zh-Hant": "衛道士",
-      "zh-Hant-HK": "衛道士"
+      "zh-Hant-HK": "衞道士",
+      "_tags": "🟩"
     },
     "wall sign": {
       "en": "Wall Sign",
@@ -1372,13 +1499,15 @@
       "en": "Wandering Trader",
       "zh": "流浪商人",
       "zh-Hant": "流浪商人",
-      "zh-Hant-HK": "流浪商人"
+      "zh-Hant-HK": "流浪商人",
+      "_tags": "🟩"
     },
     "warden": {
       "en": "Warden",
       "zh": "监守者",
       "zh-Hant": "伏守者",
-      "zh-Hant-HK": "沉靈守衛"
+      "zh-Hant-HK": "沉靈守衞",
+      "_tags": "🟩✨"
     },
     "warm chicken": {
       "en": "Warm Chicken",
@@ -1402,19 +1531,19 @@
       "en": "Warped Hanging Sign",
       "zh": "悬挂式诡异木告示牌",
       "zh-Hant": "懸掛式扭曲蕈木告示牌",
-      "zh-Hant-HK": "扭曲菌木吊牌"
+      "zh-Hant-HK": "迷離菌木吊牌"
     },
     "warped sign": {
       "en": "Warped Sign",
       "zh": "诡异木告示牌",
       "zh-Hant": "扭曲蕈木告示牌",
-      "zh-Hant-HK": "扭曲菌木告示牌"
+      "zh-Hant-HK": "迷離菌木指示牌"
     },
     "warped wall sign": {
       "en": "Warped Wall Sign",
       "zh": "墙上的诡异木告示牌",
       "zh-Hant": "牆上的扭曲蕈木告示牌",
-      "zh-Hant-HK": "牆上扭曲菌木告示牌"
+      "zh-Hant-HK": "牆上的迷離菌木指示牌"
     },
     "wind charge": {
       "en": "Wind Charge",
@@ -1426,13 +1555,15 @@
       "en": "Witch",
       "zh": "女巫",
       "zh-Hant": "女巫",
-      "zh-Hant-HK": "女巫"
+      "zh-Hant-HK": "女巫",
+      "_tags": "🟩"
     },
     "wither": {
       "en": "Wither",
       "zh": "凋灵",
       "zh-Hant": "凋零怪",
-      "zh-Hant-HK": "凋零怪"
+      "zh-Hant-HK": "凋零怪",
+      "_tags": "🟥✨"
     },
     "wither armor": {
       "en": "Wither Armor",
@@ -1444,7 +1575,8 @@
       "en": "Wither Skeleton",
       "zh": "凋灵骷髅",
       "zh-Hant": "凋零骷髏",
-      "zh-Hant-HK": "凋零骷髏骨"
+      "zh-Hant-HK": "凋零骷髏骨",
+      "_tags": "🟥"
     },
     "wither skeleton skull": {
       "en": "Wither Skeleton Skull",
@@ -1462,55 +1594,61 @@
       "en": "Wolf",
       "zh": "狼",
       "zh-Hant": "狼",
-      "zh-Hant-HK": "狼"
+      "zh-Hant-HK": "狼",
+      "_tags": "🟩"
     },
     "zoglin": {
       "en": "Zoglin",
       "zh": "僵尸疣猪兽",
-      "zh-Hant": "殭屍化豬布林獸",
-      "zh-Hant-HK": "殭屍豬人獸"
+      "zh-Hant": "豬屍獸",
+      "zh-Hant-HK": "豬屍獸",
+      "_tags": "🟩🟥"
     },
     "zombie": {
       "en": "Zombie",
       "zh": "僵尸",
       "zh-Hant": "殭屍",
-      "zh-Hant-HK": "殭屍"
+      "zh-Hant-HK": "喪屍",
+      "_tags": "🟩"
     },
     "zombie head": {
       "en": "Zombie Head",
       "zh": "僵尸的头",
       "zh-Hant": "殭屍頭顱",
-      "zh-Hant-HK": "殭屍頭顱"
+      "zh-Hant-HK": "喪屍頭顱"
     },
     "zombie horse": {
       "en": "Zombie Horse",
       "zh": "僵尸马",
       "zh-Hant": "殭屍馬",
-      "zh-Hant-HK": "殭屍馬"
+      "zh-Hant-HK": "喪屍馬"
     },
     "zombie nautilus": {
       "en": "Zombie Nautilus",
       "zh": "僵尸鹦鹉螺",
       "zh-Hant": "殭屍鸚鵡螺",
-      "zh-Hant-HK": "殭屍鸚鵡螺"
+      "zh-Hant-HK": "喪屍鸚鵡螺",
+      "_tags": "🟩🌊"
     },
     "zombie pigman": {
       "en": "Zombie Pigman",
       "zh": "僵尸猪人",
       "zh-Hant": "殭屍豬人",
-      "zh-Hant-HK": "殭屍豬人"
+      "zh-Hant-HK": "喪屍豬人"
     },
     "zombie villager": {
       "en": "Zombie Villager",
       "zh": "僵尸村民",
       "zh-Hant": "殭屍村民",
-      "zh-Hant-HK": "殭屍村民"
+      "zh-Hant-HK": "喪屍村民",
+      "_tags": "🟩"
     },
     "zombified piglin": {
       "en": "Zombified Piglin",
       "zh": "僵尸猪灵",
       "zh-Hant": "殭屍化豬布林",
-      "zh-Hant-HK": "殭屍豬人"
+      "zh-Hant-HK": "喪屍豬人",
+      "_tags": "🟥"
     }
   }
 }

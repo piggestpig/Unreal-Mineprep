@@ -26,7 +26,7 @@ Module-specific references (read the relevant topic):
 | Re-import JSON but mesh unchanged | `import_block` skips existing asset | `reload=True` when the source changed; no asset deletion is needed |
 | `ValueError` on an existing block mesh (`MineprepModelFrame`) | Tag is not `cell-center-1` | `reload=True` or clear the mesh. Item meshes are not checked. [../structure.md](../structure.md) |
 | `unreal.mineprep.panel` missing | C++ BFL ≠ Python module | `import mineprep` then `mineprep.panel`; experimental C++: [../cpp.md](../cpp.md) |
-| `spawn_mob` logs `不存在` after `reload()`; actor still appears; `loc=` ignored | Blueprint wrote `mineprep.ActorCache`; handshake is `mcvars.ActorCache` | Assign `mcvars.ActorCache` (and spawn name/id caches). Restart also works until the next reload. [../api.md](../api.md) § Spawn |
+| `spawn_block` / `spawn_item` / `spawn_preset` / `attach` logs `不存在` after `reload()`; actor still appears; `loc=` ignored | Blueprint wrote `mineprep.ActorCache`; handshake is `mcvars.ActorCache` (`spawn_mob` is pure Python and unaffected) | Assign `mcvars.ActorCache` (and spawn name/id caches). Restart also works until the next reload. [../api.md](../api.md#spawn) |
 
 ## Instantiation / redraw
 
@@ -68,6 +68,14 @@ for supplied structure files or composed cells; see [structure.md](../structure.
 - For pixel-art settings + build completion on a `Texture2D`, call `mineprep.prep_texture(tex)`. To finish a `Texture2D`'s async build without changing filter/compression settings, call `unreal.mineprep.finish_build_texture(tex)` on the game thread when available.
 - **Never** call `force_update_texture` on a painted canvas RT after drawing—it recreates the GPU resource from clear color and wipes the canvas. See [../ui.md](../ui.md#sketch-rt) and [ui.md](ui.md). VAT bake DA: [vat.md](vat.md).
 
+## Materials / Custom HLSL
+
+| Symptom | Cause | Fix |
+|---------|--------|-----|
+| `WorldPositionOffset` wired to a Custom node `AdditionalOutput` stays `0` while `VertexInterpolator` outputs still run | UE 5.8 WPO translation reads the 0-initialized `inout` local without invoking the side-effect `CustomExpression` | Wire `WorldPositionOffset` to the Custom node's main **`return` pin (`OutputIndex = 0`, `CMOT_Float3`)**, keeping extra outputs like `Normal` in `AdditionalOutputs` |
+| Pixel-art surfaces show bright white/grey seam dots even in Unlit / TSR-off / NoMipmaps | Feeding stepped `PointSampledUVs` into implicit-derivative `Texture2DSample` with an anisotropic/linear sampler spikes `ddx`/`ddy` on every texel edge | Pass continuous UVs; compute `ddx`/`ddy` outside `[branch]`, sample Mip 0 via `Texture2DSampleLevel(..., 0)` when `mip <= 0`, and use `Texture2DSampleGrad` when `mip > 0` |
+| Emissive color turns greyscale on a Custom node | `AdditionalOutput` defaulted to `CMOT_Float1` | Explicitly set `OutputType = CMOT_Float3` for RGB outputs (`BaseColor`, `EmissiveColor`, `Normal`, `WPO`) |
+
 ## warn
 
 ```python
@@ -85,4 +93,4 @@ Full decorator rules: [../parallel.md](../parallel.md).
 | Editor hang / `@thread` callback never runs | `register_ticker_callback(delay=0)` busy-loop holds the GIL so the worker cannot `set_result` | Use the provided `@thread` (Slate poll) or `@asynctask`; never ticker `delay=0` returning `True` to wait on a `Future` |
 | `accessed from a thread that is not the game thread` | `unreal.*` / `prints` inside `@thread` / `@asyncthread` | Stdlib / numpy only in the worker; UE work in `callback` or `@asynctask` |
 | `@asyncthread` function never runs | Wrapper is a generator; `work()` alone does not start the thread | `yield from work()` inside `@asynctask`, or use `@thread` for fire-and-forget |
-| `ValueError: generator already executing` from `@asynctask` | UE work inside a step re-entered Slate post-tick → nested `next()` | Current runners skip nested ticks. Do not roll a custom ticker that `next()`s the same gen. [../parallel.md](../parallel.md) § Re-entrancy |
+| `ValueError: generator already executing` from `@asynctask` | UE work inside a step re-entered Slate post-tick → nested `next()` | Current runners skip nested ticks. Do not roll a custom ticker that `next()`s the same gen. [../parallel.md](../parallel.md#re-entrancy-same-thread) |

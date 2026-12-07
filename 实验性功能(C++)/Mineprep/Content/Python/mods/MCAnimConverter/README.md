@@ -21,7 +21,7 @@
 
 ### 自制宣传片风循环动作（`Anim/custom/Bedrock/`）
 
-随模组分发的 `Anim/custom/` 提供 4 段参考 Mojang 宣传片风格制作的原地走跑循环。下表速度是当前模型的调试起点，需结合腿长和实际支撑阶段调整；匀速移动本身不保证消除滑步。
+随模组分发的 `Anim/custom/` 提供 5 段自制循环动作（4 段参考 Mojang 宣传片风格的原地走跑循环 + 1 段狼邀玩循环）。下表速度是当前模型的调试起点，需结合腿长和实际支撑阶段调整；匀速移动本身不保证消除滑步。
 
 | Clip 键 | 骨架语义 | 周期 | 建议移动速度 | 说明 |
 | --- | --- | --- | --- | --- |
@@ -85,7 +85,7 @@ ops.apply_animation(custom_clip, actor, sequence=seq.target, clip='agent_wave')
 
 传入外部路径或内存字典时：Java 片段和单片段 `animations` 容器可省略 `clip`；多片段 `animations` 字典须指定 `clip=...`；直接传入单个动画体字典（含 `bones`、不含 `animations`）时必须显式提供 `clip=...`。传入本地库完整 `clip` 键（或 `json_path=None, clip=...`）时自动按索引定位文件。`start_time` 支持整数（目标序列显示帧）或浮点数（秒）；`time_scale` 为时长倍率（`2.0` 表示时长翻倍 / 0.5x 速度，Java 与 Bedrock 采样时间及 `pre/post` 阶跃均按 `source_times * time_scale` 写入 `TICK_RESOLUTION` 并对齐周期 `loop` 结束帧）。传入新建序列路径时，通过解析与匹配后创建 60 fps 序列并设置为精确的 `[start_frame, end_frame)` 范围；已有序列沿用自身帧率，仅在 `resize_playback=True` 时按需延长、不自动缩短。导入只替换目标控件在片段区间内的键，包括子帧键。
 
-确认 `job.done` 且 `job.error` 为空后，`job.result` 包含 `start_frame`、`end_frame`（半开区间 `[start_frame, end_frame)`，目标序列显示帧，结束帧不包含）、`keys`、`channel_keys`、`matched_bones` 与 `skipped_bones`。可用 `ops.bake_animation(actor, job.result['sequence'], '/Game/mc/anim/Example', start=job.result['start_frame'], end=job.result['end_frame'])` 烘焙：
+确认 `job.done` 且 `job.error` 为空后，`job.result` 包含 `start_frame`、`end_frame`（半开区间 `[start_frame, end_frame)`，目标序列显示帧，结束帧不包含）、`keys`、`channel_keys`、`matched_bones`、`skipped_bones`、`matched_curves`、`unsupported_curves`、`written_curves`、`target_components` 与 `rig_modes`。可用 `ops.bake_animation(actor, job.result['sequence'], '/Game/mc/anim/Example', start=job.result['start_frame'], end=job.result['end_frame'])` 烘焙：
 
 `bake_animation(..., start=None, end=None)` 统一采用半开区间 `[start, end)`（`int` 为帧、`float` 为秒，省略边界沿用原播放范围），身体与 Head 使用相同范围烘焙为从零开始播放的 `AnimSequence`，并在 `try/finally` 中恢复序列原播放范围。返回值仍为 `{'body': AnimSequence, 'head': AnimSequence或None}`，拆分头部追加 `_Head`。
 
@@ -110,8 +110,10 @@ result = mineprep.bake_physics(actor, '/Game/Animations/AN_Fall', start=0, end=1
 实时物理依赖顺播历史；倒拖与稳定交付使用烘焙动画。烘焙严格遵循半开区间 `[start, end)`（不把 `end` 帧姿势混入尾键）；开启 `apply_to_track=True` 时，全段/尾段烘焙会自动落轨并停用或裁边冲突 Control Rig（保留 Absolute `CR_MC_Face`），而中段/前段子区间为避免破坏区间外物理连续性会仅导出资产并保留原轨。「烘焙到 FK 绑定」同样基于预热采样写入组件级独立 FK Section，绝不删除原有身体、物理或表情轨。
 场景网格必须具有有效物理碰撞。参数、区间与分离头约定见 [物理绑定文档](../../mineprep-skills/physics.md)。
 
+共享同一片段的模型变种可在索引中用 `compatible_skeletons` 列出已验证的骨架 ID。`library.catalog(skeleton=...)`、面板骨架筛选和搜索会同时匹配这些变种，动作数据只保存一份。该字段用于检索，实际导入仍会检查目标骨架层级及参考姿势。
+
 ### 无 UI 直写 AnimSequence
 
-不需要编辑器关卡 Actor 或打开 Sequencer 时，可直接调用同步函数 `ops.export_anim_sequence(json_path, target, output_path, *, clip=None, fps=60, time_scale=1.0, save=True, bones=None, ignore_missing_bones=False, skeleton_mode=None)` 编译全部既有格式（`.bbmodel`、Java `.clip.json`、Bedrock `biped` / `quadruped` / `local`）并直接写入目标骨架的全骨骼局部 TRS 轨道（未动画骨骼保持绑定姿势，采样帧率与 `PlatformTargetFrameRate` 保持一致）。`target` 支持 `SkeletalMesh`、`SkeletalMeshComponent`、带 PreviewMesh 的 `Skeleton`、资产路径、`Actor`/句柄，以及拆分头 `(body, head)` 或 `{'body', 'head'}`；返回值 `{'body', 'head', 'clip', 'fps', 'frames', 'keys', 'duration', 'matched_bones', 'skipped_bones', 'saved'}` 可直接传给 `mineprep.actor(actor).play_anim(...)`。写入前先校验身体和头部两个目标：已有资产骨架或采样帧率不匹配时会直接报错提示更换输出路径、不强删重建旧资产（`save=False` 仅控制是否保存本次写入）；读取参考骨架在缺少实验性 C++ `get_bone_local_bounds` 时自动回退到引擎 `AnimPoseExtensions`。
+不需要编辑器关卡 Actor 或打开 Sequencer 时，可直接调用同步函数 `ops.export_anim_sequence(json_path, target, output_path, *, clip=None, fps=60, time_scale=1.0, save=True, bones=None, ignore_missing_bones=False, skeleton_mode=None, register_missing_curves=False)` 编译全部既有格式（`.bbmodel`、Java `.clip.json`、Bedrock `biped` / `quadruped` / `local`）并直接写入目标骨架的全骨骼局部 TRS 轨道（未动画骨骼保持绑定姿势，采样帧率与 `PlatformTargetFrameRate` 保持一致）。`target` 支持 `SkeletalMesh`、`SkeletalMeshComponent`、带 PreviewMesh 的 `Skeleton`、资产路径、`Actor`/句柄，以及拆分头 `(body, head)` 或 `{'body', 'head'}`；返回值 `{'body', 'head', 'clip', 'fps', 'frames', 'keys', 'duration', 'matched_bones', 'skipped_bones', 'saved'}` 可直接传给 `mineprep.actor(actor).play_anim(...)`。写入前先校验身体和头部两个目标：已有资产骨架或采样帧率不匹配时会直接报错提示更换输出路径、不强删重建旧资产（`save=False` 仅控制是否保存本次写入）；读取参考骨架在缺少实验性 C++ `get_bone_local_bounds` 时自动回退到引擎 `AnimPoseExtensions`。
 
 动作库拆分为两处索引：`Anim/custom/` 存放可随模组打包分发的自制动画与 `Anim/custom/index.json`；`Anim/vanilla/` 存放本地参考原版解包动画（`Java/`、`Bedrock/` 与 `vanilla/index.json`），由 `mod_manifest.toml` 与 `.gitignore` 排除。缺少 `vanilla/` 时仍可正常工作；两份索引若存在重复 `clip` 键会明确报错。`library.catalog(skeleton=..., loop=...)` 与 `library.info(clip)` 采用统一规则查询 `source`、`skeleton`、`loop`、`source_version`、`clip`、`file` 与 `path`（索引未注明时按需回读片段 JSON，仍无法确定的保持 `None`）。同一文件可登记多个片段。用 VersionControl 更新安装包时启用 `UseModManifest`。

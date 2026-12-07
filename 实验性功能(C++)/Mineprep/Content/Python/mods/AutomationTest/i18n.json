@@ -7,6 +7,30 @@
     "运行编辑器自动化测试项目": {
       "zh": "运行编辑器自动化测试项目",
       "en": "Run editor automation tests"
+    },
+    "运行所有项目": {
+      "zh": "运行所有项目",
+      "en": "Run all tests"
+    },
+    "未测试": {
+      "zh": "未测试",
+      "en": "Not tested"
+    },
+    "运行中…": {
+      "zh": "运行中…",
+      "en": "Running…"
+    },
+    "通过": {
+      "zh": "通过",
+      "en": "Passed"
+    },
+    "已取消": {
+      "zh": "已取消",
+      "en": "Cancelled"
+    },
+    "失败": {
+      "zh": "失败",
+      "en": "Failed"
     }
   }
 }

@@ -137,6 +137,11 @@ def setup_face_skeleton(
                     mesh, FACE_META_EYE_BOUNDS,
                     json.dumps(infer_eye_head_margins(spec), sort_keys=True),
                 )
+        elif norm_mode == 'none':
+            lib.set_metadata_tag(mesh, FACE_META_MODE, 'none')
+            lib.set_metadata_tag(mesh, FACE_META_VERSION, FACE_SPEC_VERSION)
+            lib.set_metadata_tag(mesh, FACE_META_CURVES, '[]')
+            lib.set_metadata_tag(mesh, FACE_META_DRIVERS, '{}')
         if norm_mode == '3d':
             morph_names = {str(n) for n in (mesh.get_all_morph_target_names() or ())}
             if any(cm in morph_names for cm in FACE3D_CORRECTIVE_MORPHS):
@@ -277,6 +282,19 @@ def _inspect_mesh_face_capabilities(mesh) -> dict:
     raw_drivers = str(lib.get_metadata_tag(mesh, FACE_META_DRIVERS) or '').strip()
     pupil_mode = _infer_mesh_pupil_rest_mode(mesh, lib)
     eye_bounds = _infer_mesh_eye_bounds(mesh, lib, pupil_mode)
+
+    if meta_mode == 'none':
+        return {
+            **empty,
+            'spec_version': meta_ver,
+            'source': 'metadata',
+            'bones': bones,
+            'face_bones': face_bones,
+            'corrective_morphs': corrective,
+            'has_post_process_solver': has_solver,
+            'pupil_rest_mode': pupil_mode,
+            'eye_bounds': dict(eye_bounds),
+        }
 
     if meta_mode in ('2d', '3d') or raw_curves:
         curves_list: list[str] = []

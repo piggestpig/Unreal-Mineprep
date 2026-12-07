@@ -19,7 +19,7 @@ import copy
 import math
 import struct
 
-from mineprep.model import (
+from mineprep.model.glb import (
     _column_major,
     _inverse_rigid,
     _multiply,
@@ -28,7 +28,7 @@ from mineprep.model import (
     read_glb,
 )
 
-BEND_MODES = ('none', 'smooth', 'sharp')
+BEND_MODES = ('none', 'smooth', 'sharp', 'segment')
 BEND_META_MODE = 'Mineprep.BendMode'
 BEND_SOLVER_CR_PATH = '/Game/Mineprep/生物模型rigs/Core/CR_MineprepBendSolver'
 BEND_POST_ABP_PATH = '/Game/Mineprep/生物模型rigs/Core/ABP_MineprepBendSolver'
@@ -38,6 +38,9 @@ MAX_SHARP_BEND_DEG = 90.0
 BEND_SOLVER_VERSION_TAG = 'Mineprep.BendSolverVersion'
 
 _PX_M = 0.0625  # 1 Minecraft pixel = 6.25 cm = 0.0625 m in glTF
+_SEGMENT_HINGE_BIAS = 0.50             # Place elbow/knee hinge 50% toward outer edge (+-1 px on 4px limbs)
+_SEGMENT_INSET_M = 0.004 * _PX_M       # ~0.25 mm dual-axis micro-inset on lower segment to avoid coplanar Z-fighting
+_SEGMENT_CAP_RECESS_M = 0.003 * _PX_M  # ~0.19 mm recess between upper & lower caps so they never co-planarize at 0°
 
 # Canonical Tier-2 bendable biped specification (glTF axes: 0=+X Forward, 1=+Y Up, 2=+Z Right).
 # Torso (`body -> upper_body`) always uses smooth multi-ring bending (even when `mode='sharp'`) so
@@ -164,7 +167,7 @@ def normalize_bend_mode(mode) -> str:
     if text in ('off', 'rigid'):
         return 'none'
     if text not in BEND_MODES:
-        raise ValueError(f"bend 模式须为 'none'、'smooth' 或 'sharp'，当前: {mode!r}")
+        raise ValueError(f"bend 模式须为 'none'、'smooth'、'sharp' 或 'segment'，当前: {mode!r}")
     return text
 
 
@@ -524,6 +527,172 @@ def _pair_and_slice_limb_tris(
     return out_tris
 
 
+def _inset_segment_vert(
+    vtx: _Vert,
+    cross_axes: list[int],
+    center_pt: list[float],
+    inset: float,
+) -> None:
+    """Shift a lower-segment vertex slightly inward on both cross-section axes to prevent Z-fighting."""
+    p = list(vtx.pos)
+    changed = False
+    for ax in cross_axes:
+        delta = p[ax] - center_pt[ax]
+        if abs(delta) > inset:
+            p[ax] = p[ax] - inset if delta > 0.0 else p[ax] + inset
+            changed = True
+    if changed:
+        vtx.pos = (p[0], p[1], p[2])
+
+
+def _build_segment_cap_tris(
+    side_tris: list[tuple[_Vert, _Vert, _Vert]],
+    *,
+    axis: int,
+    bend_axis: int,
+    outer_sign: int,
+    lateral_axis: int,
+    cut_y: float,
+    cap_y: float,
+    outward_sign: int,
+    center_pt: list[float],
+    joint_slot: int,
+) -> list[tuple[_Vert, _Vert, _Vert]]:
+    """Build a watertight cut-plane cap with planar parallel-strip UV projection.
+
+    Projects the entire cap polygon (4-sided plain or 8-sided beveled) linearly onto the outer
+    face's bordering texel row along `lateral_axis` so pixels continue straight across the joint
+    cap as crisp rectangular stripes with zero diagonal-triangle distortion and zero atlas bleed.
+    """
+    cap_nrm = [0.0, 0.0, 0.0]
+    cap_nrm[axis] = float(outward_sign)
+    cap_nrm_t = (cap_nrm[0], cap_nrm[1], cap_nrm[2])
+
+    seen_edges: set[tuple[tuple[float, float, float], tuple[float, float, float]]] = set()
+    boundary_edges: list[tuple[_Vert, _Vert, _Vert]] = []
+    for tri in side_tris:
+        on_cut = [v for v in tri if abs(v.pos[axis] - cut_y) <= 1e-4]
+        off_cut = [v for v in tri if abs(v.pos[axis] - cut_y) > 1e-4]
+        if len(on_cut) != 2 or len(off_cut) != 1:
+            continue
+        va, vb = on_cut[0], on_cut[1]
+        vc = off_cut[0]
+        if sum((va.pos[k] - vb.pos[k]) ** 2 for k in range(3)) <= 1e-10:
+            continue
+        ka = tuple(round(x, 5) for x in va.pos)
+        kb = tuple(round(x, 5) for x in vb.pos)
+        edge_key = (ka, kb) if ka <= kb else (kb, ka)
+        if edge_key in seen_edges:
+            continue
+        seen_edges.add(edge_key)
+        boundary_edges.append((va, vb, vc))
+
+    if not boundary_edges:
+        return []
+
+    # Group boundary edges into connected cross-section loops (handles mobs like `parched` where
+    # outer tattered cloth and inner bone sit under the same limb bone as nested loops).
+    def _vkey(v: _Vert) -> tuple[float, float]:
+        return (round(v.pos[bend_axis], 4), round(v.pos[lateral_axis], 4))
+
+    adj: dict[tuple[float, float], list[int]] = {}
+    for ei, (va, vb, _vc) in enumerate(boundary_edges):
+        adj.setdefault(_vkey(va), []).append(ei)
+        adj.setdefault(_vkey(vb), []).append(ei)
+
+    visited: set[int] = set()
+    loops: list[list[tuple[_Vert, _Vert, _Vert]]] = []
+    for start_ei in range(len(boundary_edges)):
+        if start_ei in visited:
+            continue
+        comp_idx: list[int] = []
+        stack = [start_ei]
+        visited.add(start_ei)
+        while stack:
+            cur = stack.pop()
+            comp_idx.append(cur)
+            va, vb, _ = boundary_edges[cur]
+            for vk in (_vkey(va), _vkey(vb)):
+                for nxt in adj.get(vk, ()):
+                    if nxt not in visited:
+                        visited.add(nxt)
+                        stack.append(nxt)
+        loops.append([boundary_edges[i] for i in comp_idx])
+
+    def _loop_area(edges: list[tuple[_Vert, _Vert, _Vert]]) -> float:
+        bs = [v.pos[bend_axis] for e in edges for v in (e[0], e[1])]
+        ls = [v.pos[lateral_axis] for e in edges for v in (e[0], e[1])]
+        return (max(bs) - min(bs)) * (max(ls) - min(ls))
+
+    # Outermost loop first (idx 0); inner nested loops stagger slightly inward to prevent coplanar Z-fighting.
+    loops.sort(key=_loop_area, reverse=True)
+    loop_step = 0.25 * _SEGMENT_CAP_RECESS_M
+
+    caps: list[tuple[_Vert, _Vert, _Vert]] = []
+    for loop_idx, loop_edges in enumerate(loops):
+        loop_y = float(cap_y) - float(outward_sign) * loop_idx * loop_step
+        loop_center = [float(center_pt[0]), float(center_pt[1]), float(center_pt[2])]
+        loop_center[axis] = loop_y
+        loop_center_t = (loop_center[0], loop_center[1], loop_center[2])
+
+        # Build a single shared planar UV projection per loop from its outer face's bordering texel row.
+        outer_edges = [
+            e for e in loop_edges
+            if abs(e[0].nrm[bend_axis] - float(outer_sign)) < 0.35
+            and abs(e[0].pos[lateral_axis] - e[1].pos[lateral_axis]) > 1e-4
+        ]
+        ref_edges = outer_edges or [
+            max(loop_edges, key=lambda e: abs(e[0].pos[lateral_axis] - e[1].pos[lateral_axis]))
+        ]
+        ref_verts = [v for e in ref_edges for v in (e[0], e[1])]
+        v_lo = min(ref_verts, key=lambda v: v.pos[lateral_axis])
+        v_hi = max(ref_verts, key=lambda v: v.pos[lateral_axis])
+        lat_lo = v_lo.pos[lateral_axis]
+        lat_span = v_hi.pos[lateral_axis] - lat_lo
+        if abs(lat_span) <= 1e-6:
+            lat_span = 1.0
+
+        ra, rb, rc = ref_edges[0]
+        v_same = ra if abs(rc.pos[lateral_axis] - ra.pos[lateral_axis]) <= abs(rc.pos[lateral_axis] - rb.pos[lateral_axis]) else rb
+        span_y = max(abs(rc.pos[axis] - cut_y), 1e-5)
+        t_in = min(0.35, (0.5 * _PX_M) / span_y)
+        dv0 = ((rc.uv0[0] - v_same.uv0[0]) * t_in, (rc.uv0[1] - v_same.uv0[1]) * t_in)
+        uv0_lo = (v_lo.uv0[0] + dv0[0], v_lo.uv0[1] + dv0[1])
+        uv0_hi = (v_hi.uv0[0] + dv0[0], v_hi.uv0[1] + dv0[1])
+
+        uv1_lo = uv1_hi = None
+        if v_lo.uv1 is not None and v_hi.uv1 is not None and rc.uv1 is not None and v_same.uv1 is not None:
+            dv1 = ((rc.uv1[0] - v_same.uv1[0]) * t_in, (rc.uv1[1] - v_same.uv1[1]) * t_in)
+            uv1_lo = (v_lo.uv1[0] + dv1[0], v_lo.uv1[1] + dv1[1])
+            uv1_hi = (v_hi.uv1[0] + dv1[0], v_hi.uv1[1] + dv1[1])
+
+        def _project_uv(pos: tuple[float, float, float], lo: tuple[float, float], hi: tuple[float, float]) -> tuple[float, float]:
+            t = (pos[lateral_axis] - lat_lo) / lat_span
+            t = max(0.02, min(0.98, t))
+            return _lerp_tuple(lo, hi, t)
+
+        for va, vb, _vc in loop_edges:
+            a = va.clone()
+            b = vb.clone()
+            c = va.clone()
+            pa = list(a.pos); pa[axis] = loop_y; a.pos = (pa[0], pa[1], pa[2])
+            pb = list(b.pos); pb[axis] = loop_y; b.pos = (pb[0], pb[1], pb[2])
+            c.pos = loop_center_t
+            for vtx in (a, b, c):
+                vtx.nrm = cap_nrm_t
+                vtx.uv0 = _project_uv(vtx.pos, uv0_lo, uv0_hi)
+                if uv1_lo is not None and uv1_hi is not None:
+                    vtx.uv1 = _project_uv(vtx.pos, uv1_lo, uv1_hi)
+                vtx.set_single_weight(joint_slot)
+            if a.color is not None and b.color is not None:
+                c.color = _lerp_tuple(a.color, b.color, 0.5)
+
+            if _dot(_cross(_sub3(b.pos, a.pos), _sub3(c.pos, a.pos)), cap_nrm_t) < 0.0:
+                a, b = b, a
+            caps.append((a, b, c))
+    return caps
+
+
 def bendable_glb(
     data: bytes,
     *,
@@ -671,10 +840,21 @@ def bendable_glb(
 
         mid = 0.5 * (mins[axis] + maxs[axis])
         center_pt = [0.5 * (mins[k] + maxs[k]) for k in range(3)]
-        mid_pt = (center_pt[0], center_pt[1], center_pt[2])
+        bend_axis = int(spec.get('bend_plane_axis', 0))
+        bend_inner_sign = int(spec.get('bend_inner_sign', 1))
+        lateral_axis = [k for k in range(3) if k != axis and k != bend_axis][0]
+        use_segment = (mode == 'segment') and not bool(spec.get('always_smooth', False))
+        use_sharp = (mode == 'sharp') and not bool(spec.get('always_smooth', False)) and bool(spec.get('miter'))
 
+        mid_pt = (center_pt[0], center_pt[1], center_pt[2])
+        lower_pt = list(center_pt)
+        if use_segment:
+            # Place hinge halfway toward the outer edge (+-1 px on 4px limbs): cuts the 90 deg
+            # opening in half (2px -> 1px) while preserving 3px lower-limb reach (no curling up).
+            outer_edge = mins[bend_axis] if bend_inner_sign > 0 else maxs[bend_axis]
+            lower_pt[bend_axis] = center_pt[bend_axis] + _SEGMENT_HINGE_BIAS * (outer_edge - center_pt[bend_axis])
         lower_name = spec['lower']
-        lower_slot = ensure_joint(lower_name, upper_name, mid_pt)
+        lower_slot = ensure_joint(lower_name, upper_name, (lower_pt[0], lower_pt[1], lower_pt[2]))
 
         tip_name = spec.get('tip')
         if tip_name:
@@ -682,7 +862,6 @@ def bendable_glb(
             tip_pt[axis] = mins[axis] if direction < 0 else maxs[axis]
             ensure_joint(tip_name, lower_name, (tip_pt[0], tip_pt[1], tip_pt[2]))
 
-        use_sharp = (mode == 'sharp') and not bool(spec.get('always_smooth', False)) and bool(spec.get('miter'))
         miter_slot = None
         if use_sharp:
             miter_slot = ensure_joint(spec['miter'], upper_name, mid_pt)
@@ -700,9 +879,10 @@ def bendable_glb(
             if ov_name in joint_by_name:
                 limb_slots.add(joint_by_name[ov_name])
 
-        bend_axis = int(spec.get('bend_plane_axis', 0))
-        bend_inner_sign = int(spec.get('bend_inner_sign', 1))
-        if use_sharp:
+        if use_segment:
+            cuts = [mid]
+            band_up = band_down = smooth_ease = 0.0
+        elif use_sharp:
             # Guard rings at `mid ± R` (R = limb half-depth along front-back bend plane, e.g. 2px on Steve/Alex)
             # keep upper sleeves (y >= 20px) and lower forearms/shins (y <= 16px) 100% rigid and undistorted
             # while confining the miter deformation strictly to the central elbow/knee hinge zone.
@@ -743,27 +923,117 @@ def bendable_glb(
 
         for dp in decoded_prims:
             keep_tris: list[tuple[_Vert, _Vert, _Vert]] = []
-            limb_tris: list[tuple[_Vert, _Vert, _Vert]] = []
+            primary_tris: list[tuple[_Vert, _Vert, _Vert]] = []
+            overlay_tris: list[tuple[_Vert, _Vert, _Vert]] = []
             for tri in dp['tris']:
                 v0, v1, v2 = tri
-                if v0.primary_joint() in limb_slots and v1.primary_joint() in limb_slots and v2.primary_joint() in limb_slots:
-                    limb_tris.append(tri)
+                j0, j1, j2 = v0.primary_joint(), v1.primary_joint(), v2.primary_joint()
+                if j0 == upper_slot and j1 == upper_slot and j2 == upper_slot:
+                    primary_tris.append(tri)
+                elif j0 in limb_slots and j1 in limb_slots and j2 in limb_slots:
+                    overlay_tris.append(tri)
                 else:
                     keep_tris.append(tri)
-            sliced = _pair_and_slice_limb_tris(
-                limb_tris,
-                axis,
-                cuts,
-                bend_axis=bend_axis,
-                pixel_columns=not use_sharp,
-                sharp_mid=mid if use_sharp else None,
-                bend_inner_sign=bend_inner_sign,
-            )
-            for sa, sb, sc in sliced:
-                assign_weight(sa)
-                assign_weight(sb)
-                assign_weight(sc)
-                keep_tris.append((sa, sb, sc))
+
+            if use_segment:
+                # Extruded 3D overlays (from extrude.py) already have inward backing faces and
+                # native horizontal pixel-boundary rim walls at y=mid; only plain 2D overlays need caps.
+                is_extruded_overlay = any(
+                    abs(t[0].nrm[axis]) < 0.5
+                    and sum(
+                        t[0].nrm[k] * (((t[0].pos[k] + t[1].pos[k] + t[2].pos[k]) / 3.0) - center_pt[k])
+                        for k in cross_axes
+                    ) < -1e-4
+                    for t in overlay_tris
+                )
+                upper_primary: list[tuple[_Vert, _Vert, _Vert]] = []
+                lower_primary: list[tuple[_Vert, _Vert, _Vert]] = []
+                upper_overlay: list[tuple[_Vert, _Vert, _Vert]] = []
+                lower_overlay: list[tuple[_Vert, _Vert, _Vert]] = []
+                for is_primary, group in ((True, primary_tris), (False, overlay_tris)):
+                    if not group:
+                        continue
+                    sliced = _pair_and_slice_limb_tris(
+                        group,
+                        axis,
+                        cuts,
+                        bend_axis=bend_axis,
+                        pixel_columns=False,
+                        sharp_mid=None,
+                        bend_inner_sign=bend_inner_sign,
+                    )
+                    for sa, sb, sc in sliced:
+                        cy = (sa.pos[axis] + sb.pos[axis] + sc.pos[axis]) / 3.0
+                        is_lower = (direction * (cy - mid)) >= 0.0
+                        slot = lower_slot if is_lower else upper_slot
+                        for vtx in (sa, sb, sc):
+                            if is_lower:
+                                _inset_segment_vert(vtx, cross_axes, center_pt, _SEGMENT_INSET_M)
+                            vtx.set_single_weight(slot)
+                        keep_tris.append((sa, sb, sc))
+                        if is_primary:
+                            (lower_primary if is_lower else upper_primary).append((sa, sb, sc))
+                        elif not is_extruded_overlay:
+                            (lower_overlay if is_lower else upper_overlay).append((sa, sb, sc))
+                # Cap cut cross-sections in 4 strictly non-coplanar planes along `direction`:
+                # upper_primary (-0.5*recess) < upper_overlay (0) < lower_overlay (+recess) < lower_primary (+1.5*recess)
+                half_recess = 0.5 * _SEGMENT_CAP_RECESS_M
+                cap_kw = dict(
+                    axis=axis,
+                    bend_axis=bend_axis,
+                    outer_sign=-bend_inner_sign,
+                    lateral_axis=lateral_axis,
+                    cut_y=mid,
+                    center_pt=center_pt,
+                )
+                if upper_primary:
+                    keep_tris.extend(_build_segment_cap_tris(
+                        upper_primary,
+                        cap_y=mid - direction * half_recess,
+                        outward_sign=direction,
+                        joint_slot=upper_slot,
+                        **cap_kw,
+                    ))
+                if upper_overlay:
+                    keep_tris.extend(_build_segment_cap_tris(
+                        upper_overlay,
+                        cap_y=mid,
+                        outward_sign=direction,
+                        joint_slot=upper_slot,
+                        **cap_kw,
+                    ))
+                if lower_overlay:
+                    keep_tris.extend(_build_segment_cap_tris(
+                        lower_overlay,
+                        cap_y=mid + direction * _SEGMENT_CAP_RECESS_M,
+                        outward_sign=-direction,
+                        joint_slot=lower_slot,
+                        **cap_kw,
+                    ))
+                if lower_primary:
+                    keep_tris.extend(_build_segment_cap_tris(
+                        lower_primary,
+                        cap_y=mid + direction * (_SEGMENT_CAP_RECESS_M + half_recess),
+                        outward_sign=-direction,
+                        joint_slot=lower_slot,
+                        **cap_kw,
+                    ))
+            else:
+                limb_tris = primary_tris + overlay_tris
+                sliced = _pair_and_slice_limb_tris(
+                    limb_tris,
+                    axis,
+                    cuts,
+                    bend_axis=bend_axis,
+                    pixel_columns=not use_sharp,
+                    sharp_mid=mid if use_sharp else None,
+                    bend_inner_sign=bend_inner_sign,
+                )
+                for sa, sb, sc in sliced:
+                    assign_weight(sa)
+                    assign_weight(sb)
+                    assign_weight(sc)
+                    keep_tris.append((sa, sb, sc))
             dp['tris'] = keep_tris
         applied_any = True
 

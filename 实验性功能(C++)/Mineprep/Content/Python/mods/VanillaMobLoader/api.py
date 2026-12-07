@@ -1,7 +1,6 @@
 """UE 主线程中的目录加载与生物资产构建；不依赖面板。"""
 from dataclasses import replace
 import hashlib
-from pathlib import Path
 import math
 import time
 
@@ -155,7 +154,7 @@ def _resolve_keys(catalog, entities):
 def _prepare_build(catalog, keys, save_path, name, layer_expansion, random_scale,
                    prefer_java, edit_rig, conflict_policy, face='none', face_options=None, bend='none', bevel=0.0,
                    extrude='none'):
-    from mineprep.bevel import normalize_bevel
+    from mineprep.model.bevel import normalize_bevel
     from mineprep.mob.face import normalize_face_mode, normalize_face_options
     from .bend import BEND_PROFILES, normalize_bend_mode
     from .extrude import glb_has_overlay_bones, normalize_extrude_mode
@@ -164,7 +163,8 @@ def _prepare_build(catalog, keys, save_path, name, layer_expansion, random_scale
     bend_mode = normalize_bend_mode(bend)
     bevel_px = normalize_bevel(bevel)
     extrude_mode = normalize_extrude_mode(extrude)
-    norm_face_opts = normalize_face_options(face_options)
+    if face_options:
+        normalize_face_options(face_options)  # validate user overrides early before resolving template spec
     if not keys or any(k not in catalog.by_key for k in keys) or len(set(keys)) != len(keys):
         raise ValueError('请选择存在且不重复的生物条目 key')
     if conflict_policy not in ('error', 'keep_first'):
@@ -189,6 +189,7 @@ def _prepare_build(catalog, keys, save_path, name, layer_expansion, random_scale
                 effective_face = face_mode
         else:
             face_warning = '表情未应用：当前仅支持本地 Java GLB'
+    norm_face_opts = normalize_face_options(face_options, spec=face_spec)
     effective_bend = 'none'
     bend_warning = None
     if bend_mode != 'none':
@@ -242,7 +243,7 @@ def _build_entity_step(job, catalog, spec, *, layer_expansion, random_scale,
                        reload, try_split_head, use_physics, rebuild_physics,
                        conflict_policy, on_conflict):
     import unreal
-    from mineprep.bevel import BEVEL_META_WIDTH
+    from mineprep.model.bevel import BEVEL_META_WIDTH
     from mineprep.mob.face import FACE_META_VERSION, FACE_SPEC_VERSION, supported_face_curves
     from . import bend_solver, importer, java_import, physics as physics_mod
     from .bend import BEND_META_MODE
@@ -296,7 +297,7 @@ def _build_entity_step(job, catalog, spec, *, layer_expansion, random_scale,
             )
     reused = (mesh is not None and not reload and (source_current if model else True))
     if reused and model and face_mode != 'none':
-        from mineprep.model_assets import RECIPE as ASSET_RECIPE, SOURCE as ASSET_SOURCE, sync_face_material_slot
+        from mineprep.model.assets import RECIPE as ASSET_RECIPE, SOURCE as ASSET_SOURCE, sync_face_material_slot
         if sync_face_material_slot(
             mesh, folder, asset_name,
             owner={ASSET_SOURCE: 'java_glb', ASSET_RECIPE: recipe},
@@ -426,7 +427,7 @@ def build_entity(catalog, entry_keys, *, save_path=composition.DEFAULT_SAVE_PATH
                  conflict_policy='error', cache=CACHE, stall_timeout=10,
                  on_progress=None, on_conflict=None, on_stall=None, on_done=None):
     """构建/复用资产，不放置 Actor。未显式传 try_split_head 时，人形启用表情默认头身分离，四足/其他默认一体模型。"""
-    from mineprep.bevel import normalize_bevel
+    from mineprep.model.bevel import normalize_bevel
     from mineprep.mob.face import normalize_face_mode
     from .bend import normalize_bend_mode
     from .extrude import normalize_extrude_mode
@@ -462,7 +463,7 @@ def spawn(entity, *, catalog=None, refresh=False, scale=1.0, target=None, label=
           on_progress=None, on_conflict=None, on_stall=None, on_done=None):
     """按英文 ID（或目录 key / 组合列表）在内部完成目录查找、构建并放置 Actor，返回任务句柄。"""
     import unreal
-    from mineprep.bevel import normalize_bevel
+    from mineprep.model.bevel import normalize_bevel
     from mineprep.mob.face import normalize_face_mode, normalize_face_options
     from .bend import normalize_bend_mode
     from .extrude import normalize_extrude_mode
@@ -472,7 +473,8 @@ def spawn(entity, *, catalog=None, refresh=False, scale=1.0, target=None, label=
     bend_mode = normalize_bend_mode(bend)
     bevel_px = normalize_bevel(bevel)
     extrude_mode = normalize_extrude_mode(extrude)
-    norm_face_opts = normalize_face_options(face_options)
+    if face_options:
+        normalize_face_options(face_options)  # validate early; template defaults merge in _prepare_build
     split_head_flag = None if try_split_head is None else bool(try_split_head)
     scale = float(scale)
     if not math.isfinite(scale) or scale <= 0:
@@ -486,7 +488,7 @@ def spawn(entity, *, catalog=None, refresh=False, scale=1.0, target=None, label=
         resolved_keys = _resolve_keys(catalog, entity)
         resolved_spec = _prepare_build(catalog, resolved_keys, save_path, name,
                                        layer_expansion, random_scale, prefer_java, edit_rig, conflict_policy,
-                                       face=face_mode, face_options=norm_face_opts, bend=bend_mode,
+                                       face=face_mode, face_options=face_options, bend=bend_mode,
                                        bevel=bevel_px, extrude=extrude_mode)
     else:
         items = [entity] if isinstance(entity, str) else list(entity)
@@ -498,7 +500,7 @@ def spawn(entity, *, catalog=None, refresh=False, scale=1.0, target=None, label=
         spec = resolved_spec or _prepare_build(
             active_catalog, _resolve_keys(active_catalog, entity),
             save_path, name, layer_expansion, random_scale, prefer_java, edit_rig, conflict_policy,
-            face=face_mode, face_options=norm_face_opts, bend=bend_mode, bevel=bevel_px, extrude=extrude_mode,
+            face=face_mode, face_options=face_options, bend=bend_mode, bevel=bevel_px, extrude=extrude_mode,
         )
         result = yield from _build_entity_step(
             job, active_catalog, spec,

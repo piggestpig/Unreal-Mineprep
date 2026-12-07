@@ -21,7 +21,7 @@ def automatic_name(entries, face_mode='none', bend_mode='none', bevel=0.0, extru
     base = '_'.join(words).strip('_')[:90]
     if base and len(entries) == 1:
         suffixes = []
-        if bend_mode in ('smooth', 'sharp'):
+        if bend_mode in ('smooth', 'sharp', 'segment'):
             suffixes.append(bend_mode.capitalize())
         if face_mode in ('2d', '3d'):
             suffixes.append(face_mode.upper())

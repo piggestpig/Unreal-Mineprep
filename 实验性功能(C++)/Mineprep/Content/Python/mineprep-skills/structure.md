@@ -64,9 +64,9 @@ b.mirror('x', pivot=0.5)         # reflect, without keeping the original half
 
 These methods mutate `b` in place and return it (use `mineprep.Blocks('copy', b.copy_cells())` to keep a copy):
 
-- `rotate(rotation=90, pivot=(0, 0, 0))`: multiples of 90°; positive turns map north → east → south → west around an MC cell-center pivot.
-- `mirror(axis='x', pivot=0)`: reflects across an `'x'` (east↔west) or `'z'` (north↔south) plane in cell-center coordinates (integer or half-integer `pivot`), flipping door hinges and stair corners.
-- `connect(families=None, positions=None)`: recomputes `'fence'`, `'gate'`, `'pane'`, `'wall'`, and `'stairs'` states in place (`connect_fences()` is the fence/pane/iron-bars subset). Neither `spawn_structure` nor `bake` calls `connect()` implicitly.
+- `rotate(rotation=90, *, pivot=(0, 0, 0))`: multiples of 90°; positive turns map north → east → south → west around an MC cell-center pivot.
+- `mirror(axis='x', *, pivot=0)`: reflects across an `'x'` (east↔west) or `'z'` (north↔south) plane in cell-center coordinates (integer or half-integer `pivot`), flipping door hinges and stair corners.
+- `connect(*, families=None, positions=None)`: recomputes `'fence'`, `'gate'`, `'pane'`, `'wall'`, and `'stairs'` states in place (`connect_fences()` is the fence/pane/iron-bars subset). Neither `spawn_structure` nor `bake` calls `connect()` implicitly.
 - State-only helpers: `mineprep.rotate_state(name, props, turns=1)` and `mineprep.mirror_state(name, props, axis='x')` return new property dicts. Offline code can also call `mineprep.blockstates.connect(cells, is_full_cube=..., families=..., positions=...)`, `rotate_cells`, and `mirror_cells`.
 
 ## Offline batch math
@@ -284,7 +284,7 @@ model-level default, not an exact per-placement blockstate selection. Renaming t
 output asset does not change its UV policy. Synthesized water/lava cubes always
 use locked top/bottom faces, including nonzero `fluid_level`.
 
-JSON block meshes are reused when metadata matches both `MineprepModelFrame=cell-center-1` and `MineprepMeshStyleVersion=4` (pass `reload=True` to `import_block` to rebuild stale meshes).
+JSON block meshes are reused when metadata matches `MineprepModelFrame=cell-center-1`, `MineprepMeshStyleVersion=4`, and `Mineprep.BevelWidth` (pass `reload=True` to `import_block` to rebuild stale meshes).
 
 ## Resource paths (`mineprep.paths`)
 

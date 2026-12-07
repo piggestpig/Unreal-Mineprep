@@ -3,7 +3,7 @@ from __future__ import annotations
 import copy
 import math
 import struct
-from mineprep.model import (
+from mineprep.model.glb import (
     _column_major,
     _inverse_rigid,
     _multiply,
@@ -106,9 +106,22 @@ def _read_acc_rows(doc, blob, index):
     return [tuple(values[i:i + n_comp]) for i in range(0, len(values), n_comp)]
 
 
-# Safe default vertex color: R=1.0 (front/skin), R=0.0 (3D oral cavity -> MouthCavityColor), G/B=0.5, A=1.0 (static)
+# Safe default vertex color:
+# - R=1.0 front/skin, R=0.0 3D oral cavity -> MouthCavityColor
+# - A>=0.94 (1.0): static skin (G=0.5) & 3D eyebrows (G=0.0 -> optional BrowColor override)
+# - A in [0.84, 0.94) (0.88): 3D pupil quad; G/B store exact corner-interpolated local highlight UV in [0, 1]^2
+# - A in (0.75, 0.84) (0.79): 3D sclera quad (optional sclera emissive weight)
+# - A in [0.25, 0.75] (0.5): above-eye UP-only UV slide; A < 0.25 (0.0): mouth-ring UV slide
 _COL_STATIC = (1.0, 0.5, 0.5, 1.0)
 _COL_CAVITY = (0.0, 0.5, 0.5, 1.0)
+_COL_BROW = (1.0, 0.0, 0.5, 1.0)
+_COL_SCLERA = (1.0, 0.5, 0.5, 0.79)
+_PUPIL_CORNER_COLORS = (
+    (1.0, 0.0, 0.0, 0.88),
+    (1.0, 1.0, 0.0, 0.88),
+    (1.0, 1.0, 1.0, 0.88),
+    (1.0, 0.0, 1.0, 0.88),
+)
 
 
 class _Vert:
@@ -387,11 +400,15 @@ def _ordered_front_corners(verts, quad, rect_uv, tw: float, th: float):
     return tuple(out)
 
 
-def _find_matching_quad(verts, quads, uv_rect, tw: float, th: float, normal_hint=None):
-    """Match a quad by UV bounds first, breaking ties with optional `normal_hint`."""
+def _find_matching_quad(verts, quads, uv_rect, tw: float, th: float, normal_hint=None, material_hint=None):
+    """Match a quad by UV bounds first, breaking ties with optional `material_hint` and `normal_hint`."""
     candidates = [q for q in quads if _rect_matches(_quad_uv_px_bounds(verts, q, tw, th), uv_rect)]
     if not candidates:
         return None
+    if material_hint:
+        candidates = [q for q in candidates if q['mat'] == material_hint]
+        if not candidates:
+            return None
     if len(candidates) == 1:
         return candidates[0]
     hint_vec = None
@@ -413,10 +430,9 @@ def _mouth_morph_px(r_idx: int, c_idx: int, col_u, segs: int, mc_u: float, half_
     if r_idx not in (2, 3) or c_idx in (0, segs + 2):
         return 0.0, 0.0, {}
     xn = max(-1.0, min(1.0, (col_u[c_idx] - mc_u) / max(half_w, 0.5)))
-    arch = max(0.22, 1.0 - 0.70 * xn * xn)
     w_mag = 1.0
     sw = 1.0 if r_idx == 2 else -1.0
-    open_dv = (-_MOUTH_OPEN_UP if sw >= 0.0 else _MOUTH_OPEN_DN) * arch * w_mag
+    open_dv = (-_MOUTH_OPEN_UP if sw >= 0.0 else _MOUTH_OPEN_DN) * w_mag
     pucker_dv = (_MOUTH_PUCKER_V if sw >= 0.0 else -_MOUTH_PUCKER_V) * w_mag
     deltas = {
         'face_mouth_open': (0.0, open_dv),
@@ -444,7 +460,7 @@ def upgrade_face_glb(data: bytes, spec: dict, *, mode: str = '2d', options: dict
         return data
     if mode == '3d' and not spec.get('supports_3d', False):
         raise ValueError('该生物当前仅支持 2d 表情模式，请使用 face="2d"')
-    opts = normalize_face_options(options)
+    opts = normalize_face_options(options, spec=spec)
 
     doc, blob = read_glb(data)
     doc = copy.deepcopy(doc)
@@ -683,6 +699,7 @@ def upgrade_face_glb(data: bytes, spec: dict, *, mode: str = '2d', options: dict
     # 4. Locate all configured face surface quads across arbitrary orientations & host bones
     surface_defs = _normalize_surfaces(spec)
     matched_surfaces: list[tuple[dict, _FaceSurface]] = []
+    face_source_mat = primary_mat
     remove_face_tris = set()
     quad_cache: dict[int, list] = {}
     for sdef in surface_defs:
@@ -692,9 +709,14 @@ def upgrade_face_glb(data: bytes, spec: dict, *, mode: str = '2d', options: dict
         bslot = joint_by_name[bname]
         if bslot not in quad_cache:
             quad_cache[bslot] = _group_bone_quads(verts, tris, bslot)
-        fquad = _find_matching_quad(verts, quad_cache[bslot], sdef['uv'], tw, th, sdef.get('normal'))
+        fquad = _find_matching_quad(
+            verts, quad_cache[bslot], sdef['uv'], tw, th,
+            sdef.get('normal'), sdef.get('material'),
+        )
         if fquad is None:
             raise ValueError(f"{bname}: 找不到匹配 {sdef['uv']} 的面部网格片")
+        if not matched_surfaces:
+            face_source_mat = fquad['mat']
         remove_face_tris.update(fquad['tris'])
         matched_surfaces.append((sdef, _FaceSurface(verts, fquad, sdef['uv'], tw, th, bslot, bname, sdef['skin_uv'])))
 
@@ -770,7 +792,7 @@ def upgrade_face_glb(data: bytes, spec: dict, *, mode: str = '2d', options: dict
         for vtx in verts:
             vtx.color = _COL_STATIC
         tris = [
-            (a, b, c, FACE3D_SLOT if (verts[a].joint in head_subtree_slots and m == primary_mat) else m)
+            (a, b, c, FACE3D_SLOT if (verts[a].joint in head_subtree_slots and m == face_source_mat) else m)
             for a, b, c, m in tris
         ]
 
@@ -781,6 +803,7 @@ def upgrade_face_glb(data: bytes, spec: dict, *, mode: str = '2d', options: dict
 
         use_teeth = bool(opts.get('use_teeth', False))
         brow_blink_follow = bool(opts.get('brow_blink_follow', False))
+        brow_blink_dip = float(spec.get('brow_blink_dip', _BROW_BLINK_FULL_DIP))
         z0_zero = (0.0, 0.0)
         first_sclera_uv = matched_surfaces[0][1].clean_uv
 
@@ -816,6 +839,7 @@ def upgrade_face_glb(data: bytes, spec: dict, *, mode: str = '2d', options: dict
                 return
             brow_thick = opts['brow_thickness'] * surf.px_avg
             brow_h_px = opts['brow_height']
+            brow_gap = float(spec.get('brow_eye_gap', 0.12))
             bl_raw = [float(x) for x in spec['brow_l']]
             br_raw = [float(x) for x in spec['brow_r']]
             is_unibrow = bool(spec.get('use_brows') and abs(bl_raw[0] - br_raw[2]) < 0.15)
@@ -825,12 +849,11 @@ def upgrade_face_glb(data: bytes, spec: dict, *, mode: str = '2d', options: dict
                     ensure_joint(f'brow_{side}', 'face_root', surf.pos_at(0.5 * (raw_b[0] + raw_b[2]), 0.5 * (raw_b[1] + raw_b[3])))
                 return
 
-            brow_src_uv = spec.get('brow_3d_uv')
             n_top, n_bot = _scale3(surf.v_dir, -1.0), surf.v_dir
             n_u0, n_u1 = _scale3(surf.u_dir, -1.0), surf.u_dir
             sh_eye_ref = max(0.5, 0.5 * ((float(spec['eye_l'][3]) - float(spec['eye_l'][1]))
                                          + (float(spec['eye_r'][3]) - float(spec['eye_r'][1]))))
-            brow_wide_up = min(0.45 * sh_eye_ref, max(0.0, eye_top_v - surf.v0 - 0.15))
+            brow_wide_up = min(0.45 * sh_eye_ref, 0.55, max(0.0, eye_top_v - surf.v0 - 0.15))
 
             def emit_brow_box(bx0, by0, bx1, by1, uv_rect, bslot, *, omit_inner_cap=None):
                 uv_a = (float(uv_rect[0]) / tw, float(uv_rect[1]) / th)
@@ -842,18 +865,18 @@ def upgrade_face_glb(data: bytes, spec: dict, *, mode: str = '2d', options: dict
                 k00, k10 = surf.pos_at(bx0, by0, 0.0), surf.pos_at(bx1, by0, 0.0)
                 k11, k01 = surf.pos_at(bx1, by1, 0.0), surf.pos_at(bx0, by1, 0.0)
                 s_idx = len(verts)
-                _emit_quad(verts, tris, _Vert(f00, surf.n_dir, uv_a, z0_zero, bslot), _Vert(f10, surf.n_dir, uv_b, z0_zero, bslot),
-                           _Vert(f11, surf.n_dir, uv_c, z0_zero, bslot), _Vert(f01, surf.n_dir, uv_d, z0_zero, bslot), FACE3D_SLOT, wind_sign)
-                _emit_quad(verts, tris, _Vert(k00, n_top, uv_a, z0_zero, bslot), _Vert(k10, n_top, uv_b, z0_zero, bslot),
-                           _Vert(f10, n_top, uv_b, z0_zero, bslot), _Vert(f00, n_top, uv_a, z0_zero, bslot), FACE3D_SLOT, wind_sign)
-                _emit_quad(verts, tris, _Vert(f01, n_bot, uv_d, z0_zero, bslot), _Vert(f11, n_bot, uv_c, z0_zero, bslot),
-                           _Vert(k11, n_bot, uv_c, z0_zero, bslot), _Vert(k01, n_bot, uv_d, z0_zero, bslot), FACE3D_SLOT, wind_sign)
+                _emit_quad(verts, tris, _Vert(f00, surf.n_dir, uv_a, z0_zero, bslot, color=_COL_BROW), _Vert(f10, surf.n_dir, uv_b, z0_zero, bslot, color=_COL_BROW),
+                           _Vert(f11, surf.n_dir, uv_c, z0_zero, bslot, color=_COL_BROW), _Vert(f01, surf.n_dir, uv_d, z0_zero, bslot, color=_COL_BROW), FACE3D_SLOT, wind_sign)
+                _emit_quad(verts, tris, _Vert(k00, n_top, uv_a, z0_zero, bslot, color=_COL_BROW), _Vert(k10, n_top, uv_b, z0_zero, bslot, color=_COL_BROW),
+                           _Vert(f10, n_top, uv_b, z0_zero, bslot, color=_COL_BROW), _Vert(f00, n_top, uv_a, z0_zero, bslot, color=_COL_BROW), FACE3D_SLOT, wind_sign)
+                _emit_quad(verts, tris, _Vert(f01, n_bot, uv_d, z0_zero, bslot, color=_COL_BROW), _Vert(f11, n_bot, uv_c, z0_zero, bslot, color=_COL_BROW),
+                           _Vert(k11, n_bot, uv_c, z0_zero, bslot, color=_COL_BROW), _Vert(k01, n_bot, uv_d, z0_zero, bslot, color=_COL_BROW), FACE3D_SLOT, wind_sign)
                 if omit_inner_cap != 'u0':
-                    _emit_quad(verts, tris, _Vert(k00, n_u0, uv_a, z0_zero, bslot), _Vert(f00, n_u0, uv_a, z0_zero, bslot),
-                               _Vert(f01, n_u0, uv_d, z0_zero, bslot), _Vert(k01, n_u0, uv_d, z0_zero, bslot), FACE3D_SLOT, wind_sign)
+                    _emit_quad(verts, tris, _Vert(k00, n_u0, uv_a, z0_zero, bslot, color=_COL_BROW), _Vert(f00, n_u0, uv_a, z0_zero, bslot, color=_COL_BROW),
+                               _Vert(f01, n_u0, uv_d, z0_zero, bslot, color=_COL_BROW), _Vert(k01, n_u0, uv_d, z0_zero, bslot, color=_COL_BROW), FACE3D_SLOT, wind_sign)
                 if omit_inner_cap != 'u1':
-                    _emit_quad(verts, tris, _Vert(f10, n_u1, uv_b, z0_zero, bslot), _Vert(k10, n_u1, uv_b, z0_zero, bslot),
-                               _Vert(k11, n_u1, uv_c, z0_zero, bslot), _Vert(f11, n_u1, uv_c, z0_zero, bslot), FACE3D_SLOT, wind_sign)
+                    _emit_quad(verts, tris, _Vert(f10, n_u1, uv_b, z0_zero, bslot, color=_COL_BROW), _Vert(k10, n_u1, uv_b, z0_zero, bslot, color=_COL_BROW),
+                               _Vert(k11, n_u1, uv_c, z0_zero, bslot, color=_COL_BROW), _Vert(f11, n_u1, uv_c, z0_zero, bslot, color=_COL_BROW), FACE3D_SLOT, wind_sign)
                 return verts[s_idx:]
 
             if is_unibrow:
@@ -872,9 +895,12 @@ def upgrade_face_glb(data: bytes, spec: dict, *, mode: str = '2d', options: dict
                         surf.add_px_morph(bv, 'face_brow_y_r', dv_px=-(1.0 - t_lr) * 1.15)
                         surf.add_px_morph(bv, 'face_brow_y_l', dv_px=-t_lr * 1.15)
                         if brow_blink_follow:
-                            dip = _BROW_BLINK_FULL_DIP * sh_eye_ref
+                            dip = brow_blink_dip * sh_eye_ref
                             surf.add_px_morph(bv, 'face_blink_r', dv_px=(1.0 - t_lr) * dip)
                             surf.add_px_morph(bv, 'face_blink_l', dv_px=t_lr * dip)
+                            if uni_wide_up > 1e-4:
+                                surf.add_px_morph(bv, '_mc_blink_wide_r', dv_px=(1.0 - t_lr) * uni_wide_up)
+                                surf.add_px_morph(bv, '_mc_blink_wide_l', dv_px=t_lr * uni_wide_up)
                         if uni_wide_up > 1e-4:
                             surf.add_px_morph(bv, 'face_eye_wide', dv_px=-uni_wide_up)
                         dist_ratio = abs(su) / half_span
@@ -883,9 +909,11 @@ def upgrade_face_glb(data: bytes, spec: dict, *, mode: str = '2d', options: dict
             else:
                 for side, br_key in (('l', 'brow_l'), ('r', 'brow_r')):
                     bx0, _, bx1, raw_by1 = (float(x) for x in spec[br_key])
-                    by1 = min(raw_by1, eye_top_v - 0.12)
+                    by1 = min(raw_by1, eye_top_v - brow_gap)
                     by0 = by1 - brow_h_px
-                    uv_rect = spec[br_key] if spec.get('use_brows') or not brow_src_uv else brow_src_uv
+                    # Always sample the eyebrow's own skin region (`brow_l` / `brow_r`); custom color
+                    # overrides (including vanilla Steve/Alex default hair-tone brows) use `BrowColor`.
+                    uv_rect = spec[br_key]
                     bpiv = surf.pos_at(0.5 * (bx0 + bx1), 0.5 * (by0 + by1), 0.5 * brow_thick)
                     bslot = ensure_joint(f'brow_{side}', 'face_root', bpiv)
                     b_verts = emit_brow_box(bx0, by0, bx1, by1, uv_rect, bslot)
@@ -893,7 +921,9 @@ def upgrade_face_glb(data: bytes, spec: dict, *, mode: str = '2d', options: dict
                     for bv in b_verts:
                         surf.add_px_morph(bv, f'face_brow_y_{side}', dv_px=-0.85)
                         if brow_blink_follow:
-                            surf.add_px_morph(bv, f'face_blink_{side}', dv_px=_BROW_BLINK_FULL_DIP * sh_eye_ref)
+                            surf.add_px_morph(bv, f'face_blink_{side}', dv_px=brow_blink_dip * sh_eye_ref)
+                            if brow_wide_up > 1e-4:
+                                surf.add_px_morph(bv, f'_mc_blink_wide_{side}', dv_px=brow_wide_up)
                         if brow_wide_up > 1e-4:
                             surf.add_px_morph(bv, 'face_eye_wide', dv_px=-brow_wide_up)
                         surf.add_rot_morph(
@@ -907,7 +937,9 @@ def upgrade_face_glb(data: bytes, spec: dict, *, mode: str = '2d', options: dict
             eye_sides = [s for s in sdef['eyes'] if spec.get(f'eye_{s}')]
             eye_holes = [spec[f'eye_{s}'] for s in eye_sides]
             eye_bot = max((float(h[3]) for h in eye_holes), default=v0)
-            has_mouth = bool(sdef['use_mouth'] and spec.get('mouth') and float(spec['mouth'][1]) > eye_bot + 0.25)
+            is_anime_mouth = (spec.get('mouth_style') == 'anime_patch')
+            has_anime_mouth = bool(is_anime_mouth and sdef['use_mouth'] and spec.get('mouth'))
+            has_mouth = bool((not is_anime_mouth) and sdef['use_mouth'] and spec.get('mouth') and float(spec['mouth'][1]) > eye_bot + 0.25)
             v_split = max(eye_bot + 0.1, float(spec['mouth'][1]) - 0.65) if has_mouth else v1
             erase_2d_brows = ([spec['brow_l'], spec['brow_r']]
                               if (sdef['use_brows'] and spec.get('use_brows') and spec.get('brow_l') and spec.get('brow_r'))
@@ -926,7 +958,7 @@ def upgrade_face_glb(data: bytes, spec: dict, *, mode: str = '2d', options: dict
             for h in eye_holes:
                 hx0, hy0, hx1, hy1 = (float(x) for x in h)
                 sh_h = max(0.5, hy1 - hy0)
-                up_h = min(0.42 * sh_h, max(0.0, hy0 - v0 - 0.08))
+                up_h = min(0.42 * sh_h, 0.55, max(0.0, hy0 - v0 - 0.08))
                 eye_wide_specs.append((hx0, hy0, hx1, hy1, up_h))
                 cut_v = hy0 - max(0.60, up_h + 0.18)
                 if cut_v > v0 + 1e-4:
@@ -1000,7 +1032,7 @@ def upgrade_face_glb(data: bytes, spec: dict, *, mode: str = '2d', options: dict
                 ex0, ey0, ex1, ey1 = (float(x) for x in spec[f'eye_{side}'])
                 px0, py0, px1, py1 = (float(x) for x in spec[f'pupil_{side}'])
                 sh_eye = max(0.5, ey1 - ey0)
-                eye_wide_up = min(0.42 * sh_eye, max(0.0, ey0 - v0 - 0.08))
+                eye_wide_up = min(0.42 * sh_eye, 0.55, max(0.0, ey0 - v0 - 0.08))
                 if px0 > ex0 + 0.1:
                     sclera_u = 0.5 * (ex0 + px0)
                 elif px1 < ex1 - 0.1:
@@ -1029,18 +1061,37 @@ def upgrade_face_glb(data: bytes, spec: dict, *, mode: str = '2d', options: dict
 
                 su0, su1 = surf.clamp_u(ex0 - 0.15), surf.clamp_u(ex1 + 0.15)
                 sv0, sv1 = surf.clamp_v(ey0 - max(0.20, eye_wide_up + 0.15)), surf.clamp_v(ey1 + 0.15)
-                sc_verts = [
-                    _Vert(surf.pos_at(su0, sv0, -eye_depth), surf.n_dir, sclera_uv, z0_zero, eye_slot),
-                    _Vert(surf.pos_at(su1, sv0, -eye_depth), surf.n_dir, sclera_uv, z0_zero, eye_slot),
-                    _Vert(surf.pos_at(su1, sv1, -eye_depth), surf.n_dir, sclera_uv, z0_zero, eye_slot),
-                    _Vert(surf.pos_at(su0, sv1, -eye_depth), surf.n_dir, sclera_uv, z0_zero, eye_slot),
-                ]
-                _emit_quad(verts, tris, *sc_verts, FACE3D_SLOT, wind_sign)
+                use_grad_sclera = bool(spec.get('sclera_gradient')) and (ey1 - ey0 >= 1.5)
+                if use_grad_sclera:
+                    # Preserve 2-pixel vertical sclera shading (e.g. top-shadow / bottom-bright anime eyes)
+                    # split strictly at the pixel boundary mid_v so widening eyes never bleeds into the brow row.
+                    mid_v = 0.5 * (ey0 + ey1)
+                    top_uv = (sclera_u / tw, (ey0 + 0.5) / th)
+                    bot_uv = (sclera_u / tw, (ey1 - 0.5) / th)
+                    for qa, qb, quv in ((sv0, mid_v, top_uv), (mid_v, sv1, bot_uv)):
+                        sc_verts = [
+                            _Vert(surf.pos_at(su0, qa, -eye_depth), surf.n_dir, quv, z0_zero, eye_slot, color=_COL_SCLERA),
+                            _Vert(surf.pos_at(su1, qa, -eye_depth), surf.n_dir, quv, z0_zero, eye_slot, color=_COL_SCLERA),
+                            _Vert(surf.pos_at(su1, qb, -eye_depth), surf.n_dir, quv, z0_zero, eye_slot, color=_COL_SCLERA),
+                            _Vert(surf.pos_at(su0, qb, -eye_depth), surf.n_dir, quv, z0_zero, eye_slot, color=_COL_SCLERA),
+                        ]
+                        _emit_quad(verts, tris, *sc_verts, FACE3D_SLOT, wind_sign)
+                else:
+                    sc_verts = [
+                        _Vert(surf.pos_at(su0, sv0, -eye_depth), surf.n_dir, sclera_uv, z0_zero, eye_slot, color=_COL_SCLERA),
+                        _Vert(surf.pos_at(su1, sv0, -eye_depth), surf.n_dir, sclera_uv, z0_zero, eye_slot, color=_COL_SCLERA),
+                        _Vert(surf.pos_at(su1, sv1, -eye_depth), surf.n_dir, sclera_uv, z0_zero, eye_slot, color=_COL_SCLERA),
+                        _Vert(surf.pos_at(su0, sv1, -eye_depth), surf.n_dir, sclera_uv, z0_zero, eye_slot, color=_COL_SCLERA),
+                    ]
+                    _emit_quad(verts, tris, *sc_verts, FACE3D_SLOT, wind_sign)
 
                 p_uvs = ((px0 / tw, py0 / th), (px1 / tw, py0 / th), (px1 / tw, py1 / th), (px0 / tw, py1 / th))
                 p_pts = (surf.pos_at(px0, py0, p_depth), surf.pos_at(px1, py0, p_depth),
                          surf.pos_at(px1, py1, p_depth), surf.pos_at(px0, py1, p_depth))
-                p_verts = [_Vert(pt, surf.n_dir, puv, z0_zero, pupil_slot) for pt, puv in zip(p_pts, p_uvs)]
+                p_verts = [
+                    _Vert(pt, surf.n_dir, puv, z0_zero, pupil_slot, color=pcol)
+                    for pt, puv, pcol in zip(p_pts, p_uvs, _PUPIL_CORNER_COLORS)
+                ]
                 look_x_range = min(0.999, max(0.5, (ex1 - ex0) - (px1 - px0)))
                 look_y_range = min(0.45, max(0.22, (ey1 - ey0) - (py1 - py0), 0.35 * (ey1 - ey0)))
                 for pv in p_verts:
@@ -1051,14 +1102,14 @@ def upgrade_face_glb(data: bytes, spec: dict, *, mode: str = '2d', options: dict
                 _emit_quad(verts, tris, *p_verts, FACE3D_SLOT, wind_sign)
 
                 lid_depth = -max(0.0008, 0.18 * eye_depth)
+                lid_wide_up = max(eye_wide_up, 0.40 * sh_eye)
                 lu0, lu1 = surf.clamp_u(ex0 - 0.06), surf.clamp_u(ex1 + 0.06)
-                lv0 = surf.clamp_v(ey0 - max(0.25, eye_wide_up + 0.18))
+                lv0 = surf.clamp_v(ey0 - max(0.25, lid_wide_up + 0.18))
                 lid_lip = 0.015
                 eye_h_px = (ey1 - (ey0 + lid_lip)) + 0.04
                 ul_pts = (surf.pos_at(lu0, lv0, lid_depth), surf.pos_at(lu1, lv0, lid_depth),
                           surf.pos_at(lu1, ey0 + lid_lip, lid_depth), surf.pos_at(lu0, ey0 + lid_lip, lid_depth))
                 ul_verts = [_Vert(pt, surf.n_dir, surf.clean_uv, z0_zero, eye_slot) for pt in ul_pts]
-                lid_wide_up = max(eye_wide_up, 0.40 * sh_eye)
                 for idx_v in (2, 3):
                     surf.add_px_morph(ul_verts[idx_v], f'face_blink_{side}', dv_px=eye_h_px)
                     surf.add_px_morph(ul_verts[idx_v], 'face_eye_wide', dv_px=-lid_wide_up)
@@ -1066,8 +1117,8 @@ def upgrade_face_glb(data: bytes, spec: dict, *, mode: str = '2d', options: dict
                     surf.add_px_morph(ul_verts[idx_v], f'_mc_blink_wide_{side}', dv_px=lid_wide_up)
                 _emit_quad(verts, tris, *ul_verts, FACE3D_SLOT, wind_sign)
 
-                # 3D Lower Eyelid: rises smoothly on `face_eye_wide < 0` for symmetric squint / `^_^` laugh!
-                lv1 = surf.clamp_v(ey1 + 0.25)
+                # 3D Lower Eyelid: rises smoothly on `face_eye_wide < 0` for symmetric squint
+                lv1 = surf.clamp_v(ey1 + max(0.25, 0.40 * sh_eye + 0.10))
                 ll_pts = (surf.pos_at(lu0, ey1 - lid_lip, lid_depth), surf.pos_at(lu1, ey1 - lid_lip, lid_depth),
                           surf.pos_at(lu1, lv1, lid_depth), surf.pos_at(lu0, lv1, lid_depth))
                 ll_verts = [_Vert(pt, surf.n_dir, surf.clean_uv, z0_zero, eye_slot) for pt in ll_pts]
@@ -1079,6 +1130,41 @@ def upgrade_face_glb(data: bytes, spec: dict, *, mode: str = '2d', options: dict
             if sdef['use_brows']:
                 emit_3d_brows(surf)
 
+            # 4d-alt. Floating Subdivided Curved Anime Mouth (for 1px-chin big-eye skins)
+            if has_anime_mouth:
+                mx0, my0, mx1, my1 = (float(x) for x in spec['mouth'])
+                mc_u, mc_v = 0.5 * (mx0 + mx1), 0.5 * (my0 + my1)
+                mouth_uv = (mc_u / tw, mc_v / th)
+                mslot = ensure_joint('mouth', 'face_root', surf.pos_at(mc_u, mc_v))
+                patch_depth = 0.0004  # +0.04 cm proud of chin: crisp anime ribbon with zero Z-fighting
+                patch_segs = 10
+                p_us = [mx0 + (mx1 - mx0) * (k / patch_segs) for k in range(patch_segs + 1)]
+                p_vs = (my0, my1)
+
+                def make_anime_mouth_vert(r_idx: int, c_idx: int):
+                    gu, gv = p_us[c_idx], p_vs[r_idx]
+                    xn = (2.0 * c_idx / patch_segs) - 1.0
+                    is_top = (r_idx == 0)
+                    vtx = _Vert(surf.pos_at(gu, gv, patch_depth), surf.n_dir, mouth_uv, z0_zero, mslot, color=_COL_CAVITY)
+                    open_dv = -0.18 if is_top else 0.28
+                    pinch_dv = 0.10 if is_top else -0.10
+                    surf.add_px_morph(vtx, 'face_mouth_open', dv_px=open_dv)
+                    surf.add_px_morph(vtx, '_mc_mouth_neg_cancel', du_px=-xn * 0.14, dv_px=open_dv + pinch_dv)
+                    surf.add_px_morph(vtx, 'face_mouth_wide', du_px=xn * 0.24)
+                    surf.add_px_morph(vtx, 'face_mouth_smile', du_px=xn * 0.10, dv_px=-(xn * xn - 0.35) * 0.24)
+                    surf.add_px_morph(vtx, 'face_mouth_x', du_px=0.45)
+                    return vtx
+
+                for c_i in range(patch_segs):
+                    _emit_quad(
+                        verts, tris,
+                        make_anime_mouth_vert(0, c_i),
+                        make_anime_mouth_vert(0, c_i + 1),
+                        make_anime_mouth_vert(1, c_i + 1),
+                        make_anime_mouth_vert(1, c_i),
+                        FACE3D_SLOT, wind_sign,
+                    )
+
             # 4d. True Recessed 3D Mouth Ring + Bone-Invariant Analytic COLOR_0 UV Compensation
             if has_mouth:
                 mx0, my0, mx1, my1 = (float(x) for x in spec['mouth'])
@@ -1089,8 +1175,8 @@ def upgrade_face_glb(data: bytes, spec: dict, *, mode: str = '2d', options: dict
 
                 segs = mouth_segs
                 slit = 0.025
-                r_my0 = max(v_split + 0.05, min(my0, mc_v - 0.35))
-                r_my1 = min(v1 - 0.05, max(my1, mc_v + 0.35))
+                r_my0 = max(v_split + 0.05, min(my0, mc_v - 0.72))
+                r_my1 = min(v1 - 0.05, max(my1, mc_v + 0.72))
                 col_u = [u0, *(mx0 + (mx1 - mx0) * (k / segs) for k in range(segs + 1)), u1]
                 row_v = [v_split, r_my0, mc_v - slit, mc_v + slit, r_my1, v1]
 
@@ -1169,20 +1255,23 @@ def upgrade_face_glb(data: bytes, spec: dict, *, mode: str = '2d', options: dict
                             for m_name, (du_p, dv_p) in deltas.items():
                                 surf.add_px_morph(vtx, m_name, du_px=du_p, dv_px=dv_p)
                             if is_bottom:
-                                xn_t = (gu - mc_u) / max(half_w, 0.5)
-                                tooth_arch = max(0.0, 1.0 - 0.85 * xn_t * xn_t)
-                                surf.add_px_morph(vtx, 'face_mouth_open', dv_px=0.28 * tooth_arch)
-                                surf.add_px_morph(vtx, '_mc_mouth_neg_cancel', dv_px=0.28 * tooth_arch)
+                                surf.add_px_morph(vtx, 'face_mouth_open', dv_px=0.24)
+                                surf.add_px_morph(vtx, '_mc_mouth_neg_cancel', dv_px=0.24)
                             return vtx
 
                         _emit_quad(verts, tris,
                                    make_tooth_v(c_i, False), make_tooth_v(c_i + 1, False),
                                    make_tooth_v(c_i + 1, True), make_tooth_v(c_i, True), FACE3D_SLOT, wind_sign)
 
-    return _pack_upgraded_glb(doc, blob, nodes, joints, worlds, verts, tris, mode=mode)
+    return _pack_upgraded_glb(
+        doc, blob, nodes, joints, worlds, verts, tris, mode=mode, face_source_mat=face_source_mat,
+    )
 
 
-def _pack_upgraded_glb(doc, old_blob, nodes, joints, worlds, verts: list[_Vert], tris, *, mode: str = '2d') -> bytes:
+def _pack_upgraded_glb(
+    doc, old_blob, nodes, joints, worlds, verts: list[_Vert], tris, *, mode: str = '2d',
+    face_source_mat: str | None = None,
+) -> bytes:
     """Serialize updated skeleton, UV/VertexColor primitives, embedded images, and glTF Morph Targets."""
     surfs = embedded_base_color_surfaces(pack_glb(doc, old_blob))
     used_slots = {mname for _, _, _, mname in tris}
@@ -1219,12 +1308,13 @@ def _pack_upgraded_glb(doc, old_blob, nodes, joints, worlds, verts: list[_Vert],
     target_names = [cname for cname in ordered_morphs if cname in active_morphs]
     images, materials, textures = [], [], []
     primary_png, primary_mime, primary_alpha = next(iter(surfs.values()))
+    face_png, face_mime, _ = surfs.get(face_source_mat, (primary_png, primary_mime, primary_alpha))
 
     for mat_idx, slot_name in enumerate(slot_order):
         if slot_name in surfs:
             png, mime, alpha_mode = surfs[slot_name]
         elif slot_name in (FACE2D_SLOT, FACE3D_SLOT):
-            png, mime, alpha_mode = primary_png, primary_mime, 'MASK'
+            png, mime, alpha_mode = face_png, face_mime, 'MASK'
         else:
             png, mime, alpha_mode = primary_png, primary_mime, primary_alpha
         images.append({'bufferView': add_view(bytes(png)), 'mimeType': mime})

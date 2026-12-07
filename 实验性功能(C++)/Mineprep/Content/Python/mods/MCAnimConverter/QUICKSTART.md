@@ -44,7 +44,7 @@ upper_body_job = ops.apply_animation(
 
 `target=(位置, False)`（或直接传 `unreal.Vector`）使用明确的 UE 厘米坐标，省略 `target` 则按视口放置。每次调用 `spawn()` 或 `place()` 都会新增 Actor。继续给同一个角色加动作时，复用返回的 `actor` 和序列。
 
-`try_split_head` 默认关闭。成功拆分时，一体、身体和头部模型存于同一文件夹，共用材质和贴图。用 `importer.place(result['head_mesh'])` 可单独放置头部，用 `result['full_mesh']` 可放置一体模型。
+`try_split_head` 默认 `None`（人形启用表情时自动尝试头身分离，四足/无表情默认一体；显式传 `True` / `False` 可覆盖）。成功拆分时，一体、身体和头部模型存于同一文件夹，共用材质和贴图。用 `importer.place(result['head_mesh'])` 可单独放置头部，用 `result['full_mesh']` 可放置一体模型。
 
 `apply_animation()` 支持直接传本地索引中的完整 `clip` 键（也可用 `library.catalog()` / `library.info()` 查询 `source`、`skeleton`、`loop`、`source_version`），或传外部 `.json` / `.bbmodel` 路径、内存动画字典。公开发行包仅保留 `Anim/custom/` 自制库（含 `walk_mojang`、`run_mojang`、`quadruped.walk_mojang`、`quadruped.run_mojang` 与由 `Anim/custom/authors/` 生成的 `wolf.play_bow`）、排除本地 `Anim/vanilla/`，未收进索引的外部动作可传入文件路径或字典。Java 生物动作使用匹配的模型骨架或对应编辑骨架（`biped` 已含 `villager` 系抱臂人形与 `copper_golem`，`quadruped_edit` 已含 `pig`、`wolf`、`fox`、`cow`、`cat`、`llama`、`camel`、`horse`、`armadillo`、`ravager` 等 37 个四足及幼体）；Bedrock 支持 `skeleton_mode='biped'`（玩家参考骨架，含 `walk_mojang` 等，不自动回退；无独立双臂的 `villager` 等人形复用玩家动作时需传 `ignore_missing_bones=True`）、`skeleton_mode='quadruped'`（`quadruped` 走跑重定向上原始与 `quadruped_edit` 四足骨架）与 `skeleton_mode='local'`（零绑定旋转 `<= 0.1°` 局部偏移动画，如直接控制 `pelvis`/`upper_body`/`real_tail` 的 `wolf.play_bow`），并用 `ignore_missing_bones=True` 在目标校验通过后按共有骨骼跳过多余源骨骼（跨生物复用时若仅需部分部位，还可配合 `bones=[...]`）。自研片段导入前可用纯 Python `mods.MCAnimConverter.contact.analyze_contacts()` 检查支撑接地高度、滑步与关节脱节。Blockbench 外部 `.bbmodel`（`format_version="5.0"`、`model_format="free"`，可用 `list(library.clips(...))` 列出片段）支持 `step`、`linear`、`catmullrom` 与加权 `bezier` 曲线及多轴耦合旋转；工程骨骼层级和绑定局部姿势（位置容差 `1.0 cm`、零绑定旋转与单位缩放）须与目标 UE 角色匹配，且不包含 MoLang / 非正缩放。
 
@@ -97,7 +97,7 @@ from mods.MCAnimConverter.ops import export_anim_sequence
 
 direct = export_anim_sequence(
     'animation.mineprep.player.walk_mojang',
-    ('/Game/.../SKM_Villager', '/Game/.../SKM_Villager_Head'),
+    ('/Game/.../SKM_Villager', '/Game/.../SKM_Villager_head'),
     '/Game/Animations/Walk_Villager',
     fps=60,
     ignore_missing_bones=True,

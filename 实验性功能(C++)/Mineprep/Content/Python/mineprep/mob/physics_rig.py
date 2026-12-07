@@ -447,11 +447,6 @@ def suspend_physics(sequence, component):
             reset_physics(component)
 
 
-def cancel_physics_bakes():
-    """Retained for reload compatibility; physics baking is now synchronous."""
-    return None
-
-
 def _components(body):
     result = {'body': body}
     for component in body.get_owner().get_components_by_class(unreal.SkeletalMeshComponent):
@@ -487,7 +482,7 @@ def _strip_internal_curves(animation):
             al.remove_curve(animation, cname, False)
 
 
-def _finalize_half_open_anim(animation, skip, keep_frames, *, sampled_single_extra=False):
+def _finalize_half_open_anim(animation, skip, keep_frames):
     """Trim leading `skip` warmup frames and enforce half-open `[start, end)` closing key = `end - 1`."""
     ctrl = animation.controller
     dm = ctrl.get_model_interface()
@@ -572,17 +567,15 @@ def _export_half_open_anim(sequence, body, comp, animation, first, start, end):
     # Stop at `end - 1` whenever possible so frame `end` is never evaluated or leaked into the tail key.
     if end - 1 > first:
         export_end = end - 1
-        single_extra = False
     else:
         # Degenerate 1-frame bake with first == start and end == start + 1: export [start, start + 1]
         # and immediately discard frame `start + 1` in _finalize_half_open_anim.
         export_end = start + 1
-        single_extra = True
     options = _make_export_options(sequence, first, export_end)
     reset_physics(body)
     if not unreal.SequencerTools.export_anim_sequence(world(), sequence, animation, options, binding, False):
         raise RuntimeError('同步导出物理动画失败: ' + animation.get_path_name())
-    _finalize_half_open_anim(animation, skip, keep_frames, sampled_single_extra=single_extra)
+    _finalize_half_open_anim(animation, skip, keep_frames)
     _strip_internal_curves(animation)
 
 
