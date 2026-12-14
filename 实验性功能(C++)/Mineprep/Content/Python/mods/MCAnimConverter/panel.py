@@ -508,7 +508,7 @@ class MCAnimConverter(mineprep.Mod):
             {
                 'auto': i18n('自动（情绪重置，视线/眨眼保留）', 'Auto (reset emotion scope, keep gaze/blink)'),
                 'layer': i18n('仅写入本预设声明通道', 'Layer preset curves only'),
-                'reset': i18n('重置全部 15 条表情曲线', 'Reset all 15 facial curves'),
+                'reset': i18n('重置全部 17 条表情曲线', 'Reset all 17 facial curves'),
             },
             selected=self.face_reset_mode,
             fill=1,
@@ -941,7 +941,7 @@ class MCAnimConverter(mineprep.Mod):
         self.preset_title.set_text(_fmt_text('{name} ({pid})', name=disp, pid=preset['id']))
         scope = preset.get('reset_scope') or ('all' if preset.get('reset_others') else 'none')
         if scope == 'all':
-            behavior = i18n('默认归零全部 15 条曲线', 'Resets all 15 curves by default')
+            behavior = i18n('默认归零全部 17 条曲线', 'Resets all 17 curves by default')
         elif scope == 'emotion':
             behavior = i18n('默认仅重置情绪曲线（保留视线/眨眼）', 'Resets emotion curves only (keeps gaze/blink)')
         else:
@@ -950,7 +950,7 @@ class MCAnimConverter(mineprep.Mod):
         self.preset_meta.set_text(_join_text(' · ', kind, behavior))
         curves = preset.get('curves') or {}
         if not curves:
-            self.preset_curves_text.set_text(i18n('全部 15 条表情曲线归零', 'Resets all 15 facial curves to 0.0'))
+            self.preset_curves_text.set_text(i18n('全部 17 条表情曲线归零', 'Resets all 17 facial curves to 0.0'))
         else:
             lines = []
             for k, v in curves.items():

@@ -8,7 +8,7 @@ import json
 import math
 import struct
 from pathlib import Path
-from uuid import uuid4
+from secrets import token_hex
 
 import mineprep
 import unreal
@@ -51,7 +51,7 @@ def build_test_config(sequence=None, frame=None, resolution=(1920, 1080), *,
 
     config = unreal.MoviePipelinePrimaryConfig()
     folder = (Path(unreal.Paths.project_saved_dir()).resolve() / 'MovieRenders' / 'FilmicHDR_Test'
-              / (datetime.now().strftime('%Y%m%d_%H%M%S') + '_' + uuid4().hex[:12]))
+              / (datetime.now().strftime('%Y%m%d_%H%M%S') + '_' + token_hex(4)))
     for cls, values in (
         (hdr_class, dict(PeakNits=float(peak_nits), PaperWhiteNits=float(paper_white_nits), bOutputPQ=bool(output_pq))),
         (unreal.MoviePipelineOutputSetting, dict(
@@ -117,10 +117,10 @@ def build_video_config(settings):
     if hdr_class is None:
         raise RuntimeError(i18n('请编译 Mineprep C++ 插件并重启编辑器，以加载显示 HDR 设置'))
     config, _ = ops.build_config(dict(s, video=0, audio=0, image_transcode='No',
-                                     delete_source=0, image_formats=4, color=0, hdr=0, default_layer=False))
+                                     delete_source=0, image_formats=4, color=0, color_mode='srgb', hdr=0, default_layer=False))
     folder, stem = ops.encoding.output_name(s['name'])
     target = (Path(s['project_dir']) / 'Saved' / 'MovieRenders' / folder / (stem + '_FilmicHDR')
-              / (datetime.now().strftime('%Y%m%d_%H%M%S') + '_' + uuid4().hex[:8]))
+              / (datetime.now().strftime('%Y%m%d_%H%M%S') + '_' + token_hex(4)))
     for cls, values in (
         (hdr_class, dict(PeakNits=1000.0, PaperWhiteNits=203.0, bOutputPQ=True)),
         (unreal.MoviePipelineOutputSetting, dict(OutputDirectory=unreal.DirectoryPath(target.as_posix()),
@@ -134,7 +134,7 @@ def build_video_config(settings):
         setting = config.find_or_add_setting_by_class(cls, True, True)
         setting.set_is_enabled(True)
         setting.set_editor_properties(values)
-    if s.get('background_encode') != 1:
+    if s.get('background_encode') != 1 and s.get('first_frame', 'keep') == 'keep' and s.get('hardware') != 'auto':
         args = _video_args('', target, target / (stem + '_FilmicHDR.mp4'), s['fps'], 0, None,
                            hardware=s.get('hardware', 0), quality=s.get('quality', 3))
         cli = config.find_or_add_setting_by_class(unreal.MoviePipelineCommandLineEncoder, True, True)
@@ -144,7 +144,7 @@ def build_video_config(settings):
     return config, str(target)
 
 
-def _video_args(ffmpeg, folder, output_file, fps, start, count, *, hardware=0, quality=3):
+def _video_args(ffmpeg, folder, output_file, fps, start, count, *, hardware=0, quality=3, first_frame='keep'):
     # UE already outputs Rec.2020 PQ. Convert RGB to limited-range YUV only.
     filters = ('format=gbrpf32le,zscale=matrixin=gbr:transferin=smpte2084:primariesin=bt2020:'
                'rangein=full:primaries=bt2020:transfer=smpte2084:matrix=bt2020nc:'
@@ -159,6 +159,13 @@ def _video_args(ffmpeg, folder, output_file, fps, start, count, *, hardware=0, q
         ('hevc_videotoolbox', ['-allow_sw', '0', '-q:v', str((35, 50, 65, 75)[quality])], 'p010le'),
         ('hevc_vulkan', ['-qp', qp], 'p010le'),
     )[hardware]
+    if first_frame != 'keep':
+        from .encoding import first_frame_filter
+        edit = first_frame_filter(first_frame, count)
+        if edit:
+            filters = edit + ',' + filters
+            if first_frame == 'skip':
+                count -= 1
     filters += ',format=' + pixel
     init = []
     if hardware == 5:
@@ -182,8 +189,12 @@ def render_video(settings=None, *, on_done=None, notify=True):
     from . import ops
     subsystem = ops._idle_subsystem()
     s = ops.prepare_settings(ops.capture_settings() if settings is None else settings)
-    ffmpeg = (str(s['ffmpeg_path']).strip().strip('"') or
-              str(Path(mineprep.paths.mineprep) / 'Render' / 'ffmpeg' / 'Win64' / 'ffmpeg.exe'))
+    ffmpeg = str(s.get('ffmpeg_path', '')).strip().strip('"')
+    if not ffmpeg:
+        platform = s.get('platform') or unreal.GameplayStatics.get_platform_name()
+        folder = {'Windows': 'Win64', 'Mac': 'Mac', 'Linux': 'Linux'}[platform]
+        filename = 'ffmpeg.exe' if platform == 'Windows' else 'ffmpeg'
+        ffmpeg = str(Path(mineprep.paths.mineprep) / 'Render' / 'ffmpeg' / folder / filename)
     if not Path(ffmpeg).is_file():
         raise RuntimeError(i18n('找不到 ffmpeg：{executable}').format(executable=ffmpeg))
     config, output_dir = build_video_config(s)
@@ -208,8 +219,9 @@ def _video_task(state, subsystem, config, output_dir, ffmpeg, notify):
     folder = Path(output_dir)
     output_file = None
     background = s.get('background_encode') == 1
+    managed = background or s.get('first_frame', 'keep') != 'keep' or s.get('hardware') == 'auto'
     try:
-        if background:
+        if managed:
             state.update(cache_dir=output_dir, output_dir=output_dir)
             ops._background[id(state)] = state
         yield 0  # Leave the Slate button callback before starting PIE.
@@ -227,7 +239,7 @@ def _video_task(state, subsystem, config, output_dir, ffmpeg, notify):
         executor.on_executor_finished_delegate.add_callable(finished)
         executor.on_executor_errored_delegate.add_callable(errored)
         try:
-            if not background:
+            if not managed:
                 cdo = unreal.get_default_object(unreal.MoviePipelineCommandLineEncoderSettings.static_class())
                 ops._set(cdo, ExecutablePath=ffmpeg.replace('\\', '/'), CommandLineFormat='{AdditionalLocalArgs}',
                          VideoCodec='libx265', AudioCodec='aac', OutputFileExtension='mp4')
@@ -250,11 +262,16 @@ def _video_task(state, subsystem, config, output_dir, ffmpeg, notify):
                                         'EXR frames are not consecutive; output was kept for inspection.'))
             output_file = folder / (ops.encoding.output_name(s['name'])[1] + '_FilmicHDR.mp4')
             fps = str(int(s['fps_value'])) if s['custom_fps'] == 1 else f"{s['sequence_rate'][0]}/{s['sequence_rate'][1]}"
+            if s.get('hardware') == 'auto':
+                from . import gpu
+                device = yield from gpu.resolve(ffmpeg, dict(s, codec=1, chroma='10bit420'))
+                s = dict(s, hardware=device)
             args = _video_args(ffmpeg, folder, output_file, fps, frames[0], len(frames),
-                               hardware=s.get('hardware', 0), quality=s.get('quality', 3))
+                               hardware=s.get('hardware', 0), quality=s.get('quality', 3),
+                               first_frame=s.get('first_frame', 'keep'))
             folder.joinpath('encode_command.json').write_text(
                 json.dumps(args, ensure_ascii=False, indent=2), encoding='utf-8')
-            if background:
+            if managed:
                 from . import video
                 if not (yield from video.run(state, [(args, output_file)])):
                     return dict(success=False, cancelled=True, output_file=None, output_dir=output_dir,
@@ -287,11 +304,14 @@ def _video_task(state, subsystem, config, output_dir, ffmpeg, notify):
 
 def _gainmap_parameters(peak_nits, paper_white_nits, sdr_quality, hdr_quality):
     if not math.isfinite(peak_nits) or not 203 <= peak_nits <= 10000:
-        raise ValueError('Gainmap peak must be between 203 and 10000 nits.')
+        raise ValueError(i18n('增益图 HDR 峰值须在 203～10000 nit 之间',
+                              'Gainmap peak must be between 203 and 10000 nits.'))
     if not math.isfinite(paper_white_nits) or not 0 < paper_white_nits <= peak_nits:
-        raise ValueError('Paper white must be positive and no greater than the peak.')
+        raise ValueError(i18n('参考白须为正数且不超过峰值',
+                              'Paper white must be positive and no greater than the peak.'))
     if any(type(q) is not int or not 1 <= q <= 100 for q in (sdr_quality, hdr_quality)):
-        raise ValueError('SDR and HDR quality must be integers from 1 to 100.')
+        raise ValueError(i18n('SDR 和 HDR 质量须为 1～100 的整数',
+                              'SDR and HDR quality must be integers from 1 to 100.'))
     return dict(peak_nits=float(peak_nits), paper_white_nits=float(paper_white_nits),
                 sdr_quality=sdr_quality, hdr_quality=hdr_quality)
 
@@ -331,7 +351,8 @@ def _gainmap_graph(s, *, graph=None, expose=False):
     from . import mrg, ops
     cls = getattr(unreal, 'MovieGraphFilmicHDRRenderPassNode', None)
     if cls is None:
-        raise RuntimeError('Build the Mineprep C++ plugin and restart the editor to load the Filmic HDR graph node.')
+        raise RuntimeError(i18n('请编译 Mineprep C++ 插件并重启编辑器，以加载 Filmic HDR 渲染图节点',
+                                'Build the Mineprep C++ plugin and restart the editor to load the Filmic HDR graph node.'))
     graph = graph if graph is not None else unreal.MovieGraphConfig()
     if not any(str(member.get_member_name()) == 'DefaultLayer' for member in graph.get_inputs()):
         graph.add_input('DefaultLayer')
@@ -414,52 +435,54 @@ def render_gainmap(settings=None, *, peak_nits=1000, paper_white_nits=203,
     s = ops.prepare_settings(ops.capture_settings() if settings is None else settings)
     ops._validate(s)
     if any(s.get(key) == 1 for key in ('vr', 'stereo', 'layers')):
-        raise ValueError('Filmic gainmap rendering supports ordinary Deferred images. Disable panorama, stereo and layers.')
+        raise ValueError(i18n('Filmic 增益图仅支持普通延迟渲染，请关闭全景、立体和分层',
+                              'Filmic gainmap rendering supports ordinary Deferred images. Disable panorama, stereo and layers.'))
     dimensions = (s['width'], s['height'])
-    if any(not math.isfinite(v) or v < 2 or v != int(v) or int(v) % 2 for v in dimensions):
-        raise ValueError('Gainmap dimensions must be positive even integers.')
+    if any(not math.isfinite(v) or v < 2 or v != int(v) for v in dimensions):
+        raise ValueError(i18n('增益图宽高须为大于等于 2 的整数', 'Gainmap dimensions must be integers >= 2.'))
     folder, stem = ops.encoding.output_name(s['name'])
     output = (Path(s['project_dir']) / 'Saved/MovieRenders' / folder / (stem + '_FilmicGainmap')
-              / (datetime.now().strftime('%Y%m%d_%H%M%S') + '_' + uuid4().hex[:8]))
+              / (datetime.now().strftime('%Y%m%d_%H%M%S') + '_' + token_hex(4)))
     context = hdr._context(params)
     frame = s['frame'] if 'frame' in s and not s.get('sequence_fallback') else ops.current_frame(s)
     if type(frame) is not int:
-        raise ValueError('Frame must be an integer.')
+        raise ValueError(i18n('帧号须为整数', 'Frame must be an integer.'))
     s.update(params, width=int(s['width']), height=int(s['height']), frame=frame,
              output_dir=str(output), stem=stem, name=s['name'])
     graph = _gainmap_graph(s)
     return _start_gainmap(s, context, subsystem=subsystem, graph=graph, on_done=on_done, notify=notify)
 
 
-def compose_gainmap(sdr_path, hdr_path, output_file, *, peak_nits=1000,
-                    sdr_quality=100, hdr_quality=98, on_done=None, notify=True):
-    """Compose matching sRGB SDR and Rec.2020 PQ HDR inputs; preserve all inputs."""
+def compose_gainmap(sdr_path, hdr_path, output_file, *, peak_nits=1000, paper_white_nits=203,
+                    sdr_quality=100, hdr_quality=98, mode='luma', on_done=None, notify=True):
+    """Compose matching sRGB SDR and Rec.2020 PQ HDR inputs via FFmpeg 9.1; preserve all inputs."""
     from . import hdr, ops
     ops._idle_subsystem()
-    params = _gainmap_parameters(peak_nits, 203, sdr_quality, hdr_quality)
+    params = _gainmap_parameters(peak_nits, paper_white_nits, sdr_quality, hdr_quality)
     paths = [Path(path).resolve() for path in (sdr_path, hdr_path)]
     if any(not path.is_file() for path in paths):
-        raise ValueError('Both SDR and HDR image files must exist.')
+        raise ValueError(i18n('SDR 和 HDR 输入图片必须同时存在', 'Both SDR and HDR image files must exist.'))
     width, height = hdr._image_size(paths[0])
-    if _gainmap_image_size(paths[1]) != (width, height) or min(width, height) < 2 or width % 2 or height % 2:
-        raise ValueError('SDR and HDR inputs must have identical, positive even dimensions.')
-    context = hdr._context(params)
+    if _gainmap_image_size(paths[1]) != (width, height) or min(width, height) < 2:
+        raise ValueError(i18n('SDR 和 HDR 输入须为一致且不小于 2 的尺寸',
+                              'SDR and HDR inputs must have identical dimensions >= 2.'))
+    context = hdr._context(dict(params, gainmap_mode=mode))
     output_file = Path(output_file).resolve()
     if output_file in paths:
-        raise ValueError('The output JPEG must have a different path from the inputs.')
+        raise ValueError(i18n('输出 JPG 路径不能与输入图片相同',
+                              'The output JPEG must have a different path from the inputs.'))
     cache = Path(context['cache_dir'])
-    s = dict(params, width=width, height=height, sdr_path=str(paths[0]), hdr_path=str(paths[1]),
+    s = dict(params, mode=mode, width=width, height=height, sdr_path=str(paths[0]), hdr_path=str(paths[1]),
              output_file=str(output_file), output_dir=str(cache))
     return _start_gainmap(s, context, on_done=on_done, notify=notify)
 
 
 def _start_gainmap(s, context, *, subsystem=None, graph=None, on_done=None, notify=True):
     from . import ops
-    for key in ('ffmpeg', 'ultrahdr'):
-        if not Path(context[key]).is_file():
-            raise ValueError('Missing executable: ' + context[key])
+    if not Path(context['ffmpeg']).is_file():
+        raise ValueError(i18n('找不到 {key}：{value}').format(key='ffmpeg', value=context['ffmpeg']))
     state = dict(finished=False, success=True, fatal=False, errors=[], settings=s,
-                 phase='Filmic gainmap', notify=notify)
+                 phase=str(i18n('Filmic 增益图', 'Filmic gainmap')), notify=notify)
     ops._active = state
     try:
         task = _gainmap_task(s, context, state, subsystem, graph)
@@ -485,8 +508,8 @@ def _gainmap_task(s, context, state, subsystem, graph):
         output.mkdir(parents=True, exist_ok=True)
         if graph is not None:
             if not unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True):
-                raise RuntimeError('Could not save the current map and assets.')
-            state.update(success=False, phase='Filmic SDR/HDR rendering')
+                raise RuntimeError(i18n('保存地图／资源失败，未提交任务'))
+            state.update(success=False, phase=str(i18n('Filmic SDR/HDR 渲染中', 'Filmic SDR/HDR rendering')))
             batch._changed()
             # A private queue keeps existing editor MRQ jobs available.
             queue = unreal.MoviePipelineQueue()
@@ -511,39 +534,35 @@ def _gainmap_task(s, context, state, subsystem, graph):
             for branch, extension in (('SDR', 'png'), ('HDR', 'exr')):
                 paths = list(output.glob(s['stem'] + '.' + branch + '.*.' + extension))
                 if len(paths) != 1 or not paths[0].stat().st_size:
-                    raise RuntimeError('Expected exactly one completed ' + branch + ' image.')
+                    raise RuntimeError(i18n('{branch} 未生成唯一有效图片', 'Expected exactly one completed {branch} image.').format(branch=branch))
                 s[branch.lower() + '_path'] = str(paths[0])
             s['output_file'] = str(output / (s['stem'] + '_Gainmap.jpg'))
         result.update(sdr_path=s['sdr_path'], hdr_path=s['hdr_path'])
         if _gainmap_image_size(s['sdr_path']) != (s['width'], s['height']) or _gainmap_image_size(s['hdr_path']) != (s['width'], s['height']):
-            raise RuntimeError('Rendered SDR/HDR dimensions do not match the requested dimensions.')
-        processing = {**context, **s, 'cache_dir': str(output), 'quality': s['hdr_quality']}
-        state['phase'] = 'Filmic gainmap composition'
+            raise RuntimeError(i18n('渲染的 SDR/HDR 尺寸与请求尺寸不符',
+                                    'Rendered SDR/HDR dimensions do not match the requested dimensions.'))
+        state['phase'] = str(i18n('Filmic 增益图合成中', 'Filmic gainmap composition'))
         batch._changed()
-        notice = hdr._ProcessingNotice('Filmic HDR gainmap')
-        # The EXR pixels are PQ already. zscale performs only gamut-matrix/range conversion.
-        commands = hdr._conversion_args(processing, pq=True)
-        hdr_filter = ('format=gbrpf32le,zscale=matrixin=gbr:transferin=smpte2084:primariesin=bt2020:'
-                      'rangein=full:primaries=bt2020:transfer=smpte2084:matrix=bt2020nc:'
-                      'range=limited:dither=error_diffusion,format=p010le')
-        commands[1][commands[1].index('-vf') + 1] = hdr_filter
-        ultra = hdr._ultrahdr_args(processing)
-        ultra[ultra.index('-L') + 1] = str(s['peak_nits'])
-        ultra.extend(['-c', '0', '-R', '0'])
-        (output / 'commands.json').write_text(json.dumps([*commands, ultra], ensure_ascii=False, indent=2), encoding='utf-8')
-        for command, label in zip([*commands, ultra], ('SDR', 'HDR', 'UltraHDR')):
-            yield from hdr._run_process(command, output / (label + '.log'), label, notice=notice)
-        final = Path(s['output_file'])
+        notice = hdr._ProcessingNotice(i18n('Filmic HDR 增益图', 'Filmic HDR gainmap'))
         temporary = output / 'result.jpg'
-        if hdr._image_size(temporary) != (s['width'], s['height']):
-            raise RuntimeError('The Ultra HDR output dimensions are incorrect.')
-        final.parent.mkdir(parents=True, exist_ok=True)
-        temporary.replace(final)
+        command = hdr.gainmap_args(
+            context['ffmpeg'], s['sdr_path'], s['hdr_path'], temporary,
+            sdr_quality=s['sdr_quality'], hdr_quality=s['hdr_quality'],
+            peak_nits=s['peak_nits'], paper_white_nits=s['paper_white_nits'],
+            mode=s.get('mode', 'luma'),
+        )
+        (output / 'commands.json').write_text(json.dumps([command], ensure_ascii=False, indent=2), encoding='utf-8')
+        yield from hdr._run_process(command, output / 'gainmap.log', i18n('HDR 增益图合成'), notice=notice)
+        final = Path(s['output_file'])
+        if not temporary.is_file() or not temporary.stat().st_size or hdr._image_size(temporary) != (s['width'], s['height']):
+            raise RuntimeError(i18n('HDR JPG 输出尺寸不符：{result}').format(result=str(temporary)))
+        hdr._publish_file(temporary, final)
         success = True
         result.update(success=True, output_file=str(final))
         if state['notify']:
             try:
-                ops._finish(context, str(final.parent), True, label='Filmic gainmap complete', refresh=False)
+                ops._finish(context, str(final.parent), True,
+                            label=i18n('Filmic 增益图合成完成', 'Filmic gainmap complete'), refresh=False)
             except Exception as exc:
                 mineprep.warn(str(exc))
         return result

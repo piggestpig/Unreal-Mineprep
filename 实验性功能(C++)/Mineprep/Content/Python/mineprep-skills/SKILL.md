@@ -61,6 +61,7 @@ Read only the sections relevant to the task, then inspect source as needed.
 
 ## Engineering & verification
 
+- Keep localized UI labels as `unreal.Text` through `.format(...)` so they update on language changes. Use `obj.set_editor_properties({...})` for related edits on one UObject when a single pre/post edit notification pair is sufficient.
 - Keep implementations clean and direct. Validate real external boundaries (user input, files, optional `unreal.mineprep` bindings, nullable UE assets), and avoid speculative multi-signature probing or defensive fallback layers for stable UE 5.8 APIs.
 - Prefer live verification in the running UE editor via MCP for scene, asset, material, Sequencer, Control Rig, physics, and UI work — using task-owned temporary assets/actors and restoring the user's editor state afterward. Keep offline tests strictly for pure-Python logic (parsing, indexing, math/curves, GLB/UV geometry) without building fake Unreal runtimes.
 - For visual or animation changes, inspect actual rendered/playback results rather than relying only on numeric checks.

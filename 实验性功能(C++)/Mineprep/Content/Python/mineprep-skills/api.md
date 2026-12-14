@@ -95,7 +95,7 @@ task = ops.render_preset('quick_image', viewport=True, name='AgentPreview/Still'
 ```
 
 - Pass `viewport=True` for the current view or `sequence='/Game/MySequence'` for authored animation. Optional `width`, `height`, `warmup`, and `fps` override that call only; submit one render at a time.
-- Rendering runs MRQ in PIE, saves dirty packages, and replaces the editor MRQ queue. Full options & HDR: [RenderPanel README](../mods/RenderPanel/README.md).
+- Rendering runs MRQ in PIE via a private queue (preserving the editor MRQ queue) and saves dirty packages. Full options & HDR: [RenderPanel README](../mods/RenderPanel/README.md).
 
 ## Spawn
 

@@ -4,35 +4,37 @@
 #include "MoviePipelineImagePassBase.h"
 #include "MoviePipelineObjectIdPass.generated.h"
 
+#define UE_API MOVIEPIPELINEMASKRENDERPASS_API
+
 enum class EMoviePipelineObjectIdPassIdType : uint8;
 
-UCLASS(BlueprintType)
-class MOVIEPIPELINEMASKRENDERPASS_API UMoviePipelineObjectIdRenderPass final : public UMoviePipelineImagePassBase
+UCLASS(MinimalAPI, BlueprintType)
+class UMoviePipelineObjectIdRenderPass final : public UMoviePipelineImagePassBase
 {
 	GENERATED_BODY()
 
 public:
-	UMoviePipelineObjectIdRenderPass();
+	UE_API UMoviePipelineObjectIdRenderPass();
 
 	virtual FText GetDisplayText() const override { return NSLOCTEXT("MovieRenderPipeline", "ObjectIdRenderPassSetting_DisplayName", "Object Ids (Limited)"); }
-	virtual void GetViewShowFlags(FEngineShowFlags& OutShowFlag, EViewModeIndex& OutViewModeIndex) const override;
-	virtual void RenderSample_GameThreadImpl(const FMoviePipelineRenderPassMetrics& InSampleState) override;
-	virtual void TeardownImpl() override;
-	virtual void SetupImpl(const MoviePipeline::FMoviePipelineRenderPassInitSettings& InPassInitSettings) override;
-	virtual void GatherOutputPassesImpl(TArray<FMoviePipelinePassIdentifier>& ExpectedRenderPasses) override;
+	UE_API virtual void GetViewShowFlags(FEngineShowFlags& OutShowFlag, EViewModeIndex& OutViewModeIndex) const override;
+	UE_API virtual void RenderSample_GameThreadImpl(const FMoviePipelineRenderPassMetrics& InSampleState) override;
+	UE_API virtual void TeardownImpl() override;
+	UE_API virtual void SetupImpl(const MoviePipeline::FMoviePipelineRenderPassInitSettings& InPassInitSettings) override;
+	UE_API virtual void GatherOutputPassesImpl(TArray<FMoviePipelinePassIdentifier>& ExpectedRenderPasses) override;
 	virtual bool IsScreenPercentageSupported() const override { return false; }
 	virtual int32 GetOutputFileSortingOrder() const override { return 10; }
-	virtual void UpdateTelemetry(FMoviePipelineShotRenderTelemetry* InTelemetry) const override;
+	UE_API virtual void UpdateTelemetry(FMoviePipelineShotRenderTelemetry* InTelemetry) const override;
 	
-	virtual TWeakObjectPtr<UTextureRenderTarget2D> CreateViewRenderTargetImpl(const FIntPoint& InSize, IViewCalcPayload* OptPayload = nullptr) const override;
-	virtual TSharedPtr<FMoviePipelineSurfaceQueue, ESPMode::ThreadSafe> CreateSurfaceQueueImpl(const FIntPoint& InSize, IViewCalcPayload* OptPayload = nullptr) const override;
+	UE_API virtual TWeakObjectPtr<UTextureRenderTarget2D> CreateViewRenderTargetImpl(const FIntPoint& InSize, IViewCalcPayload* OptPayload = nullptr) const override;
+	UE_API virtual TSharedPtr<FMoviePipelineSurfaceQueue, ESPMode::ThreadSafe> CreateSurfaceQueueImpl(const FIntPoint& InSize, IViewCalcPayload* OptPayload = nullptr) const override;
 
 protected:
-	void PostRendererSubmission(const FMoviePipelineRenderPassMetrics& InSampleState);
+	UE_API void PostRendererSubmission(const FMoviePipelineRenderPassMetrics& InSampleState);
 
 private:
 	/** Gets the typename hash used as part of the cryptomatte metadata. Eg, "cryptomatte/<typename_hash>/..." */
-	FString GetTypenameHash() const;
+	UE_API FString GetTypenameHash() const;
 
 public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Settings")
@@ -47,3 +49,5 @@ private:
 	TArray<FMoviePipelinePassIdentifier> ExpectedPassIdentifiers;
 	bool bPrevAllowSelectTranslucent;
 };
+
+#undef UE_API

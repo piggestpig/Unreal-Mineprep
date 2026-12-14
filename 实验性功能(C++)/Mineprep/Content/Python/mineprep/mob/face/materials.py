@@ -21,6 +21,8 @@ from .protocol import (
     _MOUTH_PUCKER_V,
     _MOUTH_PUCKER_X,
     _MOUTH_SHIFT_X,
+    _MOUTH_SHIFT_Y,
+    _MOUTH_ROUND_TAPER,
     _MOUTH_SMILE_X,
     _MOUTH_SMILE_Y,
     _MOUTH_WIDE_X,
@@ -203,7 +205,8 @@ if (UseMouth > 0.5 && Rect_Mouth.z > Rect_Mouth.x && Rect_Mouth.w > Rect_Mouth.y
     float mWide  = clamp(face_mouth_wide, -1.0, 1.0);
     float mSmile = clamp(face_mouth_smile, -1.0, 1.0);
     float mX     = clamp(face_mouth_x, -1.0, 1.0);
-    float active = max(max(abs(mOpen), abs(mWide)), max(abs(mSmile), abs(mX)));
+    float mY = clamp(face_mouth_y, -1.0, 1.0);
+    float active = max(abs(mY), max(max(abs(mOpen), abs(mWide)), max(abs(mSmile), abs(mX))));
 
     if (active < 0.01)
     {
@@ -217,13 +220,25 @@ if (UseMouth > 0.5 && Rect_Mouth.z > Rect_Mouth.x && Rect_Mouth.w > Rect_Mouth.y
     }
     else
     {
+        float mrW = mr.z - mr.x;
+        float mrH = mr.w - mr.y;
         float openPos   = max(0.0, mOpen);
         float openScale = max(0.0, 1.0 + mOpen);
-        float2 mc = 0.5 * (mr.xy + mr.zw) + float2(mX * 0.85, 0.25 * openPos);
-        float hw = max(0.30, 0.5 * (mr.z - mr.x) * (1.0 + 0.55 * mWide + 0.20 * abs(mSmile)));
-        float hh = 0.5 * (mr.w - mr.y) * openScale * (1.0 - 0.20 * saturate(abs(mSmile) - openPos * 2.0));
+        float bendAmp   = min(0.35, 0.45 * mrH);
+        float hhBase    = 0.5 * mrH * openScale * (1.0 - 0.20 * saturate(abs(mSmile) - openPos * 2.0));
+        float maxShiftX = min(0.85, 0.65 * mrW);
+        float maxShiftY = min(0.75, 0.75 * mrH);
+        if (mrH < 0.6)
+        {
+            float freeY = max(0.0, 0.47 - hhBase - 0.65 * bendAmp * abs(mSmile));
+            maxShiftY = min(maxShiftY, freeY);
+        }
+        float2 mc = 0.5 * (mr.xy + mr.zw) + float2(mX * maxShiftX, -maxShiftY * mY);
+        float hw = max(min(0.30, 0.25 * mrW), 0.5 * mrW * (1.0 + 0.55 * mWide + 0.20 * abs(mSmile)));
+        float hh = hhBase;
         float dx = (p.x - mc.x) / hw;
-        float bend = -mSmile * 0.35 * (dx * dx - 0.35);
+        hh *= 1.0 - 0.85 * saturate(dx * dx) * saturate(face_mouth_round) * openPos;
+        float bend = -mSmile * bendAmp * (dx * dx - 0.35);
         float py = p.y - bend;
         if (PixelSnap > 0.5)
         {
@@ -273,8 +288,12 @@ float sw = VCol.b * 2.0 - 1.0;
 float w  = (abs(sw) < 0.02) ? 0.0 : abs(sw);
 float mOpenPos = max(0.0, face_mouth_open);
 float mPucker  = max(0.0, -face_mouth_open);
+// Legacy mouths have zero alpha and use the original square-opening UV offsets.
+float vScale = VCol.a > 0.001 ? saturate(VCol.a * (255.0 / 48.0)) : 1.0;
+float roundOpen = VCol.a > 0.001 ? mOpenPos * saturate(face_mouth_round) : 0.0;
+float shiftY = VCol.a > 0.001 ? face_mouth_y : 0.0;
 float du_px = w * (xn * ({_MOUTH_WIDE_X} * face_mouth_wide + {_MOUTH_SMILE_X} * face_mouth_smile - {_MOUTH_PUCKER_X} * mPucker) + {_MOUTH_SHIFT_X} * face_mouth_x);
-float dv_px = w * ((sw >= 0.0 ? -{_MOUTH_OPEN_UP} : {_MOUTH_OPEN_DN}) * mOpenPos + (sw >= 0.0 ? {_MOUTH_PUCKER_V} : -{_MOUTH_PUCKER_V}) * mPucker - (xn * xn - 0.25) * {_MOUTH_SMILE_Y} * face_mouth_smile);
+float dv_px = w * vScale * ((sw >= 0.0 ? -{_MOUTH_OPEN_UP} : {_MOUTH_OPEN_DN}) * (mOpenPos - {_MOUTH_ROUND_TAPER} * xn * xn * roundOpen) + (sw >= 0.0 ? {_MOUTH_PUCKER_V} : -{_MOUTH_PUCKER_V}) * mPucker - (xn * xn - 0.25) * {_MOUTH_SMILE_Y} * face_mouth_smile - {_MOUTH_SHIFT_Y} * shiftY);
 return float2(du_px, dv_px) * invTex;
 """.strip()
 
@@ -650,6 +669,8 @@ def ensure_face3d_material(destination: str = FACE3D_CORE_MATERIAL, *, rebuild: 
     m_wide = add_scalar('face_mouth_wide', 0.0, '04_Face Curves', -1420, 760)
     m_smile = add_scalar('face_mouth_smile', 0.0, '04_Face Curves', -1420, 850)
     m_x = add_scalar('face_mouth_x', 0.0, '04_Face Curves', -1420, 940)
+    m_y = add_scalar('face_mouth_y', 0.0, '04_Face Curves', -1420, 1030)
+    m_round = add_scalar('face_mouth_round', 0.0, '04_Face Curves', -1420, 1120)
 
     vs_custom = mel.create_material_expression(mat, unreal.MaterialExpressionCustom, -940, -120)
     vs_custom.set_editor_property('description', 'Face3D_VS_DeltaUV')
@@ -662,6 +683,7 @@ def ensure_face3d_material(destination: str = FACE3D_CORE_MATERIAL, *, rebuild: 
         ('face_eye_wide', e_wide, ''),
         ('face_mouth_open', m_open, ''), ('face_mouth_wide', m_wide, ''),
         ('face_mouth_smile', m_smile, ''), ('face_mouth_x', m_x, ''),
+        ('face_mouth_y', m_y, ''), ('face_mouth_round', m_round, ''),
     ])
 
     vi = mel.create_material_expression(mat, unreal.MaterialExpressionVertexInterpolator, -620, -120)

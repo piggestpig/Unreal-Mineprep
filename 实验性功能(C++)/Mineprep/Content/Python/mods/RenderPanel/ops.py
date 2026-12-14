@@ -5,13 +5,12 @@ import re
 import warnings
 from copy import deepcopy
 from pathlib import Path
-from uuid import uuid4
 
 import mineprep
 import unreal
 from mineprep import i18n
 
-from . import encoding
+from . import encoding, render_cache, schema
 
 _PANEL = '渲染输出子面板'
 _TEMP_SEQUENCE = '/Game/Mineprep/Render/MC临时序列'
@@ -92,10 +91,15 @@ def _preset_settings(preset, *, sequence=None, frame=None, name=None, viewport=F
         if 'custom_fps' in overrides or 'fps_value' in overrides:
             raise ValueError(i18n('fps 不能与 custom_fps／fps_value 同时指定'))
         overrides.update(custom_fps=1, fps_value=fps)
-    unknown = overrides.keys() - (_CONTROLS.keys() | {'game_mode', 'actor_layers', 'data_layers', 'main_pass', 'default_layer', 'dlss_mask'})
+    unknown = overrides.keys() - (schema.ALL_SETTING_KEYS | _CONTROLS.keys())
     if unknown:
         raise ValueError(i18n('未知的渲染参数：{fields}').format(fields=', '.join(sorted(unknown))))
     s = deepcopy(preset['settings'])
+    if 'color' in overrides and 'color_mode' not in overrides:
+        s.pop('color_mode', None)
+    if 'warmup' in overrides or 'warmup_type' in overrides:
+        for key in schema.WARMUP_KEYS:
+            s.pop(key, None)
     s.update(deepcopy(overrides))
     if s['custom_fps'] == 1:
         value = s['fps_value']
@@ -118,9 +122,7 @@ def _preset_settings(preset, *, sequence=None, frame=None, name=None, viewport=F
     elif current_context:
         target = current
         if not target or not target.find_tracks_by_type(unreal.MovieSceneCameraCutTrack):
-            if kind == 'animation' and (not for_editor or target is not None):
-                if for_editor:
-                    return dict(s, map=_map_path(), sequence='', sequence_fallback='')
+            if kind == 'animation' and not for_editor:
                 raise ValueError(i18n('视频需要有效相机序列，或指定 viewport=True'))
             fallback = 'missing_camera_cut' if target else 'no_sequence'
             target = _sequence(_TEMP_SEQUENCE)
@@ -162,6 +164,80 @@ def render_preset(preset, *, sequence=None, frame=None, name=None, viewport=Fals
         from . import hdr
         return hdr._start_pair(s, on_done=on_done, notify=notify)
     return _start_animation(s, record['backend'], kind=kind, on_done=on_done, notify=notify)
+
+
+def capabilities():
+    """探测当前编辑器已加载的 C++ 插件与超分能力，供面板屏蔽不可用选项。"""
+    pano_cls = unreal.load_class(None, '/Script/MoviePipelineMaskRenderPass.MoviePipelinePanoramicPass')
+    pano_v2 = False
+    if pano_cls:
+        cdo = unreal.get_default_object(pano_cls)
+        try:
+            cdo.get_editor_property('CaptureLayout')
+            cdo.get_editor_property('ProjectionType')
+            pano_v2 = True
+        except Exception:
+            pano_v2 = False
+    dlss_cls = unreal.load_class(None, '/Script/DLSSMoviePipelineSupport.MoviePipelineDLSSSetting')
+    dlss_lib = getattr(unreal, 'DLSSLibrary', None)
+    dlss_ok = False
+    dlss_modes = {}
+    if dlss_cls:
+        try:
+            dlss_ok = True if dlss_lib is None else bool(dlss_lib.is_dlss_supported())
+        except Exception:
+            dlss_ok = False
+    if dlss_ok and dlss_lib is not None:
+        mode_enum = getattr(unreal, 'UDLSSMode', None)
+        for key, enum_name in (
+            ('dlaa', 'DLAA'), ('quality', 'QUALITY'), ('balanced', 'BALANCED'),
+            ('performance', 'PERFORMANCE'), ('ultra_performance', 'ULTRA_PERFORMANCE'),
+        ):
+            if mode_enum is not None and hasattr(mode_enum, enum_name):
+                try:
+                    supported, opt_sp, *_ = dlss_lib.get_dlss_mode_information(
+                        getattr(mode_enum, enum_name), unreal.Vector2D(0, 0))
+                    dlss_modes[key] = (bool(supported), float(opt_sp))
+                except Exception:
+                    dlss_modes[key] = (True, schema.UPSCALER_QUALITY_FALLBACK_SP[key])
+            else:
+                dlss_modes[key] = (True, schema.UPSCALER_QUALITY_FALLBACK_SP[key])
+    fsr4_cls = getattr(unreal, 'FSRMoviePipelineSettings', None)
+    fsr3_cls = getattr(unreal, 'FSR3MoviePipelineSettings', None)
+    try:
+        legacy_panel = mineprep.panel(_PANEL).target is not None
+    except Exception:
+        legacy_panel = False
+    return {
+        'pano_pass': pano_cls is not None,
+        'pano_v2': pano_v2,
+        'front_scale': pano_v2 and hasattr(cdo, 'front_face_scale'),
+        'dlss': dlss_ok,
+        'dlss_modes': dlss_modes,
+        'fsr': bool(fsr4_cls or fsr3_cls),
+        'fsr4': fsr4_cls is not None,
+        'fsr3': fsr3_cls is not None,
+        'filmic_hdr': getattr(unreal, 'MoviePipelineFilmicHDRSetting', None) is not None,
+        'filmic_mrg': getattr(unreal, 'MovieGraphFilmicHDRRenderPassNode', None) is not None,
+        'legacy_panel': legacy_panel,
+    }
+
+
+def default_settings():
+    """不依赖旧蓝图控件，按当前关卡与打开序列构造一份默认参数字典。"""
+    s = deepcopy(schema.DEFAULT_SETTINGS)
+    director = _director()
+    s['dlss_mask'] = int(director.get_editor_property('DLSS/FSR')) if director else 1
+    current = unreal.LevelSequenceEditorBlueprintLibrary.get_current_level_sequence()
+    cuts = current.find_tracks_by_type(unreal.MovieSceneCameraCutTrack) if current else []
+    s['sequence_fallback'] = 'missing_camera_cut' if current and not cuts else 'no_sequence' if not current else ''
+    s['sequence'] = current.get_path_name() if current and cuts else _TEMP_SEQUENCE
+    rate = _sequence(s['sequence']).get_display_rate()
+    s['sequence_rate'] = (rate.numerator, rate.denominator)
+    s['fps'] = int(s['fps_value']) if s['custom_fps'] == 1 else rate.numerator / rate.denominator
+    s['map'] = _map_path()
+    s.update(_runtime_settings())
+    return s
 
 
 def _director():
@@ -226,15 +302,22 @@ def read_settings():
     return settings
 
 
-def _validate(s):
+def _validate(s, backend='MRQ'):
     for key in ('width', 'height', 'spatial', 'temporal', 'fps'):
         if not math.isfinite(s[key]) or int(s[key]) < 1:
             raise ValueError(i18n('渲染参数 {key} 必须大于等于 1：{value}').format(key=str(key), value=str(s[key])))
     if not math.isfinite(s['warmup']) or int(s['warmup']) < 0:
         raise ValueError(i18n('暖场帧数不能为负数'))
     for key in ('codec', 'quality', 'hardware', 'color', 'stereo_format', 'warmup_type'):
+        if key == 'hardware' and s[key] == 'auto':
+            continue
         if s[key] < 0:
             raise ValueError(i18n('请先选择：{value}').format(value=str(_CONTROLS[key][0])))
+    if s.get('first_frame', 'keep') not in ('keep', 'skip', 'replace'):
+        raise ValueError(i18n('未知的首帧处理方式', 'Unknown first-frame mode'))
+    error = schema.capture_error(s, backend)
+    if error:
+        raise ValueError(error)
 
 
 def reset_output_name():
@@ -252,7 +335,7 @@ def reset_output_name():
     fps = values['fps_value'] if values['custom_fps'] == 1 else rate.numerator / rate.denominator
     if not math.isfinite(fps) or fps <= 0:
         raise ValueError('帧率必须是大于 0 的有限数值')
-    suffix = ('', '_HDR', '_ACES')[values['color']]
+    suffix = ('', '_HDR', '_ACES', '_Linear')[values['color']]
     if values['vr'] == 1:
         suffix += '_VR'
     if values['stereo'] == 1:
@@ -267,13 +350,220 @@ def reset_output_name():
 
 
 def _set(obj, **values):
-    for key, value in values.items():
-        obj.set_editor_property(key, value)
+    if values:
+        obj.set_editor_properties(values)
     return obj
 
 
 def _enum(cls, value):
     return next(item for item in cls if item.value == value)
+
+
+def _enum_named(cls, target_name):
+    norm = re.sub(r'[^a-z0-9]', '', str(target_name).lower())
+    for item in cls:
+        if re.sub(r'[^a-z0-9]', '', item.name.lower()) == norm:
+            return item
+    raise ValueError(f'Unknown enum value {target_name!r} for {cls}')
+
+
+def _query_dlss_screen_percentage(quality_key):
+    fallback = schema.UPSCALER_QUALITY_FALLBACK_SP.get(quality_key, 66.7)
+    dlss_lib = getattr(unreal, 'DLSSLibrary', None)
+    mode_enum = getattr(unreal, 'UDLSSMode', None)
+    enum_name = {
+        'dlaa': 'DLAA', 'quality': 'QUALITY', 'balanced': 'BALANCED',
+        'performance': 'PERFORMANCE', 'ultra_performance': 'ULTRA_PERFORMANCE',
+    }.get(quality_key)
+    if dlss_lib is not None and mode_enum is not None and enum_name and hasattr(mode_enum, enum_name):
+        try:
+            supported, opt_sp, *_ = dlss_lib.get_dlss_mode_information(
+                getattr(mode_enum, enum_name), unreal.Vector2D(0, 0))
+            return bool(supported), float(opt_sp) if opt_sp > 0 else fallback
+        except Exception:
+            pass
+    return True, fallback
+
+
+def _apply_console_variables(config, cvars):
+    cv_cls = getattr(unreal, 'MoviePipelineConsoleVariableSetting', None)
+    if not cvars or cv_cls is None:
+        return
+    cv = _setting(config, cv_cls, True)
+    for key, value in cvars.items():
+        if hasattr(cv, 'add_or_update_console_variable'):
+            cv.add_or_update_console_variable(key, float(value))
+        else:
+            existing = dict(cv.get_editor_property('console_variables') or {})
+            existing[key] = float(value)
+            cv.set_editor_property('console_variables', existing)
+
+
+def _apply_panoramic_properties(panoramic_pass, s, *, stereo):
+    stereo_format = type(panoramic_pass.get_editor_property('StereoOutputFormat'))
+    values = dict(StereoOutputFormat=_enum(stereo_format, s['stereo_format']),
+                  bStereo=stereo, bDisablePanoramic=s['vr'] == -1 or s['vr'] == 0 and stereo and s['platform'] == 'Mac',
+                  bAllocateHistoryPerPane=True, bFollowCameraOrientation=True)
+    # 探测新版 C++ 全景属性是否存在；未编译新版 C++ 时仅保留旧属性，不报错
+    has_v2 = False
+    try:
+        panoramic_pass.get_editor_property('CaptureLayout')
+        panoramic_pass.get_editor_property('ProjectionType')
+        has_v2 = True
+    except Exception:
+        has_v2 = False
+    front = float(s.get('pano_front_scale', 1)) if s.get('pano_projection') == 'equirect180' and s.get('pano_layout') == 'cubemap' else 1.
+    if hasattr(panoramic_pass, 'front_face_scale'):
+        values['FrontFaceScale'] = front
+    elif front != 1:
+        raise ValueError(i18n('正面增强需要新版全景插件'))
+    if not has_v2:
+        if s.get('pano_projection', 'equirect360') != 'equirect360':
+            raise ValueError(i18n('当前全景插件不支持所选投影'))
+        panoramic_pass.set_editor_properties(dict(values, NumHorizontalSteps=5 if stereo else 4, HorzFieldOfView=120.))
+        return
+
+    flat_pano = stereo and s['vr'] == -1
+    has_explicit_layout = 'pano_layout' in s
+    has_explicit_proj = 'pano_projection' in s
+    proj_key = str(s.get('pano_projection') or 'equirect360')
+    if flat_pano:
+        layout_key = 'pane_grid'
+    elif has_explicit_layout:
+        layout_key = str(s.get('pano_layout') or 'cubemap')
+    elif stereo and not has_explicit_proj:
+        layout_key = 'pane_grid'
+    else:
+        layout_key = 'cubemap'
+
+    proj_enum = type(panoramic_pass.get_editor_property('ProjectionType'))
+    layout_enum = type(panoramic_pass.get_editor_property('CaptureLayout'))
+    diag_enum = type(panoramic_pass.get_editor_property('DiagnosticMode'))
+
+    h_steps = int(s.get('pano_h_steps', 5 if stereo else 4))
+    v_steps = int(s.get('pano_v_steps', 3))
+    hfov = float(s.get('pano_hfov', 120.0 if (layout_key == 'pane_grid' and not flat_pano) else 0.0))
+    vfov = float(s.get('pano_vfov', 0.0))
+    # 防止 360 ODS 4 步配 0 自动 FOV 出现 90° 无重叠细缝
+    if layout_key == 'pane_grid' and not flat_pano and proj_key == 'equirect360' and h_steps == 4 and hfov <= 0.0:
+        hfov = 120.0
+
+    values.update(
+        ProjectionType=_enum_named(proj_enum, schema.PROJECTION_TO_CPP.get(proj_key, 'Equirectangular360')),
+        CaptureLayout=_enum_named(layout_enum, schema.LAYOUT_TO_CPP.get(layout_key, 'Cubemap')),
+        CubemapFaceFOV=float(s.get('pano_face_fov', 96.0)),
+        NumHorizontalSteps=max(1, h_steps),
+        NumVerticalSteps=max(1, v_steps),
+        HorzFieldOfView=hfov,
+        VertFieldOfView=vfov,
+        EyeSeparation=float(s.get('pano_eye_separation', 6.4)),
+        EyeConvergenceDistance=float(s.get('pano_convergence', 1000000000.0)),
+        bUsePoleMerge=bool(s.get('pano_pole_merge', False)) and stereo and layout_key == 'pane_grid' and not flat_pano,
+        PoleMergeStartAngle=float(s.get('pano_pole_start', 50.0)),
+        PoleMergeEndAngle=float(s.get('pano_pole_end', 75.0)),
+        LongitudeMin=float(s.get('pano_lon_min', -180.0)),
+        LongitudeMax=float(s.get('pano_lon_max', 180.0)),
+        LatitudeMin=float(s.get('pano_lat_min', -90.0)),
+        LatitudeMax=float(s.get('pano_lat_max', 90.0)),
+        FisheyeFOV=float(s.get('pano_fisheye_fov', 180.0)),
+        bShareOriginViewStates=True,
+        bFixStereoViewStateIndex=True,
+        DiagnosticMode=_enum_named(diag_enum, schema.DIAGNOSTIC_TO_CPP.get(str(s.get('pano_diagnostic') or 'none'), 'None')),
+    )
+    panoramic_pass.set_editor_properties(values)
+
+
+def _configure_upscaler(config, s, *, panoramic, includes_alpha):
+    # 先关闭继承自旧预设的超分节点
+    for existing in config.get_user_settings():
+        if existing.get_class().get_path_name() in (
+                '/Script/DLSSMoviePipelineSupport.MoviePipelineDLSSSetting',
+                '/Script/FSRMovieRenderPipeline.FSRMoviePipelineSettings',
+                '/Script/FSR3MovieRenderPipeline.FSR3MoviePipelineSettings'):
+            existing.set_is_enabled(False)
+
+    mode = str(s.get('upscaler') or 'director').strip().lower()
+    quality_key = str(s.get('upscaler_quality') or 'quality').strip().lower()
+    key_to_bit = {'dlaa': 1, 'quality': 2, 'balanced': 3, 'performance': 4, 'ultra_performance': 5}
+    bit_to_key = {v: k for k, v in key_to_bit.items()}
+    cvars = schema.tsr_vram_cvars(s, includes_alpha=includes_alpha)
+
+    if mode in ('tsr_native', 'tsr_low_vram'):
+        # 显式选择 TSR：强制覆写抗锯齿为 TSR 且锁定 r.ScreenPercentage=100，避免继承导播台/项目旧值
+        aa = config.find_setting_by_class(unreal.MoviePipelineAntiAliasingSetting)
+        if aa is not None:
+            aa_method = getattr(unreal, 'AntiAliasingMethod', None)
+            tsr_enum = getattr(aa_method, 'AAM_TSR', None) if aa_method is not None else None
+            if tsr_enum is not None:
+                _set(aa, override_anti_aliasing=True, anti_aliasing_method=tsr_enum)
+        cvars['r.ScreenPercentage'] = 100.0
+        _apply_console_variables(config, cvars)
+        return
+
+    if mode == 'director':
+        mask = int(s.get('dlss_mask', 0))
+        bit = (mask & -mask).bit_length() if mask > 0 else 0
+        if not (1 <= bit <= 5):
+            _apply_console_variables(config, cvars)
+            return
+        quality_key = bit_to_key[bit]
+        want_dlss, want_fsr = True, True
+        # 导播台选中 DLSS/FSR 时不再叠加 TSR 历史缓冲 CVar
+        cvars = {}
+    elif mode == 'dlss':
+        bit = key_to_bit.get(quality_key, 2)
+        want_dlss, want_fsr = True, False
+        cvars = {}
+    elif mode == 'fsr':
+        bit = key_to_bit.get(quality_key, 2)
+        want_dlss, want_fsr = False, True
+        cvars = {}
+    else:
+        _apply_console_variables(config, cvars)
+        return
+
+    if want_dlss:
+        dlss = unreal.load_class(None, '/Script/DLSSMoviePipelineSupport.MoviePipelineDLSSSetting')
+        if dlss:
+            supported, opt_sp = _query_dlss_screen_percentage(quality_key)
+            if not supported and mode == 'dlss':
+                raise RuntimeError(i18n('当前显卡或驱动不支持 DLSS 档位：{mode}').format(mode=quality_key))
+            _setting(config, dlss, DLSSQuality=_enum(unreal.MoviePipelineDLSSQuality, 0 if bit == 1 else bit))
+            # 在首帧采样前提前对齐 r.ScreenPercentage，防止导播台 DLAA 与 MRQ 档位不一致导致 20 个 NGX 实例
+            if panoramic or mode == 'dlss':
+                cvars['r.ScreenPercentage'] = opt_sp
+            _apply_console_variables(config, cvars)
+            return
+        if mode == 'dlss':
+            raise RuntimeError(i18n('未安装 DLSS MoviePipeline 插件，请改选其他超分或 TSR 模式'))
+
+    if want_fsr:
+        fsr4 = getattr(unreal, 'FSRMoviePipelineSettings', None) or unreal.load_class(None, '/Script/FSRMovieRenderPipeline.FSRMoviePipelineSettings')
+        if fsr4:
+            cdo = unreal.get_default_object(fsr4)
+            for candidate in ('QualityMode', 'FSRQuality', 'FSR4Quality'):
+                try:
+                    qtype = type(cdo.get_editor_property(candidate))
+                    _setting(config, fsr4, **{candidate: _enum(qtype, bit)})
+                    break
+                except Exception:
+                    continue
+            else:
+                _setting(config, fsr4)
+            cvars['r.ScreenPercentage'] = schema.UPSCALER_QUALITY_FALLBACK_SP.get(quality_key, 66.7)
+            _apply_console_variables(config, cvars)
+            return
+        fsr3 = getattr(unreal, 'FSR3MoviePipelineSettings', None) or unreal.load_class(None, '/Script/FSR3MovieRenderPipeline.FSR3MoviePipelineSettings')
+        if fsr3:
+            quality_type = type(unreal.get_default_object(fsr3).get_editor_property('FSR3Quality'))
+            _setting(config, fsr3, FSR3Quality=_enum(quality_type, bit))
+            if panoramic or mode == 'fsr':
+                cvars['r.ScreenPercentage'] = schema.UPSCALER_QUALITY_FALLBACK_SP.get(quality_key, 66.7)
+            _apply_console_variables(config, cvars)
+            return
+        if mode == 'fsr':
+            raise RuntimeError(i18n('未安装 FSR MoviePipeline 插件，请改选 DLSS 或 TSR 模式'))
+    _apply_console_variables(config, cvars)
 
 
 def _setting(config, cls, enabled=True, **values):
@@ -319,6 +609,27 @@ def still_settings(settings, frame):
     return result
 
 
+def resolve_color(s, *, filmic_available=None):
+    mode = schema.effective_color_mode(s)
+    if s.get('color_mode'):
+        schema.apply_color_mode(s, mode)
+    if mode == 'filmic_hdr':
+        if filmic_available is None:
+            filmic_available = getattr(unreal, 'MoviePipelineFilmicHDRSetting', None) is not None
+        if not filmic_available:
+            schema.apply_color_mode(s, 'ocio_hdr')
+            mineprep.warn(i18n('Filmic HDR 不可用，已切换至 ACES HDR。', 'Filmic HDR unavailable. Using ACES HDR.'))
+    if mode in ('filmic_hdr', 'linear') and not s['image_formats'] & 12:
+        s['image_formats'] = 4
+
+
+def ocio_asset():
+    asset = unreal.load_asset('/Game/Mineprep/Render/ACES_OCIO')
+    if not asset:
+        raise RuntimeError(i18n('缺少 ACES_OCIO 色彩配置。', 'Missing ACES_OCIO color configuration.'))
+    return asset
+
+
 def build_config(settings):
     """根据渲染设置字典构建临时的 MoviePipelinePrimaryConfig 与输出目录路径（不修改现有资产或队列）。"""
     return _build_config(settings)
@@ -326,7 +637,10 @@ def build_config(settings):
 
 def _build_config(settings, base=None):
     s = dict(settings)
-    if s.get('background_encode') == 1 and s['video'] == 1 and not s['image_formats'] & 15:
+    resolve_color(s)
+    color_mode = schema.effective_color_mode(s)
+    filmic_hdr = color_mode == 'filmic_hdr'
+    if encoding.uses_file_list(s) and s['video'] == 1 and not s['image_formats'] & 15:
         s['image_formats'] = 4 if s['hdr'] == 1 else 1
     numerator, denominator = s['sequence_rate']
     s['fps'] = int(s['fps_value']) if s['custom_fps'] == 1 else numerator / denominator
@@ -337,9 +651,9 @@ def _build_config(settings, base=None):
     folder, stem = encoding.output_name(s['name'])
     output_dir = str(Path(s['project_dir']) / 'Saved' / 'MovieRenders' / folder).replace('\\', '/')
     stereo = s['stereo'] == 1
-    flat_stereo = stereo and s['vr'] == 0 and s['platform'] in ('Windows', 'Linux')
+    flat_stereo = encoding.is_flat_stereo_ndisplay(s)
     panoramic = s['vr'] == 1 or stereo and (s['vr'] == -1 or s['platform'] == 'Mac')
-    panoramic_separate = stereo and (s['vr'] in (-1, 1) or s['platform'] == 'Mac') and s['stereo_format'] == 0
+    panoramic_separate = encoding.is_panoramic_separate(s)
     suffix = '_{render_pass}_{camera_name}' if flat_stereo else '_{render_pass}' if panoramic_separate else ''
     config = unreal.MoviePipelinePrimaryConfig()
     if base is not None:
@@ -358,26 +672,28 @@ def _build_config(settings, base=None):
         _set(output, bUseCustomPlaybackRange=True, CustomStartFrame=int(s['frame']),
              CustomEndFrame=int(s['frame']) + 1, FrameNumberOffset=0,
              FileNameFormat=stem + '.{frame_number}' + suffix)
+    warm = schema.warmup_values(s)
+    engine, render = int(warm['engine_warmup']), int(warm['render_warmup'])
+    if min(engine, render) < 0:
+        raise ValueError(i18n('暖场帧数不能为负数'))
+    sync = engine > 0 and bool(warm['render_warmup_frames'])
+    # The final synced engine tick uses RenderWarmUpCount instead of the usual one sample.
     _setting(config, unreal.MoviePipelineAntiAliasingSetting,
              SpatialSampleCount=int(s['spatial']), TemporalSampleCount=int(s['temporal']),
-             RenderWarmUpCount=int(s['warmup']) if s['warmup_type'] >= 1 else 0,
-             bRenderWarmUpFrames=s['warmup_type'] == 1,
-             EngineWarmUpCount=2 if s['warmup_type'] == 1 else int(s['warmup']))
+             RenderWarmUpCount=max(render, int(sync)), bRenderWarmUpFrames=sync,
+             EngineWarmUpCount=engine)
+    includes_alpha = s['spatial'] + s['temporal'] >= 3
     layer_values = dict(
-        bAccumulatorIncludesAlpha=s['spatial'] + s['temporal'] >= 3,
+        bAccumulatorIncludesAlpha=includes_alpha,
         bRenderMainPass=s['main_pass'] or s['layers'] != 1,
         bAddDefaultLayer=s['default_layer'],
         ActorLayers=[unreal.ActorLayer(name=name) for name in s['actor_layers']] if s['layers'] == 1 else [],
         DataLayers=[unreal.SoftObjectPath(path) for path in s['data_layers']] if s['layers'] == 1 else [])
     _setting(config, unreal.MoviePipelineDeferredPassBase,
              s['vr'] != 1 and not stereo, **layer_values)
-    panoramic_pass = _optional(config, '/Script/MoviePipelineMaskRenderPass.MoviePipelinePanoramicPass', panoramic,
-                               bStereo=stereo, bDisablePanoramic=s['vr'] == -1 or s['vr'] == 0 and stereo and s['platform'] == 'Mac',
-                               NumHorizontalSteps=5 if stereo else 4, HorzFieldOfView=120.,
-                               bAllocateHistoryPerPane=True, bFollowCameraOrientation=True)
+    panoramic_pass = _optional(config, '/Script/MoviePipelineMaskRenderPass.MoviePipelinePanoramicPass', panoramic)
     if panoramic_pass:
-        stereo_format = type(panoramic_pass.get_editor_property('StereoOutputFormat'))
-        _set(panoramic_pass, StereoOutputFormat=_enum(stereo_format, s['stereo_format']))
+        _apply_panoramic_properties(panoramic_pass, s, stereo=stereo)
     _optional(config, '/Script/DisplayClusterMoviePipeline.DisplayClusterMoviePipelineViewportPassBase',
               stereo and s['vr'] == 0, **layer_values)
     _optional(config, '/Script/DisplayClusterMoviePipeline.DisplayClusterMoviePipelineSettings',
@@ -385,8 +701,11 @@ def _build_config(settings, base=None):
     formats = s['image_formats']
     _setting(config, unreal.MoviePipelineImageSequenceOutput_PNG, bool(formats & 1) and not route['native'])
     _setting(config, unreal.MoviePipelineImageSequenceOutput_JPG, bool(formats & 2) and not route['native'])
+    exr_comp = (unreal.EXRCompressionFormat.DWAA if formats & 8
+                else unreal.EXRCompressionFormat.ZIP if filmic_hdr
+                else unreal.EXRCompressionFormat.NONE)
     _setting(config, unreal.MoviePipelineImageSequenceOutput_EXR, bool(formats & 12) and not route['native'],
-             bMultilayer=bool(formats & 8), Compression=unreal.EXRCompressionFormat.DWAA if formats & 8 else unreal.EXRCompressionFormat.NONE)
+             bMultilayer=bool(formats & 8), Compression=exr_comp)
     _setting(config, unreal.MoviePipelineWaveOutput, s['audio'] == 1)
     _optional(config, '/Script/MovieRenderPipelineMP4Encoder.MoviePipelineMP4EncoderOutput',
               route['native'] and s['codec'] == 0,
@@ -397,15 +716,15 @@ def _build_config(settings, base=None):
         codec = type(prores_output.get_editor_property('Codec'))
         _set(prores_output, Codec=_enum(codec, s['quality'] + 1))
     _setting(config, unreal.MoviePipelineCommandLineEncoder,
-             route['ffmpeg'] and not s.get('single_frame') and not encoding.uses_background(s),
+             route['ffmpeg'] and not s.get('single_frame') and not encoding.uses_file_list(s),
              Quality=_enum(unreal.MoviePipelineEncodeQuality, s['quality']),
              AdditionalCommandLineArgs='' if s.get('single_frame') else encoding.build_command(s, s['project_dir']),
              bDeleteSourceFiles=s['delete_source'] == 1,
              bSkipEncodeOnRenderCanceled=False, bWriteEachFrameDuration=False)
     ocio = unreal.OpenColorIODisplayConfiguration()
-    if s['color'] in (1, 2):
+    if not filmic_hdr and s['color'] in (1, 2):
         conversion = unreal.OpenColorIOColorConversionSettings(
-            configuration_source=unreal.load_asset('/Game/Mineprep/Render/ACES_OCIO'),
+            configuration_source=ocio_asset(),
             source_color_space=unreal.OpenColorIOColorSpace(color_space_name='Working Color Space', family_name='UE'))
         if s['color'] == 1:
             conversion.destination_display_view = unreal.OpenColorIODisplayView(
@@ -414,27 +733,22 @@ def _build_config(settings, base=None):
             conversion.destination_color_space = unreal.OpenColorIOColorSpace(color_space_name='ACEScg', family_name='ACES')
         ocio.is_enabled = True
         ocio.color_configuration = conversion
-    _setting(config, unreal.MoviePipelineColorSetting, s['color'] != 0,
-             OCIOConfiguration=ocio, bDisableToneCurve=s['color'] != 0)
+    _setting(config, unreal.MoviePipelineColorSetting, (not filmic_hdr) and s['color'] != 0,
+             OCIOConfiguration=ocio, bDisableToneCurve=(not filmic_hdr) and s['color'] != 0)
+    filmic_cls = getattr(unreal, 'MoviePipelineFilmicHDRSetting', None)
+    if filmic_hdr:
+        # 平面与平面 3D 直接输出 Rec.2020 PQ；全景拼接输出线性 scRGB 后再由 FFmpeg 转 PQ
+        _setting(config, filmic_cls, True,
+                 PeakNits=float(s.get('filmic_peak_nits', 1000.0)),
+                 PaperWhiteNits=float(s.get('filmic_paper_white', 203.0)),
+                 bOutputPQ=(int(s.get('vr', 0)) != 1))
+    elif filmic_cls is not None:
+        for existing in config.get_user_settings():
+            if existing.get_class() == filmic_cls:
+                existing.set_is_enabled(False)
     _setting(config, unreal.MoviePipelineGameOverrideSetting,
              bCinematicQualitySettings=False, SoftGameModeOverride=_game_mode(s))
-    # 读取最低有效位对应的档位序号 (1~5)；未安装 DLSS 时回退到 FSR3
-    for existing in config.get_user_settings():
-        if existing.get_class().get_path_name() in (
-                '/Script/DLSSMoviePipelineSupport.MoviePipelineDLSSSetting',
-                '/Script/FSR3MovieRenderPipeline.FSR3MoviePipelineSettings'):
-            existing.set_is_enabled(False)
-    mask = s['dlss_mask']
-    bit = (mask & -mask).bit_length() if mask > 0 else 0
-    if 1 <= bit <= 5:
-        dlss = unreal.load_class(None, '/Script/DLSSMoviePipelineSupport.MoviePipelineDLSSSetting')
-        if dlss:
-            _setting(config, dlss, DLSSQuality=_enum(unreal.MoviePipelineDLSSQuality, 0 if bit == 1 else bit))
-        else:
-            fsr = unreal.load_class(None, '/Script/FSR3MovieRenderPipeline.FSR3MoviePipelineSettings')
-            if fsr:
-                quality_type = type(unreal.get_default_object(fsr).get_editor_property('FSR3Quality'))
-                _setting(config, fsr, FSR3Quality=_enum(quality_type, bit))
+    _configure_upscaler(config, s, panoramic=panoramic, includes_alpha=includes_alpha)
     config.initialize_transient_settings()
     return config, output_dir
 
@@ -456,14 +770,20 @@ def _apply_render_settings(s):
     _apply_encoder_settings(s)
     director = _director() or mineprep.BPLib('导播台')
     if director:
-        director.set_editor_property('HDR渲染', unreal.CheckBoxState.CHECKED if s['hdr'] == 1 else unreal.CheckBoxState.UNCHECKED)
+        legacy_hdr = s['hdr'] == 1 and schema.effective_color_mode(s) != 'filmic_hdr'
+        director.set_editor_property('HDR渲染', unreal.CheckBoxState.CHECKED if legacy_hdr else unreal.CheckBoxState.UNCHECKED)
 
 
 def update_render_config(settings=None, *, preserve_extra=True):
-    """更新会话设置，并在旧 MRQ 预设仍存在时保存它。"""
+    """更新会话设置，并在旧 MRQ 预设仍存在时保存它；旧面板触发时若 RenderPanel 已打开则自动同步参数。"""
     _idle_subsystem()
-    s = read_settings() if settings is None else prepare_settings(settings)
-    return _save_render_config(s, preserve_extra)
+    from_legacy = settings is None
+    s = read_settings() if from_legacy else prepare_settings(settings)
+    result = _save_render_config(s, preserve_extra)
+    if from_legacy:
+        from . import batch
+        batch.sync_from_legacy(s)
+    return result
 
 
 def _transcode_still(s, state):
@@ -480,7 +800,7 @@ def _transcode_still(s, state):
             raise RuntimeError('静帧转码没有收到本次渲染的图片文件')
         return
     background = bool(state.get('background_still'))
-    cache = Path(state['cache_dir']) if background else Path(s['project_dir']) / 'cache' / 'RenderPanelStill' / uuid4().hex
+    cache = Path(state['cache_dir']) if background else render_cache.new_path(s['project_dir'], 'RenderPanelStill')
     cache.mkdir(parents=True, exist_ok=True)
     prefs = hdr._context(None)  # 复用工具路径、进程等待和可取消提示。
     notice = hdr._ProcessingNotice('静帧图片转码')
@@ -546,16 +866,14 @@ def _apply_encoder_settings(s):
     if not Path(executable).is_file():
         raise RuntimeError(i18n('找不到 ffmpeg：{executable}').format(executable=str(executable)))
     executable = executable.replace('\\', '/')
-    if not encoding.uses_background(s):
-        cdo = unreal.get_default_object(unreal.MoviePipelineCommandLineEncoderSettings.static_class())
-        _set(cdo, ExecutablePath=executable,
-             CommandLineFormat='-hide_banner -y -loglevel error {AdditionalLocalArgs}',
-             VideoCodec='libx265', AudioCodec='aac',
-             OutputFileExtension=s['container'] if s['video'] == 1 else s['image_transcode'].lower())
-    command_settings = s
-    if s.get('background_encode') == 1 and s['video'] == 1 and not s['image_formats'] & 15:
-        command_settings = dict(s, image_formats=4 if s['hdr'] == 1 else 1)
-    command = encoding.build_command(command_settings, s['project_dir'])
+    if encoding.uses_file_list(s):
+        return  # video.run logs the final command with the actual filenames.
+    cdo = unreal.get_default_object(unreal.MoviePipelineCommandLineEncoderSettings.static_class())
+    _set(cdo, ExecutablePath=executable,
+         CommandLineFormat='-hide_banner -y -loglevel error {AdditionalLocalArgs}',
+         VideoCodec='libx265', AudioCodec='aac',
+         OutputFileExtension=s['container'] if s['video'] == 1 else s['image_transcode'].lower())
+    command = encoding.build_command(s, s['project_dir'])
     unreal.log(f'{encoding.quote(executable)} -hide_banner -y -loglevel error {command}')
 
 
@@ -574,7 +892,10 @@ def _on_output(state, data):
     for shot in data.graph_data:
         for output in shot.render_layer_data.values():
             paths.extend(str(path) for path in output.file_paths)
-    state.update(output_files=paths, job_success=bool(data.success))
+    state['output_files'] = paths
+    # UE 5.8 PIE copies only GraphData for MRG. The executor reports actual job completion.
+    if state.get('backend') != 'MRG':
+        state['job_success'] = bool(data.success)
 
 
 def _on_error(state, executor, pipeline, fatal, text):
@@ -627,10 +948,13 @@ def _release_task(state):
 def _check_background_output(s):
     if not _background:
         return
-    target = tuple(part.casefold() for part in encoding.output_name(s['name']))
+    def targets(settings):
+        folder, name = encoding.output_name(settings['name'])
+        return {(folder.casefold(), stem.casefold()) for stem in (name, *encoding.video_stems(settings, name))}
+    requested = targets(s)
     for state in _background.values():
-        if state.get('output_key') == target:
-            previous = state.get('settings', {})
+        previous = state['settings']
+        if requested & targets(previous):
             if s.get('single_frame') and previous.get('single_frame') and s['frame'] != previous['frame']:
                 continue
             raise RuntimeError('此输出名称仍在后台处理中，请更改输出名称或等待编码结束')
@@ -675,13 +999,15 @@ def _render_task(state, subsystem):
     try:
         s = state['settings']
         backend = state['backend']
+        resolve_color(s)
         if backend == 'MRG':
             from . import mrg
             config, output_dir = mrg.build_config(s)
         else:
             config, output_dir = build_config(s)
         background = encoding.uses_background(s)
-        if background:
+        managed = encoding.uses_file_list(s)
+        if managed:
             from . import video
             video.prepare(state, config, backend, output_dir)
         sequence = _sequence(s['sequence'])
@@ -701,8 +1027,16 @@ def _render_task(state, subsystem):
                 director.call_method('刷新状态', ())
             yield 0
             _release_render(state)
-            if not s.get('single_frame'):
-                yield from video.encode(state)
+        if managed and not s.get('single_frame'):
+            yield from video.encode(state)
+            if not state['success'] and s['video'] == 1:
+                if state.get('encoded_files'):
+                    mineprep.warn(i18n('渲染已中断，已导出部分视频，原图保留在 {path}',
+                                      'Render interrupted. Partial video saved. Source frames kept in {path}').format(path=state['cache_dir']))
+                else:
+                    s = dict(s, open_after=False)
+                    mineprep.warn(i18n('未生成视频，请检查本次缓存：{path}',
+                                      'No video produced. Check the job cache: {path}').format(path=state['cache_dir']))
         if s.get('single_frame') and s['image_transcode'] != 'No':
             yield from _transcode_still(s, state)
         # 正常完成或中途取消均通过回调收尾，不将用户在 UE 窗口取消渲染视为异常
@@ -718,7 +1052,7 @@ def _render_task(state, subsystem):
         result = {'success': state['success'], 'output_dir': output_dir, 'errors': state['errors']}
         if s.get('single_frame'):
             result.update(converted_files=state.get('converted_files', []), cancelled=state.get('cancelled', False))
-        if background and not s.get('single_frame'):
+        if managed and not s.get('single_frame'):
             result.update(output_files=state.get('encoded_files', []), cancelled=state.get('cancelled', False))
         return result
     finally:
@@ -734,21 +1068,23 @@ def _render_config(state, subsystem, config, sequence, backend='MRQ'):
     error_cb = lambda ex, pipeline, fatal, text: _on_error(state, ex, pipeline, fatal, text)
     settings = state.get('settings', {})
     capture_output = bool(settings.get('single_frame') and settings.get('image_transcode', 'No') != 'No'
-                          or encoding.uses_background(settings))
+                          or encoding.uses_file_list(settings))
     output_cb = lambda data: _on_output(state, data)
     executor.on_executor_finished_delegate.add_callable(finished_cb)
     executor.on_executor_errored_delegate.add_callable(error_cb)
     if capture_output:
         executor.on_individual_job_work_finished_delegate.add_callable(output_cb)
     try:
-        queue = subsystem.get_queue()
-        queue.delete_all_jobs()
+        # 使用私有队列提交，避免清空编辑器原有的 MRQ 队列。
+        queue = unreal.MoviePipelineQueue()
         job = unreal.MoviePipelineEditorLibrary.create_job_from_sequence(queue, sequence)
+        if settings.get('map'):
+            job.map = unreal.SoftObjectPath(settings['map'])
         if backend == 'MRG':
             job.set_graph_preset(config)
         else:
             job.set_configuration(config)
-        subsystem.render_queue_with_executor_instance(executor)
+        subsystem.render_queue_instance_with_executor_instance(queue, executor)
         while not state['finished']:
             yield 0.1
     finally:

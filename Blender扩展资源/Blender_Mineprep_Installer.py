@@ -41,6 +41,7 @@ class MineprepProperties(bpy.types.PropertyGroup):
     exp_basic: bpy.props.BoolProperty(default=True)
     exp_material: bpy.props.BoolProperty(default=True)
     exp_vr3d: bpy.props.BoolProperty()
+    exp_legacy: bpy.props.BoolProperty()
     ini_ffmpeg: bpy.props.BoolProperty()
     ini_memory: bpy.props.BoolProperty(default=False)
     blendable_gbuffer: bpy.props.BoolProperty()
@@ -70,13 +71,14 @@ mineprep_dir = join(file_dir, 'Mineprep')
 exp_dir = join(file_dir, '实验性功能(C++)', 'Mineprep')
 material_dir = join(file_dir, '实验性功能(C++)', 'InlineMaterialInstance')
 vr3d_dir = join(file_dir, '实验性功能(C++)', 'MoviePipelineMaskRenderPass')
+legacy_dir = join(file_dir, '实验性功能(C++)', 'LegacyMobs')
 blender_path = bpy.app.binary_path
 resource_pack_path = join(file_dir, 'Blender扩展资源', 'mc_default')
 
 localization = {
     'zh_CN': {
         1: "\n\n⚠ ⚠ ⚠ ⚠ ⚠\n\n安装路径为空！\n\n⚠ ⚠ ⚠ ⚠ ⚠",
-        2: "---Mineprep v0.7-pre1 安装向导---".replace("Mineprep", "Mineprep Lite" if lite_only else "Mineprep"),
+        2: "---Mineprep v0.8-pre1 安装向导---".replace("Mineprep", "Mineprep Lite" if lite_only else "Mineprep"),
         3: "欢迎使用Mineprep！",
         4: "· 实验性功能适用于 Windows UE5.8",
         5: "· 非实验性功能也许能兼容其他平台和高版本引擎",
@@ -114,13 +116,14 @@ localization = {
         37: "优化性能，降低默认画质",
         38: "仅安装核心功能（跳过90%预设素材）",
         39: "自定义资源包",
+        40: "旧版生物（将在1.0版本前移除）",
         41: "目录不存在或为空，将复制默认资源包",
         42: "目录已有内容，直接使用",
         43: "资源包路径需要是文件夹"
     },
     'en_US': {
         1: "\n\n⚠ ⚠ ⚠ ⚠ ⚠\n\nInstall path is empty!\n\n⚠ ⚠ ⚠ ⚠ ⚠",
-        2: "---Mineprep v0.7-pre1 Installer---".replace("Mineprep", "Mineprep Lite" if lite_only else "Mineprep"),
+        2: "---Mineprep v0.8-pre1 Installer---".replace("Mineprep", "Mineprep Lite" if lite_only else "Mineprep"),
         3: "Welcome to Mineprep!",
         4: "· The experimental features are exclusive to Windows UE5.8",
         5: "· Non-experimental features may be compatible with Mac and higher engine version",
@@ -158,13 +161,14 @@ localization = {
         37: "Optimize performance, reduce default image quality",
         38: "Install core features only (skip 90% of preset assets)",
         39: "Custom resource pack",
+        40: "Legacy mobs (removed before 1.0)",
         41: "Folder is missing or empty; the default pack will be copied",
         42: "Folder contains files; use it without copying",
         43: "Resource pack path must be a folder"
     },
     'zh_TW': {
         1: "\n\n⚠ ⚠ ⚠ ⚠ ⚠\n\n安裝路徑為空！\n\n⚠ ⚠ ⚠ ⚠ ⚠",
-        2: "---Mineprep v0.7-pre1 安裝嚮導---".replace("Mineprep", "Mineprep Lite" if lite_only else "Mineprep"),
+        2: "---Mineprep v0.8-pre1 安裝嚮導---".replace("Mineprep", "Mineprep Lite" if lite_only else "Mineprep"),
         3: "歡迎使用Mineprep！",
         4: "· 實驗性功能適用於 Windows UE5.8 (Windows)",
         5: "· 非實驗性功能也許能兼容其他平台和高版本引擎",
@@ -202,6 +206,7 @@ localization = {
         37: "優化性能，降低默認畫質",
         38: "僅安裝核心功能（跳過90%預設素材）",
         39: "自訂資源包",
+        40: "舊版生物（將在1.0版本前移除）",
         41: "目錄不存在或為空，將複製預設資源包",
         42: "目錄已有內容，直接使用",
         43: "資源包路徑需要是資料夾"
@@ -577,7 +582,7 @@ def est_size():
     except NotADirectoryError:
         return loc(43)
     cache_key = (mc.lite_version, mc.core_only, mc.ini_ffmpeg, mc.skip_other_platform, mc.install_mode,
-                 mc.exp_basic, mc.exp_material, mc.exp_vr3d, pack_target, copy_pack)
+                 mc.exp_basic, mc.exp_material, mc.exp_vr3d, mc.exp_legacy, pack_target, copy_pack)
     if cache_key in _size_cache:
         return _size_cache[cache_key]
 
@@ -590,10 +595,15 @@ def est_size():
     total += get_mineprep_dir_size(mineprep_dir, skip)
     if mc.exp_basic:
         total += get_dir_size(exp_dir, skip)
+    else:
+        # Content（含 Python）无论是否安装 C++ 模块都会复制
+        total += get_dir_size(join(exp_dir, 'Content'), skip)
     if mc.exp_material:
         total += get_dir_size(material_dir, skip)
     if mc.exp_vr3d:
         total += get_dir_size(vr3d_dir, skip)
+    if mc.exp_legacy:
+        total += get_dir_size(legacy_dir, skip)
     if copy_pack:
         total += get_dir_size(resource_pack_path, set())
 
@@ -700,6 +710,8 @@ def install():
         shutil.copytree(material_dir, join(install_path, 'Plugins', 'InlineMaterialInstance'), dirs_exist_ok=True, ignore=ignored_files)
     if mc.exp_vr3d:
         shutil.copytree(vr3d_dir, join(install_path, 'Plugins', 'MoviePipelineMaskRenderPass'), dirs_exist_ok=True, ignore=ignored_files)
+    if mc.exp_legacy:
+        shutil.copytree(legacy_dir, join(install_path, 'Plugins', 'LegacyMobs'), dirs_exist_ok=True, ignore=ignored_files)
 
     #修改插件配置文件
     mineprep_ini = join(install_path, 'Content', 'Mineprep', 'Mineprep_config.txt')
@@ -825,6 +837,20 @@ class CustomButton(bpy.types.Operator):
             exec(self.press)
         return {'FINISHED'}
 
+# 延迟打开安装界面，避免继承欢迎页弹窗的上下文（Blender 5.3）。
+def open_installer(mode):
+    mc.install_mode = mode
+
+    def callback():
+        if mode == 1:
+            bpy.ops.dialog.installer1('INVOKE_DEFAULT')
+        else:
+            bpy.ops.dialog.installer2('INVOKE_DEFAULT')
+        return None
+
+    bpy.app.timers.register(callback, first_interval=0.01)
+
+
 class Welcome(bpy.types.Operator):
     bl_idname = "dialog.welcome"
     bl_label = "Mineprep Installer"
@@ -854,10 +880,10 @@ class Welcome(bpy.types.Operator):
 
         # 修改按钮动作以打开新对话框
         button = row.operator(CustomButton.bl_idname, text=loc(9,"新建UE工程文件"))
-        button.press = "mc.install_mode = 1; bpy.ops.dialog.installer1('INVOKE_DEFAULT')"
+        button.press = "open_installer(1)"
 
         button = row.operator(CustomButton.bl_idname, text=loc(10,"安装至现有工程"))
-        button.press = "mc.install_mode = 2; bpy.ops.dialog.installer2('INVOKE_DEFAULT')"
+        button.press = "open_installer(2)"
 
 
 class Installer1(bpy.types.Operator):
@@ -909,6 +935,7 @@ class Installer1(bpy.types.Operator):
         layout.prop(mc, "exp_basic", text=loc(14,"Mineprep C++ 拓展模块"))
         layout.prop(mc, "exp_material", text=loc(31,"为材质参数面板添加关键帧按钮和本地化翻译"))
         layout.prop(mc, "exp_vr3d", text=loc(15,"解锁双目立体全景渲染"))
+        layout.prop(mc, "exp_legacy", text=loc(40,"旧版生物（将在1.0版本前移除）"))
 
 
         layout.separator(type='LINE')
@@ -977,6 +1004,7 @@ class Installer2(bpy.types.Operator):
         layout.prop(mc, "exp_basic", text=loc(14,"Mineprep C++ 拓展模块"))
         layout.prop(mc, "exp_material", text=loc(31,"为材质参数面板添加关键帧按钮和本地化翻译"))
         layout.prop(mc, "exp_vr3d", text=loc(15,"解锁双目立体全景渲染"))
+        layout.prop(mc, "exp_legacy", text=loc(40,"旧版生物（将在1.0版本前移除）"))
 
 
         layout.separator(type='LINE')

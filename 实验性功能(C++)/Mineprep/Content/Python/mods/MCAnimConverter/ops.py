@@ -745,14 +745,40 @@ def _filter_or_register_curves(
     return kept, unsupported
 
 
-def _offsets_to_local_tracks(reference, batches, *, pad_single=False):
+def _skeleton_local_ref(skeleton):
+    """Read `{bone_name: local_FTransform}` from a USkeleton's reference pose for AnimationRelative tracks."""
+    if skeleton is None:
+        return {}
+    pose = skeleton.get_reference_pose()
+    return {
+        str(name): pose.get_bone_pose(name, space=unreal.AnimPoseSpaces.LOCAL)
+        for name in (pose.get_bone_names() or ())
+    }
+
+
+def _rebased_write_reference(reference, skeleton_ref):
+    if not skeleton_ref:
+        return reference
+    return {
+        name: {**entry, 'local': skeleton_ref.get(name, entry['local'])}
+        for name, entry in reference.items()
+    }
+
+
+def _offsets_to_local_tracks(reference, batches, *, skeleton_ref=None, pad_single=False):
     tracks = {}
+    skel_map = skeleton_ref or {}
     for bone_name, offsets in batches.items():
-        rest = reference[bone_name]['local']
-        locals_list = [
-            unreal.Transform(location=et.location, rotation=et.rotation, scale=et.scale).multiply(rest)
-            for et in offsets
-        ]
+        mesh_rest = reference[bone_name]['local']
+        skel_rest = skel_map.get(bone_name, mesh_rest)
+        ref_shift = skel_rest.translation - mesh_rest.translation
+        locals_list = []
+        for et in offsets:
+            local_on_mesh = unreal.Transform(
+                location=et.location, rotation=et.rotation, scale=et.scale,
+            ).multiply(mesh_rest)
+            local_on_mesh.translation = local_on_mesh.translation + ref_shift
+            locals_list.append(local_on_mesh)
         if pad_single and len(locals_list) == 1:
             locals_list.append(locals_list[0])
         tracks[bone_name] = locals_list
@@ -1197,26 +1223,33 @@ def export_anim_sequence(json_path, target, output_path, *, clip=None, fps=60,
 
     body_curves = curve_samples if 'head' not in targets else None
     head_curves = curve_samples if 'head' in targets else None
-    body_tracks = _offsets_to_local_tracks(reference, batches, pad_single=pad_single)
+    body_skel_ref = _skeleton_local_ref(targets['body'].skeleton)
+    body_tracks = _offsets_to_local_tracks(
+        reference, batches, skeleton_ref=body_skel_ref, pad_single=pad_single,
+    )
     body_anim = util.open_or_create_anim(
         dest_base, targets['body'].skeleton, fps=rate, preview_mesh=targets['body'],
     )
     util.write_anim_tracks(
-        body_anim, reference, body_tracks, frame_count,
+        body_anim, _rebased_write_reference(reference, body_skel_ref), body_tracks, frame_count,
         float_curves=body_curves, save=bool(save),
     )
 
     head_anim = None
     if 'head' in targets:
-        head_tracks = {
-            **{name: body_tracks[name] for name in head_shared if name in body_tracks},
-            **_offsets_to_local_tracks(head_ref, head_extra_batches, pad_single=pad_single),
+        head_skel_ref = _skeleton_local_ref(targets['head'].skeleton)
+        head_combined_batches = {
+            **{name: batches[name] for name in head_shared if name in batches},
+            **head_extra_batches,
         }
+        head_tracks = _offsets_to_local_tracks(
+            head_ref, head_combined_batches, skeleton_ref=head_skel_ref, pad_single=pad_single,
+        )
         head_anim = util.open_or_create_anim(
             dest_head, targets['head'].skeleton, fps=rate, preview_mesh=targets['head'],
         )
         util.write_anim_tracks(
-            head_anim, head_ref, head_tracks, frame_count,
+            head_anim, _rebased_write_reference(head_ref, head_skel_ref), head_tracks, frame_count,
             float_curves=head_curves, save=bool(save),
         )
 

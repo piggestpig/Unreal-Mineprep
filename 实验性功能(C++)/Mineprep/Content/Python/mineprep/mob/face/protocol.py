@@ -27,6 +27,8 @@ FACE_CURVES = (
     'face_mouth_wide',
     'face_mouth_smile',
     'face_mouth_x',
+    'face_mouth_y',
+    'face_mouth_round',
 )
 
 # Internal 3D corrective morph targets driven automatically by ABP_MineprepFace3D -> CR_MineprepFace3DSolver.
@@ -35,6 +37,7 @@ FACE_CURVES = (
 FACE3D_CORRECTIVE_MORPHS = (
     '_mc_eye_wide_pos',
     '_mc_mouth_neg_cancel',
+    '_mc_mouth_open_round',
     '_mc_blink_wide_l',
     '_mc_blink_wide_r',
     '_mc_brow_rot_sq_l',
@@ -47,6 +50,8 @@ FACE3D_MATERIAL_DRIVEN_CURVES = frozenset((
     'face_mouth_wide',
     'face_mouth_smile',
     'face_mouth_x',
+    'face_mouth_y',
+    'face_mouth_round',
 ))
 
 FACE_BONES_STANDARD = (
@@ -98,11 +103,11 @@ FACE2D_SLOT = 'Face2D'
 FACE3D_SLOT = 'Face3D'
 
 # Simple version tags (warn on mismatch without overwriting user-edited core assets unless rebuild=True)
-FACE2D_MATERIAL_VERSION = '11'
-FACE3D_MATERIAL_VERSION = '12'
-FACE3D_SOLVER_VERSION = '3'
-FACE_RIG_VERSION = '6'
-FACE_SPEC_VERSION = '1.0'
+FACE2D_MATERIAL_VERSION = '14'
+FACE3D_MATERIAL_VERSION = '13'
+FACE3D_SOLVER_VERSION = '4'
+FACE_RIG_VERSION = '7'
+FACE_SPEC_VERSION = '1.1'
 FACE_MAT_VERSION_TAG = 'Mineprep.FaceMaterialVersion'
 FACE_SOLVER_VERSION_TAG = 'Mineprep.FaceSolverVersion'
 FACE_RIG_VERSION_TAG = 'Mineprep.FaceRigVersion'
@@ -128,6 +133,8 @@ _MOUTH_WIDE_X = 0.65
 _MOUTH_SMILE_Y = 0.30
 _MOUTH_SMILE_X = 0.20
 _MOUTH_SHIFT_X = 0.65
+_MOUTH_SHIFT_Y = 0.42
+_MOUTH_ROUND_TAPER = 0.85
 _BROW_BLINK_FULL_DIP = 0.90
 
 DEFAULT_FACE_OPTIONS = {
@@ -587,6 +594,8 @@ def supported_face_curves(
         'face_mouth_wide': has_mouth,
         'face_mouth_smile': has_mouth,
         'face_mouth_x': has_mouth,
+        'face_mouth_y': has_mouth,
+        'face_mouth_round': has_mouth,
     }
 
     out: dict[str, str] = {}
@@ -596,6 +605,9 @@ def supported_face_curves(
             continue
         if norm_mode == '2d':
             out[cname] = 'material'
+        elif cname == 'face_mouth_round':
+            # Solver input; only its product with positive open drives a morph.
+            out[cname] = 'curve' if is_anime_mouth else 'material'
         elif is_anime_mouth and cname.startswith('face_mouth_'):
             out[cname] = 'morph'
         else:

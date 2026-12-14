@@ -315,6 +315,18 @@ def _inspect_mesh_face_capabilities(mesh) -> dict:
             curves_list = list(drivers_map.keys())
         for c in curves_list:
             drivers_map.setdefault(c, 'material' if meta_mode == '2d' else 'morph')
+        # Old meshes can use the updated shared 2D material without a geometry reimport.
+        mouth_controls = ('face_mouth_y', 'face_mouth_round')
+        if meta_mode == '2d' and 'face_mouth_open' in curves_list and not all(n in curves_list for n in mouth_controls):
+            for slot in mesh.materials:
+                if str(slot.material_slot_name) == FACE2D_SLOT and slot.material_interface:
+                    base = slot.material_interface.get_base_material()
+                    params = {str(p) for p in unreal.MaterialEditingLibrary.get_scalar_parameter_names(base)}
+                    for name in mouth_controls:
+                        if name in params and name not in curves_list:
+                            curves_list.append(name)
+                            drivers_map[name] = 'material'
+                    break
         return {
             'face_mode': meta_mode if meta_mode in ('2d', '3d') else ('custom' if curves_list else 'none'),
             'spec_version': meta_ver,

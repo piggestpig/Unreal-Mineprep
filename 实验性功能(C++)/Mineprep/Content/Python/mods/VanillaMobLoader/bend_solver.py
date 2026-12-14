@@ -105,31 +105,31 @@ def ensure_bend_solver_rig(destination: str = BEND_SOLVER_CR_PATH, *, rebuild: b
     try:
         hc = cr_bp.get_hierarchy_controller()
         for elem in list(cr_bp.get_hierarchy().get_all_keys(True)):
-            hc.remove_element(elem)
+            hc.remove_element(elem, setup_undo=False)
 
         keys: dict[str, object] = {}
         for bname, pname in _SOLVER_BONE_TREE:
             parent_key = keys[pname] if pname else unreal.RigElementKey()
             keys[bname] = hc.add_bone(
                 bname, parent_key, unreal.Transform(),
-                transform_in_global=False, bone_type=unreal.RigBoneType.IMPORTED,
+                transform_in_global=False, bone_type=unreal.RigBoneType.IMPORTED, setup_undo=False,
             )
 
         ctrl = cr_bp.get_controller()
         existing_nodes = list(cr_bp.get_default_model().get_nodes())
         if existing_nodes:
-            ctrl.remove_nodes(existing_nodes)
+            ctrl.remove_nodes(existing_nodes, setup_undo_redo=False)
 
         v2 = unreal.Vector2D
 
         def unit(path: str, x: float, y: float, name: str):
-            return ctrl.add_unit_node_from_struct_path(path, 'Execute', v2(x, y), name)
+            return ctrl.add_unit_node_from_struct_path(path, 'Execute', v2(x, y), name, setup_undo_redo=False)
 
         def pin(node, pname: str, val: str) -> None:
-            ctrl.set_pin_default_value(f'{node.get_name()}.{pname}', val, True)
+            ctrl.set_pin_default_value(f'{node.get_name()}.{pname}', val, True, setup_undo_redo=False)
 
         def link(src, sp: str, dst, dp: str) -> None:
-            ctrl.add_link(f'{src.get_name()}.{sp}', f'{dst.get_name()}.{dp}')
+            ctrl.add_link(f'{src.get_name()}.{sp}', f'{dst.get_name()}.{dp}', setup_undo_redo=False)
 
         begin = unit('/Script/ControlRig.RigUnit_BeginExecution', 0.0, 0.0, 'BeginExecution')
         prev_exec = begin

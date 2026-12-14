@@ -15,8 +15,8 @@
 #   --crossplatform
 #       同时拷贝 Windows / Mac / Linux 的平台文件。省略则只拷当前系统。
 #   --experimental DIGITS
-#       实验性功能，数字可连写：1 是 C++ 模块，2 是材质参数面板，3 是 VR3D渲染。
-#       例如 12、123。默认关闭。
+#       实验性功能，数字可连写：1 是 C++ 模块，2 是材质参数面板，3 是 VR3D渲染，4 是旧版生物资产。
+#       例如 12、123。4 不包含在推荐的 123 里，需要时再写上，例如 1234。默认关闭。
 #   --ffmpeg <exe>
 #       使用指定的 ffmpeg 可执行文件。省略则用安装包解压出来的版本。
 #   --resource-pack [目录]
@@ -39,7 +39,7 @@
 #       安装完成后打开工程文件。
 #
 # 示例:
-#   完整版（功能全开）:
+#   完整版（功能全开，不含将在 1.0 前移除的旧版生物）:
 #     python Mineprep_installer.py new --experimental 123 --crossplatform --preload --open
 #   精简版（省空间）:
 #     python Mineprep_installer.py new --experimental 12 --lite 1 --optimize --gbuffer 0 --open
@@ -67,6 +67,7 @@ MINEPREP_DIR = PACKAGE_ROOT / 'Mineprep'
 EXP_DIR = PACKAGE_ROOT / '实验性功能(C++)' / 'Mineprep'
 MATERIAL_DIR = PACKAGE_ROOT / '实验性功能(C++)' / 'InlineMaterialInstance'
 VR3D_DIR = PACKAGE_ROOT / '实验性功能(C++)' / 'MoviePipelineMaskRenderPass'
+LEGACY_DIR = PACKAGE_ROOT / '实验性功能(C++)' / 'LegacyMobs'
 RESOURCE_PACK = PACKAGE_ROOT / 'Blender扩展资源' / 'mc_default'
 FFMPEG_ZIP = MINEPREP_DIR / 'Render' / 'ffmpeg.zip'
 CORE_LIST = ('插件贴图', 'Render')
@@ -170,6 +171,10 @@ class Options:
     def exp_vr3d(self):
         return '3' in self.experimental
 
+    @property
+    def exp_legacy(self):
+        return '4' in self.experimental
+
 
 def detect_lang():
     raw = (os.environ.get('LANG') or os.environ.get('LANGUAGE') or '')
@@ -215,9 +220,9 @@ def parse_experimental(value):
     if text in ('', '0'):
         return set()
     digits = set(text)
-    bad = digits - set('123')
+    bad = digits - set('1234')
     if bad:
-        raise argparse.ArgumentTypeError('use digits 1, 2, 3 (e.g. 12 or 123)')
+        raise argparse.ArgumentTypeError('use digits 1, 2, 3, 4 (e.g. 12 or 1234)')
     return digits
 
 
@@ -657,6 +662,8 @@ def estimate_size(opt):
         total += dir_size(str(MATERIAL_DIR), skip)
     if opt.exp_vr3d:
         total += dir_size(str(VR3D_DIR), skip)
+    if opt.exp_legacy:
+        total += dir_size(str(LEGACY_DIR), skip)
     _, copy_pack = resource_pack_plan(opt)
     if copy_pack:
         total += dir_size(str(RESOURCE_PACK), set())
@@ -858,6 +865,8 @@ def install(opt):
         copytree(MATERIAL_DIR, Path(dest) / 'Plugins' / 'InlineMaterialInstance', general)
     if opt.exp_vr3d:
         copytree(VR3D_DIR, Path(dest) / 'Plugins' / 'MoviePipelineMaskRenderPass', general)
+    if opt.exp_legacy:
+        copytree(LEGACY_DIR, Path(dest) / 'Plugins' / 'LegacyMobs', general)
 
     print(f'{tr(opt, "resource_source")}: {RESOURCE_PACK if copy_pack else pack_target}')
     print(f'{tr(opt, "resource_target")}: {pack_target}')
@@ -902,7 +911,8 @@ def add_shared_flags(parser):
     parser.add_argument('--crossplatform', action='store_true',
                         help='copy Win64/Mac/Linux binaries')
     parser.add_argument('--experimental', type=parse_experimental, default='0',
-                        metavar='DIGITS', help='1=C++ 2=material 3=VR, e.g. 123 (default off)')
+                        metavar='DIGITS',
+                        help='1=C++ 2=material 3=VR 4=legacy mobs; 4 is not in the recommended 123 (default off)')
     parser.add_argument('--ffmpeg', default='', metavar='EXE',
                         help='external ffmpeg executable')
     parser.add_argument('--resource-pack', nargs='?', const='', default=None, metavar='DIR',

@@ -11,6 +11,10 @@
 #include "Graph/Nodes/MovieGraphCameraNode.h"
 #include "Graph/Nodes/MovieGraphImagePassBaseNode.h"
 
+#if WITH_EDITOR
+#include "Editor/EditorPerProjectUserSettings.h"
+#endif
+
 namespace UE::MovieGraph
 {
 	/**
@@ -166,6 +170,9 @@ namespace UE::MovieGraph
 				// Don't allow OCIO, otherwise Cryptomatte colors will not be correct.
 				NewPayload->bAllowOCIO = false;
 
+				// Object ID passes are never beauty passes; each one is effectively a subresource without any parent pass.
+				NewPayload->bIsBeautyPass = false;
+
 				TUniquePtr<TImagePixelData<FLinearColor>> FinalPixelData = MakeUnique<TImagePixelData<FLinearColor>>(FIntPoint(FullSizeX, FullSizeY), MoveTemp(OutputLayers[Index]), NewPayload);
 
 				// Send each layer to the Output Builder
@@ -188,6 +195,11 @@ void FMovieGraphObjectIdPass::Setup(TWeakObjectPtr<UMovieGraphDefaultRenderer> I
 
 	LayerData = InLayer;
 
+	if (const UMovieGraphObjectIdNode* ObjectIdNode = Cast<UMovieGraphObjectIdNode>(InLayer.RenderPassNode.Get()))
+	{
+		bIncludeTranslucentObjects = ObjectIdNode->bIncludeTranslucentObjects;
+	}
+
 	// We output three layers. This equals 6 "ranks" in the Cryptomatte spec.
 	for (int32 Index = 0; Index < 3; Index++)
 	{
@@ -195,7 +207,7 @@ void FMovieGraphObjectIdPass::Setup(TWeakObjectPtr<UMovieGraphDefaultRenderer> I
 
 		NewIdentifier.RootBranchName = LayerData.BranchName;
 		NewIdentifier.LayerName = LayerData.LayerName;
-		NewIdentifier.RendererName = InRenderPassNode->GetRendererName();
+		NewIdentifier.RendererName = InLayer.RenderPassNode->GetRendererName();
 		NewIdentifier.CameraName = LayerData.CameraName;
 		NewIdentifier.SubResourceName = UE::MovieGraph::GetCryptomatteTypename(NewIdentifier, InLayer.NumCameras > 1) + FString::Printf(TEXT("%02d"), Index);
 		
@@ -216,11 +228,6 @@ void FMovieGraphObjectIdPass::Setup(TWeakObjectPtr<UMovieGraphDefaultRenderer> I
 		// Add our default to the manifest
 		static const uint32 DefaultHash = ::MoviePipeline::HashNameToId(TCHAR_TO_UTF8(TEXT("default")));
 		AccelData.JsonManifest->SetStringField(TEXT("default"), FString::Printf(TEXT("%08x"), DefaultHash));
-
-		// Add the HitProxies
-		const UMovieGraphObjectIdNode* ObjectIdNode = Cast<UMovieGraphObjectIdNode>(LayerData.RenderPassNode);
-		check(ObjectIdNode);
-		UpdateManifestAccelerationData(AccelData, ObjectIdNode->IdType);
 	}
 }
 
@@ -250,29 +257,39 @@ UMovieGraphImagePassBaseNode* FMovieGraphObjectIdPass::GetParentNode(UMovieGraph
 
 void FMovieGraphObjectIdPass::Render(const FMovieGraphTraversalContext& InFrameTraversalContext, const FMovieGraphTimeStepData& InTimeData)
 {
-	FMovieGraphDeferredPass::Render(InFrameTraversalContext, InTimeData);
-	
+#if WITH_EDITOR
+	UEditorPerProjectUserSettings* EditorSettings = GetMutableDefault<UEditorPerProjectUserSettings>();
+	bPrevAllowSelectTranslucent = EditorSettings->bAllowSelectTranslucent;
+	EditorSettings->bAllowSelectTranslucent = bIncludeTranslucentObjects;
+#endif
 
-	UMovieGraphObjectIdNode* ParentNode = Cast<UMovieGraphObjectIdNode>(GetParentNode(InTimeData.EvaluatedConfig));
-	check(ParentNode);
-	
-	UE::MoviePipeline::FObjectIdAccelerationData* AccelData = GetAccelerationData(LayerData.BranchName);
-	check(AccelData);
-	
-	// This needs to be updated every frame. It's also important to call this AFTER the render finishes; HitProxy IDs will be out-of-date
-	// before the render starts. Render property changes made during the frame (via modifiers) will invalidate the HitProxy IDs in the global array,
-	// and those invalidations happen only once Render() is called (thus we need to wait until after Render() before updating the cache to
-	// get the new IDs).
-	UpdateManifestAccelerationData(*AccelData, ParentNode->IdType);
+	FMovieGraphDeferredPass::Render(InFrameTraversalContext, InTimeData);
+
+#if WITH_EDITOR
+	EditorSettings->bAllowSelectTranslucent = bPrevAllowSelectTranslucent;
+#endif
 }
 
 TSharedRef<MoviePipeline::IMoviePipelineAccumulationArgs> FMovieGraphObjectIdPass::GetOrCreateAccumulator(TObjectPtr<UMovieGraphDefaultRenderer> InGraphRenderer, const UE::MovieGraph::FMovieGraphSampleState& InSampleState) const
 {
+	UE::MoviePipeline::FObjectIdAccelerationData* AccelerationData = GetAccelerationData(InSampleState.TraversalContext.RenderDataIdentifier.RootBranchName);
+	check(AccelerationData);
+
+	// Update the HitProxy acceleration cache; this needs to be updated every frame. It's important to call this AFTER the render finishes because
+	// HitProxy IDs will be out-of-date before the render starts. Render property changes made during the frame (via modifiers) will invalidate the
+	// HitProxy IDs in the global array, and those invalidations happen only once Render() is called.
+	//
+	// Doing the update here is the best spot as far as timing goes. At this point, the render has finished, modifiers are still applied, and the next
+	// layer's render has not started yet, which ensures that the global HitProxy array is still reflective of what was just rendered.
+	{
+		const UMovieGraphObjectIdNode* ParentNode = Cast<UMovieGraphObjectIdNode>(GetParentNode(InSampleState.TraversalContext.Time.EvaluatedConfig));
+		check(ParentNode);
+
+		UpdateManifestAccelerationData(*AccelerationData, ParentNode->IdType);
+	}
+
 	const FMoviePipelineAccumulatorPoolPtr SampleAccumulatorPool = InGraphRenderer->GetOrCreateAccumulatorPool<FMaskOverlappedAccumulator>();
 	const UE::MovieGraph::DefaultRenderer::FSurfaceAccumulatorPool::FInstancePtr AccumulatorInstance = SampleAccumulatorPool->GetAccumulatorInstance_GameThread<FMaskOverlappedAccumulator>(InSampleState.TraversalContext.Time.OutputFrameNumber, InSampleState.TraversalContext.RenderDataIdentifier);
-
-	const UE::MoviePipeline::FObjectIdAccelerationData* AccelerationData = GetAccelerationData(InSampleState.TraversalContext.RenderDataIdentifier.RootBranchName);
-	check(AccelerationData);
 
 	TSharedRef<FMovieGraphObjectIdMaskSampleAccumulationArgs> AccumulationArgs = MakeShared<FMovieGraphObjectIdMaskSampleAccumulationArgs>();
 	AccumulationArgs->OutputMerger = InGraphRenderer->GetOwningGraph()->GetOutputMerger();

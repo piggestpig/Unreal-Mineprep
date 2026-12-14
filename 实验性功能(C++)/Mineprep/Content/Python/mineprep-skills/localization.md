@@ -4,6 +4,27 @@ Read this when adding multilingual support, translating a tool or maintaining
 existing localized text. Personal panels and mods can use ordinary strings and
 `DisplayName` metadata without a catalog or `localize()` call.
 
+## Localization workflow
+
+**During development**, keep Chinese and English current for the strings you
+touch in localized tools. Match the terminology in the target UE editor.
+For example, MRQ uses `暖场` for “Warm-up”. Reuse existing translations and
+inspect only the affected keys. If one Chinese label needs different English
+wording in two contexts, give the contexts distinct keys.
+
+Normal editor runs may add entries to `i18n.json`. Keep those additions and
+existing translations. When revising a label, check the stored Chinese and
+English values because changing an inline translation alone cannot override
+the catalog. Flag translations whose meaning may have changed for later review.
+
+**Once the wording settles or before release**, use the
+[offline tools](#offline-localization-tools) on the affected mod. Resolve
+conflicting keys, review dynamic references and merge missing entries. Then
+check the supported languages, account for parent-language fallback, and
+translate the remaining gaps together. Verify placeholders and inspect the
+rendered UI for clipping. Confirm callers before retiring any unused key.
+Report outstanding language gaps at handoff. Do this earlier if requested.
+
 ## Ordinary text
 
 Use `i18n` for Chinese-native text and `I18N` for English-native text. Ordinary
@@ -70,9 +91,9 @@ It never makes a `from_data()` catalog writable. This is separate from
 
 ## Formatting
 
-The result is `unreal.Text`: pass it directly to widgets, use `.format(...)` for
-values, and convert to `str` for concatenation or `join`. Keep localization
-templates stable; f-strings inside `i18n(...)` create a different key per value.
+Pass `unreal.Text` directly to widgets. Compose labels with `unreal.Text('{0} · {1}').format(title, detail)`
+or a localized template. Converting translated parts to strings with `str()`, f-strings
+or string joins freezes the current language. Keep `i18n(...)` keys stable across values.
 
 `unreal.Text.format` uses UE formatting, not Python's `{x:.1f}` syntax. Pre-format
 values when fixed decimal precision is needed:

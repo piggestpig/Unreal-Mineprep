@@ -8,6 +8,12 @@ Mineprep's installer lets users choose whether to install the C++ plugin (and mi
 
 ## Policy
 
+The optional plugin also exposes `unreal.MineprepDetailsView`, a `DetailsView`
+subclass for native/flat/custom property layouts and local text overrides. See
+[the UI reference](ui.md#optional-c-property-view). Existing standard DetailsViews
+receive supplemental post-process key buttons only when they have no native
+keyframe handler; Niagara parameter support is retained.
+
 1. Check `mineprep.*` and native `unreal.*` first; use `unreal.mineprep` for capabilities Python cannot perform cleanly (physics asset inspection/box building, bone local bounds, tick-resolution sync, widget screenshots, notification toasts, UI scale, viewport→RT, etc.).
 2. Check availability cleanly once (`mp = getattr(unreal, 'mineprep', None); if mp and hasattr(mp, 'fn_name'): ...`) and provide a Python fallback or clear warning when absent. Once a binding's UE 5.8 signature is confirmed in `MineprepBPLibrary.h`, call it directly — do not wrap it in multi-signature trial loops or redundant return-type checks.
 3. Do not confuse the C++ class with the Python package:

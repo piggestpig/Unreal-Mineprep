@@ -59,7 +59,7 @@ def _build_hair_dynamics_rig(asset) -> None:
     controller = asset.get_controller()
     nodes = list(asset.get_default_model().get_nodes())
     if nodes:
-        controller.remove_nodes(nodes)
+        controller.remove_nodes(nodes, setup_undo_redo=False)
 
     hierarchy = asset.get_hierarchy_controller()
     for key in reversed(asset.get_hierarchy().get_all_keys()):

@@ -5,9 +5,8 @@
 
 #include "Channels/MovieSceneChannelProxy.h"
 #include "Channels/MovieSceneFloatChannel.h"
-#include "Containers/Ticker.h"
 #include "Editor.h"
-#include "Framework/Application/SlateApplication.h"
+#include "Engine/Scene.h"
 #include "Framework/Commands/UIAction.h"
 #include "IDetailKeyframeHandler.h"
 #include "IDetailTreeNode.h"
@@ -37,9 +36,6 @@
 #include "Styling/AppStyle.h"
 #include "Textures/SlateIcon.h"
 #include "Subsystems/AssetEditorSubsystem.h"
-#include "Widgets/SWidget.h"
-#include "Widgets/SWindow.h"
-#include "Widgets/Text/STextBlock.h"
 
 #define LOCTEXT_NAMESPACE "MineprepAddKeyframes"
 
@@ -51,16 +47,7 @@ static const FName GSequencerAnimatedStyleName("Sequencer.KeyedStatus.Animated")
 static const FName GSequencerPartialKeyStyleName("Sequencer.KeyedStatus.PartialKey");
 static const FString GNiagaraParamPath(TEXT("/Engine/Transient.StructOnScope:"));
 
-TMap<FString, FText> GPendingParamLocalizations;
-bool GLocTickerScheduled = false;
 FDelegateHandle GKeyframeExtensionHandle;
-
-enum class EMineprepKeyframePropertyType : uint8
-{
-    None,
-    Niagara,
-    ColorGrading,
-};
 
 struct FResolvedNiagaraParameterContext
 {
@@ -86,95 +73,12 @@ static UObject* GetHotkeyObject()
     return nullptr;
 }
 
-static int32 LocalizeTextBlocksInWidget(const TSharedRef<SWidget>& Widget, const TMap<FString, FText>& LocalizationMap)
+// Translate this row only. Niagara lookups still need its untranslated parameter name.
+static FString GetParameterName(const IPropertyHandle& Handle)
 {
-    int32 Count = 0;
-    if (Widget->GetType() == FName("STextBlock"))
-    {
-        TSharedPtr<STextBlock> TextBlock = StaticCastSharedRef<STextBlock>(Widget);
-        FString CurrentText = TextBlock->GetText().ToString();
-
-        if (const FText* NewText = LocalizationMap.Find(CurrentText))
-        {
-            TextBlock->SetText(*NewText);
-            ++Count;
-        }
-        else if (!CurrentText.IsEmpty())
-        {
-            FText LocalizedText;
-            FString SourceStr = CurrentText;
-            const bool bFound = FText::FindTextInLiveTable_Advanced(
-                FTextKey(TEXT("UObjectDisplayNames")),
-                FTextKey(*CurrentText),
-                LocalizedText,
-                &SourceStr);
-
-            if (bFound)
-            {
-                TextBlock->SetText(LocalizedText);
-                ++Count;
-            }
-        }
-
-        return Count;
-    }
-
-    if (FChildren* Children = Widget->GetAllChildren())
-    {
-        for (int32 Index = 0; Index < Children->Num(); ++Index)
-        {
-            Count += LocalizeTextBlocksInWidget(Children->GetChildAt(Index), LocalizationMap);
-        }
-    }
-
-    return Count;
-}
-
-static void SchedulePendingLocalizations()
-{
-    if (GPendingParamLocalizations.IsEmpty() || GLocTickerScheduled)
-    {
-        return;
-    }
-
-    GLocTickerScheduled = true;
-    FTSTicker::GetCoreTicker().AddTicker(
-        FTickerDelegate::CreateLambda([](float) -> bool
-        {
-            if (FSlateApplication::IsInitialized() && !GPendingParamLocalizations.IsEmpty())
-            {
-                const TArray<TSharedRef<SWindow>>& TopWindows = FSlateApplication::Get().GetInteractiveTopLevelWindows();
-                for (const TSharedRef<SWindow>& Window : TopWindows)
-                {
-                    LocalizeTextBlocksInWidget(Window, GPendingParamLocalizations);
-                }
-
-                GPendingParamLocalizations.Empty();
-            }
-
-            GLocTickerScheduled = false;
-            return false;
-        }),
-        0.0f);
-}
-
-static void QueueLocalizedParamName(const FString& ParamNameStr)
-{
-    FText LocalizedParamName;
-    FString SourceStr = ParamNameStr;
-    const bool bLocFound = FText::FindTextInLiveTable_Advanced(
-        FTextKey(TEXT("UObjectDisplayNames")),
-        FTextKey(*ParamNameStr),
-        LocalizedParamName,
-        &SourceStr);
-
-    if (!bLocFound)
-    {
-        return;
-    }
-
-    GPendingParamLocalizations.Add(ParamNameStr, LocalizedParamName);
-    SchedulePendingLocalizations();
+    const FText Label = Handle.GetPropertyDisplayName();
+    const FString* Source = FTextInspector::GetSourceString(Label);
+    return Source ? *Source : Label.ToString();
 }
 
 static TSharedPtr<ISequencer> GetFocusedLevelSequencer()
@@ -184,8 +88,9 @@ static TSharedPtr<ISequencer> GetFocusedLevelSequencer()
         return nullptr;
     }
 
-    ULevelSequence* FocusedLevelSequence = ULevelSequenceEditorBlueprintLibrary::GetFocusedLevelSequence();
-    if (!FocusedLevelSequence)
+    // The asset editor belongs to the root sequence, even when a sub-sequence is focused.
+    ULevelSequence* RootLevelSequence = ULevelSequenceEditorBlueprintLibrary::GetCurrentLevelSequence();
+    if (!RootLevelSequence)
     {
         return nullptr;
     }
@@ -196,14 +101,14 @@ static TSharedPtr<ISequencer> GetFocusedLevelSequencer()
         return nullptr;
     }
 
-    IAssetEditorInstance* AssetEditor = AssetEditorSubsystem->FindEditorForAsset(FocusedLevelSequence, false);
+    IAssetEditorInstance* AssetEditor = AssetEditorSubsystem->FindEditorForAsset(RootLevelSequence, false);
     if (!AssetEditor)
     {
         return nullptr;
     }
 
     ILevelSequenceEditorToolkit* LevelSequenceEditor = static_cast<ILevelSequenceEditorToolkit*>(AssetEditor);
-    return LevelSequenceEditor ? LevelSequenceEditor->GetSequencer() : nullptr;
+    return LevelSequenceEditor->GetSequencer();
 }
 
 static FName GetKeyedStatusStyleName(EPropertyKeyedStatus KeyedStatus)
@@ -247,13 +152,22 @@ static bool IsNiagaraPropertyHandle(const TSharedPtr<IPropertyHandle>& PropertyH
         && Property->GetMetaData(FName("Category")).IsEmpty();
 }
 
-static bool IsColorGradingPropertyHandle(const TSharedPtr<IPropertyHandle>& PropertyHandle)
+static bool SupportsSupplementalKeys(const TSharedPtr<IPropertyHandle>& PropertyHandle)
 {
     if (!PropertyHandle.IsValid())
     {
         return false;
     }
 
+    // Include child channels (Color/Vector) by walking their owning handles.
+    for (TSharedPtr<IPropertyHandle> Handle = PropertyHandle; Handle.IsValid(); Handle = Handle->GetParentHandle())
+    {
+        const FProperty* Field = Handle->GetProperty();
+        if (Field && Field->GetOwnerStruct() == FPostProcessSettings::StaticStruct())
+        {
+            return true; // CanKeyProperty below remains the authority on animation support.
+        }
+    }
     FProperty* Property = PropertyHandle->GetProperty();
     if (Property == nullptr || !Property->HasAnyPropertyFlags(CPF_Interp))
     {
@@ -264,82 +178,6 @@ static bool IsColorGradingPropertyHandle(const TSharedPtr<IPropertyHandle>& Prop
     return !Property->GetMetaData(TEXT("ColorGradingMode")).IsEmpty()
         || Category.StartsWith(TEXT("Color Grading"))
         || Category.StartsWith(TEXT("Lens|Exposure"));
-}
-
-static EPropertyKeyedStatus GetColorGradingPropertyKeyedStatus(const TSharedPtr<IPropertyHandle>& PropertyHandle)
-{
-    if (!PropertyHandle.IsValid())
-    {
-        return EPropertyKeyedStatus::NotKeyed;
-    }
-
-    TSharedPtr<ISequencer> Sequencer = GetFocusedLevelSequencer();
-    return Sequencer.IsValid() ? Sequencer->GetPropertyKeyedStatus(*PropertyHandle) : EPropertyKeyedStatus::NotKeyed;
-}
-
-static bool CanKeyColorGradingProperty(const TSharedPtr<IPropertyHandle>& PropertyHandle)
-{
-    if (!PropertyHandle.IsValid())
-    {
-        return false;
-    }
-
-    TSharedPtr<ISequencer> Sequencer = GetFocusedLevelSequencer();
-    if (!Sequencer.IsValid() || Sequencer->IsReadOnly())
-    {
-        return false;
-    }
-
-    const UClass* ObjectClass = PropertyHandle->GetOuterBaseClass();
-    return ObjectClass != nullptr && Sequencer->CanKeyProperty(FCanKeyPropertyParams(ObjectClass, *PropertyHandle));
-}
-
-static bool KeyColorGradingProperty(const TSharedPtr<IPropertyHandle>& PropertyHandle)
-{
-    if (!CanKeyColorGradingProperty(PropertyHandle))
-    {
-        return false;
-    }
-
-    TSharedPtr<ISequencer> Sequencer = GetFocusedLevelSequencer();
-    if (!Sequencer.IsValid())
-    {
-        return false;
-    }
-
-    TArray<UObject*> Objects;
-    PropertyHandle->GetOuterObjects(Objects);
-
-    TArray<UObject*> EachObject;
-    EachObject.SetNum(1);
-
-    for (UObject* Object : Objects)
-    {
-        if (!Object)
-        {
-            continue;
-        }
-
-        EachObject[0] = Object;
-        Sequencer->KeyProperty(FKeyPropertyParams(EachObject, *PropertyHandle, ESequencerKeyMode::ManualKeyForced));
-    }
-
-    return true;
-}
-
-static EMineprepKeyframePropertyType GetKeyframePropertyType(const TSharedPtr<IPropertyHandle>& PropertyHandle)
-{
-    if (IsNiagaraPropertyHandle(PropertyHandle))
-    {
-        return EMineprepKeyframePropertyType::Niagara;
-    }
-
-    if (IsColorGradingPropertyHandle(PropertyHandle))
-    {
-        return EMineprepKeyframePropertyType::ColorGrading;
-    }
-
-    return EMineprepKeyframePropertyType::None;
 }
 
 static bool CanKeyResolvedNiagaraParameter(const FResolvedNiagaraParameterContext& Context)
@@ -867,7 +705,7 @@ static bool ResolveCurrentNiagaraParameterContext(TSharedPtr<IPropertyHandle> Pr
         return false;
     }
 
-    OutContext.ParamName = PropertyHandle->GetPropertyDisplayName().ToString();
+    OutContext.ParamName = GetParameterName(*PropertyHandle);
     PropertyHandle->GetValueAsFormattedString(OutContext.ParamValue);
     OutContext.ParamType = Property->GetCPPType();
 
@@ -1094,14 +932,8 @@ static bool KeyFocusedNiagaraParameter(UNiagaraComponent* NiagaraComponent, cons
     return true;
 }
 
-static FSlateIcon GetKeyframeIcon(TWeakPtr<IDetailTreeNode>, TSharedPtr<IPropertyHandle> PropertyHandle)
+static FSlateIcon GetNiagaraKeyframeIcon(TSharedPtr<IPropertyHandle> PropertyHandle)
 {
-    const EMineprepKeyframePropertyType PropertyType = GetKeyframePropertyType(PropertyHandle);
-    if (PropertyType == EMineprepKeyframePropertyType::ColorGrading)
-    {
-        return FSlateIcon(FAppStyle::GetAppStyleSetName(), GetKeyedStatusStyleName(GetColorGradingPropertyKeyedStatus(PropertyHandle)));
-    }
-
     FResolvedNiagaraParameterContext Context;
     TSharedPtr<ISequencer> Sequencer = GetFocusedLevelSequencer();
     bool bIsKeyed = false;
@@ -1129,19 +961,8 @@ static FSlateIcon GetKeyframeIcon(TWeakPtr<IDetailTreeNode>, TSharedPtr<IPropert
     return FSlateIcon(FAppStyle::GetAppStyleSetName(), bIsKeyed ? GNiagaraKeyedStyleName : GNiagaraUnkeyedStyleName);
 }
 
-static void OnAddKeyframeClicked(TWeakPtr<IDetailTreeNode>, TSharedPtr<IPropertyHandle> PropertyHandle)
+static void OnAddNiagaraKeyframe(TSharedPtr<IPropertyHandle> PropertyHandle)
 {
-    const EMineprepKeyframePropertyType PropertyType = GetKeyframePropertyType(PropertyHandle);
-    if (PropertyType == EMineprepKeyframePropertyType::ColorGrading)
-    {
-        if (!KeyColorGradingProperty(PropertyHandle))
-        {
-            UE_LOG(LogTemp, Warning, TEXT("为 ColorGrading 属性添加关键帧失败: %s"), PropertyHandle.IsValid() && PropertyHandle->GetProperty() ? *PropertyHandle->GetProperty()->GetName() : TEXT("Unknown"));
-        }
-
-        return;
-    }
-
     FResolvedNiagaraParameterContext Context;
     if (!ResolveCurrentNiagaraParameterContext(PropertyHandle, Context))
     {
@@ -1157,22 +978,6 @@ static void OnAddKeyframeClicked(TWeakPtr<IDetailTreeNode>, TSharedPtr<IProperty
     }
 
     NotifyNiagaraKeyVariable(Context.Component ? Context.Component->GetAsset() : nullptr, Context.Component, ParameterTrack, ParameterSection, Context.ParamType, Context.ParamName, Context.ParamValue);
-}
-
-static bool IsKeyframeButtonEnabled(TWeakPtr<IDetailTreeNode>)
-{
-    return GetFocusedLevelSequencer().IsValid();
-}
-
-static bool IsKeyframeButtonVisible(TWeakPtr<IDetailTreeNode>, TSharedPtr<IPropertyHandle> PropertyHandle)
-{
-    const EMineprepKeyframePropertyType PropertyType = GetKeyframePropertyType(PropertyHandle);
-    if (PropertyType == EMineprepKeyframePropertyType::ColorGrading)
-    {
-        return CanKeyColorGradingProperty(PropertyHandle);
-    }
-
-    return PropertyType == EMineprepKeyframePropertyType::Niagara;
 }
 
 static FText BuildParamTooltip(const FString& ParamNameStr, const TSharedPtr<IPropertyHandle>& PropertyHandle)
@@ -1210,40 +1015,97 @@ static FText BuildParamTooltip(const FString& ParamNameStr, const TSharedPtr<IPr
 
 static void RegisterKeyframeExtensionHandler(const FOnGenerateGlobalRowExtensionArgs& Args, TArray<FPropertyRowExtensionButton>& OutExtensionButtons)
 {
-    TSharedPtr<IPropertyHandle> PropertyHandle = Args.PropertyHandle;
-    const EMineprepKeyframePropertyType PropertyType = GetKeyframePropertyType(PropertyHandle);
-    if (PropertyType == EMineprepKeyframePropertyType::None)
+    const TSharedPtr<IPropertyHandle> Handle = Args.PropertyHandle;
+    const bool bNiagara = IsNiagaraPropertyHandle(Handle);
+    if (!bNiagara && (HasNativeDetailKeyframeHandler(Args.OwnerTreeNode) || !SupportsSupplementalKeys(Handle))) return;
+
+    const FString Name = bNiagara ? GetParameterName(*Handle) : Handle->GetPropertyDisplayName().ToString();
+    FText Label;
+    if (FText::FindTextInLiveTable_Advanced(FTextKey(TEXT("UObjectDisplayNames")), FTextKey(*Name), Label, &Name))
+        Handle->SetPropertyDisplayName(Label);
+
+    FPropertyRowExtensionButton& Button = OutExtensionButtons.AddDefaulted_GetRef();
+    Button.Label = NSLOCTEXT("PropertyEditor", "CreateKey", "Create Key");
+    const FText BaseTooltip = NSLOCTEXT("PropertyEditor", "CreateKeyToolTip", "Add a keyframe for this property.");
+    Button.ToolTip = FText::Format(FText::FromString("{0}{1}"), BaseTooltip, BuildParamTooltip(Name, Handle));
+
+    const auto Handler = Mineprep::AddKeyframes::MakeKeyframeHandler();
+    Button.UIAction.CanExecuteAction = FCanExecuteAction::CreateLambda([Handler] { return Handler->IsPropertyKeyingEnabled(); });
+    if (bNiagara)
     {
+        Button.Icon = TAttribute<FSlateIcon>::CreateStatic(&GetNiagaraKeyframeIcon, Handle);
+        Button.UIAction.ExecuteAction = FExecuteAction::CreateStatic(&OnAddNiagaraKeyframe, Handle);
         return;
     }
-
-    if (PropertyType == EMineprepKeyframePropertyType::ColorGrading && HasNativeDetailKeyframeHandler(Args.OwnerTreeNode))
+    Button.Icon = TAttribute<FSlateIcon>::CreateLambda([Handler, Handle]
     {
-        return;
-    }
-
-    const FString ParamNameStr = PropertyHandle->GetPropertyDisplayName().ToString();
-    QueueLocalizedParamName(ParamNameStr);
-
-    FPropertyRowExtensionButton& CreateKey = OutExtensionButtons.AddDefaulted_GetRef();
-    CreateKey.Icon = TAttribute<FSlateIcon>::Create(TAttribute<FSlateIcon>::FGetter::CreateStatic(&GetKeyframeIcon, Args.OwnerTreeNode, PropertyHandle));
-    CreateKey.Label = NSLOCTEXT("PropertyEditor", "CreateKey", "Create Key");
-
-    static const FText BaseTooltip = NSLOCTEXT("PropertyEditor", "CreateKeyToolTip", "Add a keyframe for this property.");
-    CreateKey.ToolTip = FText::Format(FText::FromString("{0}{1}"), BaseTooltip, BuildParamTooltip(ParamNameStr, PropertyHandle));
-    CreateKey.UIAction = FUIAction(
-        FExecuteAction::CreateStatic(&OnAddKeyframeClicked, Args.OwnerTreeNode, PropertyHandle),
-        FCanExecuteAction::CreateStatic(&IsKeyframeButtonEnabled, Args.OwnerTreeNode),
-        FIsActionButtonVisible::CreateStatic(&IsKeyframeButtonVisible, Args.OwnerTreeNode, PropertyHandle));
+        return FSlateIcon(FAppStyle::GetAppStyleSetName(), GetKeyedStatusStyleName(Handler->GetPropertyKeyedStatus(*Handle)));
+    });
+    Button.UIAction.ExecuteAction = FExecuteAction::CreateLambda([Handler, Handle] { Handler->OnKeyPropertyClicked(*Handle); });
+    Button.UIAction.IsActionVisibleDelegate = FIsActionButtonVisible::CreateLambda([Handler, Handle]
+    {
+        return Handler->IsPropertyKeyable(Handle->GetOuterBaseClass(), *Handle);
+    });
 }
 }
-
-
-////////////////////////////////////////////////////////////////////////
-
 
 namespace Mineprep::AddKeyframes
 {
+class FKeyframeHandler : public IDetailKeyframeHandler
+{
+public:
+    static bool CanKey(const TSharedPtr<ISequencer>& Sequencer, const UClass* ObjectClass, const IPropertyHandle& Handle)
+    {
+        return Sequencer && !Sequencer->IsReadOnly() && ObjectClass
+            && Sequencer->CanKeyProperty(FCanKeyPropertyParams(ObjectClass, Handle));
+    }
+
+    static bool IsEnabled(const TSharedPtr<ISequencer>& Sequencer)
+    {
+        return Sequencer && !Sequencer->IsReadOnly() && Sequencer->GetFocusedMovieSceneSequence()
+            && Sequencer->GetAllowEditsMode() != EAllowEditsMode::AllowLevelEditsOnly;
+    }
+
+    bool IsPropertyKeyable(const UClass* ObjectClass, const IPropertyHandle& Handle) const override
+    {
+        return CanKey(GetFocusedLevelSequencer(), ObjectClass, Handle);
+    }
+
+    bool IsPropertyKeyingEnabled() const override
+    {
+        return IsEnabled(GetFocusedLevelSequencer());
+    }
+
+    void OnKeyPropertyClicked(const IPropertyHandle& Handle) override
+    {
+        const auto Sequencer = GetFocusedLevelSequencer();
+        if (!IsEnabled(Sequencer) || !CanKey(Sequencer, Handle.GetOuterBaseClass(), Handle)) return;
+        TArray<UObject*> Objects;
+        Handle.GetOuterObjects(Objects);
+        for (UObject* Object : Objects)
+        {
+            Sequencer->KeyProperty(FKeyPropertyParams({Object}, Handle, ESequencerKeyMode::ManualKeyForced));
+        }
+    }
+
+    EPropertyKeyedStatus GetPropertyKeyedStatus(const IPropertyHandle& Handle) const override
+    {
+        const TSharedPtr<ISequencer> Sequencer = GetFocusedLevelSequencer();
+        return Sequencer ? Sequencer->GetPropertyKeyedStatus(Handle) : EPropertyKeyedStatus::NotKeyed;
+    }
+
+    bool IsPropertyAnimated(const IPropertyHandle& Handle, UObject*) const override
+    {
+        return GetPropertyKeyedStatus(Handle) != EPropertyKeyedStatus::NotKeyed;
+    }
+};
+
+TSharedRef<IDetailKeyframeHandler> MakeKeyframeHandler()
+{
+    static const TSharedRef<IDetailKeyframeHandler> Handler = MakeShared<FKeyframeHandler>();
+    return Handler;
+}
+
 void Register()
 {
     if (GKeyframeExtensionHandle.IsValid())

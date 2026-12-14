@@ -57,83 +57,115 @@ def ensure_face3d_solver_rig(destination: str = FACE3D_SOLVER_CR_PATH, *, rebuil
     if not isinstance(cr_bp, unreal.ControlRigBlueprint):
         raise RuntimeError('无法创建 3D 表情修正 ControlRig: ' + destination)
 
-    # Declare ONLY the 6 input + 6 internal output curves (zero bones -> works on EVERY skeleton!)
-    hc = cr_bp.get_hierarchy_controller()
-    existing_curves = {str(k.name) for k in cr_bp.get_hierarchy().get_curves()}
-    for cname in (
-        'face_mouth_open', 'face_eye_wide', 'face_blink_l', 'face_blink_r',
-        'face_brow_rot_l', 'face_brow_rot_r', *FACE3D_CORRECTIVE_MORPHS,
-    ):
-        if cname not in existing_curves:
-            hc.add_curve(cname, 0.0)
+    cr_bp.set_auto_vm_recompile(False)
+    try:
+        # Declare only inputs and corrective outputs, keeping the solver skeleton-independent.
+        hc = cr_bp.get_hierarchy_controller()
+        existing_curves = {str(k.name) for k in cr_bp.get_hierarchy().get_curves()}
+        for cname in (
+            'face_mouth_open', 'face_mouth_round', 'face_eye_wide', 'face_blink_l', 'face_blink_r',
+            'face_brow_rot_l', 'face_brow_rot_r', *FACE3D_CORRECTIVE_MORPHS,
+        ):
+            if cname not in existing_curves:
+                hc.add_curve(cname, 0.0, setup_undo=False)
 
-    ctrl = cr_bp.get_controller()
-    for node in list(cr_bp.get_default_model().get_nodes()):
-        ctrl.remove_node(node)
+        ctrl = cr_bp.get_controller()
+        existing_nodes = list(cr_bp.get_default_model().get_nodes())
+        if existing_nodes:
+            ctrl.remove_nodes(existing_nodes, setup_undo_redo=False)
 
-    v2 = unreal.Vector2D
-    begin = ctrl.add_unit_node_from_struct_path('/Script/ControlRig.RigUnit_BeginExecution', 'Execute', v2(0, 0), 'BeginExecution')
+        v2 = unreal.Vector2D
 
-    # 1) _mc_mouth_neg_cancel = max(-face_mouth_open, 0.0)
-    get_mo = ctrl.add_unit_node_from_struct_path('/Script/ControlRig.RigUnit_GetCurveValue', 'Execute', v2(-260, 140), 'GetMouthOpen')
-    ctrl.set_pin_default_value(f'{get_mo.get_name()}.Curve', 'face_mouth_open', False)
-    neg_mo = ctrl.add_unit_node_from_struct_path('/Script/RigVM.RigVMFunction_MathFloatNegate', 'Execute', v2(0, 140), 'NegMouthOpen')
-    ctrl.add_link(f'{get_mo.get_name()}.Value', f'{neg_mo.get_name()}.Value')
-    max_mo = ctrl.add_unit_node_from_struct_path('/Script/RigVM.RigVMFunction_MathFloatMax', 'Execute', v2(220, 140), 'MaxMouthNeg')
-    ctrl.set_pin_default_value(f'{max_mo.get_name()}.B', '0.0', False)
-    ctrl.add_link(f'{neg_mo.get_name()}.Result', f'{max_mo.get_name()}.A')
-    set_mo = ctrl.add_unit_node_from_struct_path('/Script/ControlRig.RigUnit_SetCurveValue', 'Execute', v2(460, 0), 'SetMouthNegCancel')
-    ctrl.set_pin_default_value(f'{set_mo.get_name()}.Curve', '_mc_mouth_neg_cancel', False)
-    ctrl.add_link(f'{begin.get_name()}.ExecuteContext', f'{set_mo.get_name()}.ExecuteContext')
-    ctrl.add_link(f'{max_mo.get_name()}.Result', f'{set_mo.get_name()}.Value')
+        def unit(path: str, x: float, y: float, name: str):
+            return ctrl.add_unit_node_from_struct_path(path, 'Execute', v2(x, y), name, setup_undo_redo=False)
 
-    # 2) _mc_eye_wide_pos = wide_pos = max(face_eye_wide, 0.0)
-    get_w = ctrl.add_unit_node_from_struct_path('/Script/ControlRig.RigUnit_GetCurveValue', 'Execute', v2(-260, 320), 'GetEyeWide')
-    ctrl.set_pin_default_value(f'{get_w.get_name()}.Curve', 'face_eye_wide', False)
-    max_w = ctrl.add_unit_node_from_struct_path('/Script/RigVM.RigVMFunction_MathFloatMax', 'Execute', v2(0, 320), 'MaxEyeWidePos')
-    ctrl.set_pin_default_value(f'{max_w.get_name()}.B', '0.0', False)
-    ctrl.add_link(f'{get_w.get_name()}.Value', f'{max_w.get_name()}.A')
-    set_wp = ctrl.add_unit_node_from_struct_path('/Script/ControlRig.RigUnit_SetCurveValue', 'Execute', v2(760, 0), 'SetEyeWidePos')
-    ctrl.set_pin_default_value(f'{set_wp.get_name()}.Curve', '_mc_eye_wide_pos', False)
-    ctrl.add_link(f'{set_mo.get_name()}.ExecuteContext', f'{set_wp.get_name()}.ExecuteContext')
-    ctrl.add_link(f'{max_w.get_name()}.Result', f'{set_wp.get_name()}.Value')
+        def pin(node, pname: str, val: str) -> None:
+            ctrl.set_pin_default_value(f'{node.get_name()}.{pname}', val, False, setup_undo_redo=False)
 
-    # 3) _mc_blink_wide_l/r = clamp(face_blink_l/r, 0, 1) * wide_pos
-    prev_exec = set_wp
-    for idx, side in enumerate(('l', 'r')):
-        y_off = 480 + idx * 180
-        get_b = ctrl.add_unit_node_from_struct_path('/Script/ControlRig.RigUnit_GetCurveValue', 'Execute', v2(-260, y_off), f'GetBlink_{side}')
-        ctrl.set_pin_default_value(f'{get_b.get_name()}.Curve', f'face_blink_{side}', False)
-        clamp_b = ctrl.add_unit_node_from_struct_path('/Script/RigVM.RigVMFunction_MathFloatClamp', 'Execute', v2(0, y_off), f'ClampBlink_{side}')
-        ctrl.set_pin_default_value(f'{clamp_b.get_name()}.Minimum', '0.0', False)
-        ctrl.set_pin_default_value(f'{clamp_b.get_name()}.Maximum', '1.0', False)
-        ctrl.add_link(f'{get_b.get_name()}.Value', f'{clamp_b.get_name()}.Value')
-        mul_bw = ctrl.add_unit_node_from_struct_path('/Script/RigVM.RigVMFunction_MathFloatMul', 'Execute', v2(240, y_off), f'MulBlinkWide_{side}')
-        ctrl.add_link(f'{clamp_b.get_name()}.Result', f'{mul_bw.get_name()}.A')
-        ctrl.add_link(f'{max_w.get_name()}.Result', f'{mul_bw.get_name()}.B')
-        set_bw = ctrl.add_unit_node_from_struct_path('/Script/ControlRig.RigUnit_SetCurveValue', 'Execute', v2(1060 + idx * 280, 0), f'SetBlinkWide_{side}')
-        ctrl.set_pin_default_value(f'{set_bw.get_name()}.Curve', f'_mc_blink_wide_{side}', False)
-        ctrl.add_link(f'{prev_exec.get_name()}.ExecuteContext', f'{set_bw.get_name()}.ExecuteContext')
-        ctrl.add_link(f'{mul_bw.get_name()}.Result', f'{set_bw.get_name()}.Value')
-        prev_exec = set_bw
+        def link(src, sp: str, dst, dp: str) -> None:
+            ctrl.add_link(f'{src.get_name()}.{sp}', f'{dst.get_name()}.{dp}', setup_undo_redo=False)
 
-    # 4) _mc_brow_rot_sq_l/r = clamp(face_brow_rot_l/r, -1.2, 1.2)^2 (exact rigid 2D brow rotation pullback)
-    for idx, side in enumerate(('l', 'r')):
-        y_off = 840 + idx * 180
-        get_br = ctrl.add_unit_node_from_struct_path('/Script/ControlRig.RigUnit_GetCurveValue', 'Execute', v2(-260, y_off), f'GetBrowRot_{side}')
-        ctrl.set_pin_default_value(f'{get_br.get_name()}.Curve', f'face_brow_rot_{side}', False)
-        clamp_br = ctrl.add_unit_node_from_struct_path('/Script/RigVM.RigVMFunction_MathFloatClamp', 'Execute', v2(0, y_off), f'ClampBrowRot_{side}')
-        ctrl.set_pin_default_value(f'{clamp_br.get_name()}.Minimum', '-1.2', False)
-        ctrl.set_pin_default_value(f'{clamp_br.get_name()}.Maximum', '1.2', False)
-        ctrl.add_link(f'{get_br.get_name()}.Value', f'{clamp_br.get_name()}.Value')
-        sq_br = ctrl.add_unit_node_from_struct_path('/Script/RigVM.RigVMFunction_MathFloatMul', 'Execute', v2(240, y_off), f'SqBrowRot_{side}')
-        ctrl.add_link(f'{clamp_br.get_name()}.Result', f'{sq_br.get_name()}.A')
-        ctrl.add_link(f'{clamp_br.get_name()}.Result', f'{sq_br.get_name()}.B')
-        set_br = ctrl.add_unit_node_from_struct_path('/Script/ControlRig.RigUnit_SetCurveValue', 'Execute', v2(1620 + idx * 280, 0), f'SetBrowRotSq_{side}')
-        ctrl.set_pin_default_value(f'{set_br.get_name()}.Curve', f'_mc_brow_rot_sq_{side}', False)
-        ctrl.add_link(f'{prev_exec.get_name()}.ExecuteContext', f'{set_br.get_name()}.ExecuteContext')
-        ctrl.add_link(f'{sq_br.get_name()}.Result', f'{set_br.get_name()}.Value')
-        prev_exec = set_br
+        begin = unit('/Script/ControlRig.RigUnit_BeginExecution', 0, 0, 'BeginExecution')
+
+        # 1) _mc_mouth_neg_cancel = max(-face_mouth_open, 0.0)
+        get_mo = unit('/Script/ControlRig.RigUnit_GetCurveValue', -260, 140, 'GetMouthOpen')
+        pin(get_mo, 'Curve', 'face_mouth_open')
+        neg_mo = unit('/Script/RigVM.RigVMFunction_MathFloatNegate', 0, 140, 'NegMouthOpen')
+        link(get_mo, 'Value', neg_mo, 'Value')
+        max_mo = unit('/Script/RigVM.RigVMFunction_MathFloatMax', 220, 140, 'MaxMouthNeg')
+        pin(max_mo, 'B', '0.0')
+        link(neg_mo, 'Result', max_mo, 'A')
+        set_mo = unit('/Script/ControlRig.RigUnit_SetCurveValue', 460, 0, 'SetMouthNegCancel')
+        pin(set_mo, 'Curve', '_mc_mouth_neg_cancel')
+        link(begin, 'ExecuteContext', set_mo, 'ExecuteContext')
+        link(max_mo, 'Result', set_mo, 'Value')
+
+        pos = unit('/Script/RigVM.RigVMFunction_MathFloatMax', 0, -320, 'PositiveMouthOpen')
+        pin(pos, 'B', '0.0')
+        link(get_mo, 'Value', pos, 'A')
+        rnd = unit('/Script/ControlRig.RigUnit_GetCurveValue', -260, -500, 'GetMouthRound')
+        pin(rnd, 'Curve', 'face_mouth_round')
+        clamp = unit('/Script/RigVM.RigVMFunction_MathFloatClamp', 0, -500, 'ClampRound')
+        pin(clamp, 'Minimum', '0.0')
+        pin(clamp, 'Maximum', '1.0')
+        link(rnd, 'Value', clamp, 'Value')
+        product = unit('/Script/RigVM.RigVMFunction_MathFloatMul', 220, -320, 'RoundOpen')
+        link(pos, 'Result', product, 'A')
+        link(clamp, 'Result', product, 'B')
+        set_round = unit('/Script/ControlRig.RigUnit_SetCurveValue', 600, -320, 'SetRoundOpen')
+        pin(set_round, 'Curve', '_mc_mouth_open_round')
+        link(set_mo, 'ExecuteContext', set_round, 'ExecuteContext')
+        link(product, 'Result', set_round, 'Value')
+
+        # 2) _mc_eye_wide_pos = wide_pos = max(face_eye_wide, 0.0)
+        get_w = unit('/Script/ControlRig.RigUnit_GetCurveValue', -260, 320, 'GetEyeWide')
+        pin(get_w, 'Curve', 'face_eye_wide')
+        max_w = unit('/Script/RigVM.RigVMFunction_MathFloatMax', 0, 320, 'MaxEyeWidePos')
+        pin(max_w, 'B', '0.0')
+        link(get_w, 'Value', max_w, 'A')
+        set_wp = unit('/Script/ControlRig.RigUnit_SetCurveValue', 760, 0, 'SetEyeWidePos')
+        pin(set_wp, 'Curve', '_mc_eye_wide_pos')
+        link(set_round, 'ExecuteContext', set_wp, 'ExecuteContext')
+        link(max_w, 'Result', set_wp, 'Value')
+
+        # 3) _mc_blink_wide_l/r = clamp(face_blink_l/r, 0, 1) * wide_pos
+        prev_exec = set_wp
+        for idx, side in enumerate(('l', 'r')):
+            y_off = 480 + idx * 180
+            get_b = unit('/Script/ControlRig.RigUnit_GetCurveValue', -260, y_off, f'GetBlink_{side}')
+            pin(get_b, 'Curve', f'face_blink_{side}')
+            clamp_b = unit('/Script/RigVM.RigVMFunction_MathFloatClamp', 0, y_off, f'ClampBlink_{side}')
+            pin(clamp_b, 'Minimum', '0.0')
+            pin(clamp_b, 'Maximum', '1.0')
+            link(get_b, 'Value', clamp_b, 'Value')
+            mul_bw = unit('/Script/RigVM.RigVMFunction_MathFloatMul', 240, y_off, f'MulBlinkWide_{side}')
+            link(clamp_b, 'Result', mul_bw, 'A')
+            link(max_w, 'Result', mul_bw, 'B')
+            set_bw = unit('/Script/ControlRig.RigUnit_SetCurveValue', 1060 + idx * 280, 0, f'SetBlinkWide_{side}')
+            pin(set_bw, 'Curve', f'_mc_blink_wide_{side}')
+            link(prev_exec, 'ExecuteContext', set_bw, 'ExecuteContext')
+            link(mul_bw, 'Result', set_bw, 'Value')
+            prev_exec = set_bw
+
+        # 4) _mc_brow_rot_sq_l/r = clamp(face_brow_rot_l/r, -1.2, 1.2)^2 (exact rigid 2D brow rotation pullback)
+        for idx, side in enumerate(('l', 'r')):
+            y_off = 840 + idx * 180
+            get_br = unit('/Script/ControlRig.RigUnit_GetCurveValue', -260, y_off, f'GetBrowRot_{side}')
+            pin(get_br, 'Curve', f'face_brow_rot_{side}')
+            clamp_br = unit('/Script/RigVM.RigVMFunction_MathFloatClamp', 0, y_off, f'ClampBrowRot_{side}')
+            pin(clamp_br, 'Minimum', '-1.2')
+            pin(clamp_br, 'Maximum', '1.2')
+            link(get_br, 'Value', clamp_br, 'Value')
+            sq_br = unit('/Script/RigVM.RigVMFunction_MathFloatMul', 240, y_off, f'SqBrowRot_{side}')
+            link(clamp_br, 'Result', sq_br, 'A')
+            link(clamp_br, 'Result', sq_br, 'B')
+            set_br = unit('/Script/ControlRig.RigUnit_SetCurveValue', 1620 + idx * 280, 0, f'SetBrowRotSq_{side}')
+            pin(set_br, 'Curve', f'_mc_brow_rot_sq_{side}')
+            link(prev_exec, 'ExecuteContext', set_br, 'ExecuteContext')
+            link(sq_br, 'Result', set_br, 'Value')
+            prev_exec = set_br
+    finally:
+        cr_bp.set_auto_vm_recompile(True)
 
     cr_bp.recompile_vm()
     lib.set_metadata_tag(cr_bp, FACE_SOLVER_VERSION_TAG, FACE3D_SOLVER_VERSION)

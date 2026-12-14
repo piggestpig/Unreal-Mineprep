@@ -9,8 +9,15 @@ from pathlib import Path
 from mineprep.model import model_destination, validate_game_path
 from . import java_models
 from .assets import CACHE
+from .skeleton_compat import (
+    DEFAULT_LIBRARY_ROOT,
+    QUADRUPED_HUB_ID,
+    apply_skeleton_retargeting as _apply_skeleton_retargeting,
+    core_skeleton_paths,
+    ensure_compatible_skeleton as _ensure_compatible_skeleton,
+    quadruped_hub_skeleton_path,
+)
 
-DEFAULT_LIBRARY_ROOT = '/Game/Mineprep/生物模型rigs/Mob'
 LIBRARY_SOURCE = 'mob_library'
 LIBRARY_VERSION = '1'
 MOB_ID_TAG = 'Mineprep.MobLibrary.MobId'
@@ -21,11 +28,6 @@ PLAYER_BEND_VARIANTS = (
     ('Sharp', 'sharp'),
     ('Segment', 'segment'),
 )
-
-# Canonical quadruped skeleton hub: every quadruped has its own independent SK_<mob>
-# (root=ANIMATION, all other bones=ANIMATION_RELATIVE so species translation poses stay intact),
-# while non-pig quadrupeds add SK_pig to CompatibleSkeletons to share rotation-only quadruped walks.
-QUADRUPED_HUB_ID = 'pig'
 
 _TRANSLUCENT_BASE_MATERIAL = '/Game/Mineprep/材质/半透明Core/LabPBR半透明1'
 _GLOBAL_TIME_FUNCTION = '/Game/Mineprep/材质/Core/材质函数/全局时间材质函数'
@@ -98,19 +100,6 @@ def _resolve_glb_root(glb_root=None) -> Path:
     return root
 
 
-def core_skeleton_paths(library_root: str = DEFAULT_LIBRARY_ROOT) -> dict[str, str]:
-    root = validate_game_path(library_root)
-    return {
-        'biped_rigid': f'{root}/Core/SK_MC_Biped_Rigid',
-        'biped_bend': f'{root}/Core/SK_MC_Biped_Bend',
-    }
-
-
-def quadruped_hub_skeleton_path(library_root: str = DEFAULT_LIBRARY_ROOT) -> str:
-    root = validate_game_path(library_root)
-    return f'{root}/Quadruped/{QUADRUPED_HUB_ID}/SK_{QUADRUPED_HUB_ID}'
-
-
 def list_library_specs(
     library_root: str = DEFAULT_LIBRARY_ROOT,
     glb_root=None,
@@ -174,73 +163,6 @@ def list_library_specs(
 
     specs.sort(key=lambda s: (_SEED_PRIORITY.get(s.id, 100), _CATEGORY_ORDER[s.category], s.id))
     return specs
-
-
-def _apply_skeleton_retargeting(
-    skeleton,
-    *,
-    retarget_policy: str = 'relative',
-    all_relative: bool = False,
-) -> bool:
-    """Configure baseline BoneTranslationRetargetingMode directly on a USkeleton.
-
-    - Shared biped master skeletons (`all_relative=False`): `root=ANIMATION`,
-      `pelvis/body/upper_body=ANIMATION_RELATIVE` (or `SCALED`), limbs=`SKELETON`.
-      `nose=ANIMATION_RELATIVE` preserves the witch's held-item nose translation.
-    - Independent compatible quadruped skeletons (`all_relative=True`): `root=ANIMATION`,
-      all other bones=`ANIMATION_RELATIVE` so species-authored leg/tail translation tracks
-      play 1:1 while rotation-only shared walks from `SK_pig` preserve each species' limb lengths.
-    """
-    import unreal
-
-    mode_enum = unreal.BoneTranslationRetargetingMode
-    body_mode = mode_enum.ANIMATION_SCALED if retarget_policy == 'scaled' else mode_enum.ANIMATION_RELATIVE
-    bone_tree = skeleton.get_editor_property('bone_tree')
-    if not bone_tree:
-        return False
-
-    bone_names = [str(n) for n in (skeleton.get_reference_pose().get_bone_names() or ())]
-    changed = False
-    for idx in range(len(bone_tree)):
-        bname = bone_names[idx] if idx < len(bone_names) else ''
-        if idx == 0 or bname == 'root':
-            want = mode_enum.ANIMATION
-        elif bname == 'nose':
-            want = mode_enum.ANIMATION_RELATIVE
-        elif all_relative or bname in ('pelvis', 'body', 'upper_body'):
-            want = mode_enum.ANIMATION_RELATIVE if all_relative else body_mode
-        else:
-            want = mode_enum.SKELETON
-        node = bone_tree[idx]
-        if node.get_editor_property('translation_retargeting_mode') != want:
-            node.set_editor_property('translation_retargeting_mode', want)
-            # UE Python returns struct elements by value; writing back updates the live BoneTree array.
-            bone_tree[idx] = node
-            changed = True
-
-    if changed:
-        skeleton.modify()
-    return changed
-
-
-def _soft_asset_path(item) -> str:
-    if hasattr(item, 'get_path_name'):
-        return str(item.get_path_name()).split('.')[0]
-    return str(item).strip().strip('"').split('.')[0]
-
-
-def _ensure_compatible_skeleton(src, dst) -> bool:
-    existing_compat = {
-        _soft_asset_path(s)
-        for s in (src.get_editor_property('compatible_skeletons') or ())
-        if s is not None
-    }
-    dst_path = dst.get_path_name().split('.')[0]
-    if dst_path in existing_compat:
-        return False
-    src.modify()
-    src.add_compatible_skeleton(dst)
-    return True
 
 
 def sync_skeleton_retargeting(

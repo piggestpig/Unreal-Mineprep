@@ -27,6 +27,7 @@ public class Mineprep : ModuleRules
 			new string[] 
 			{
 				"Core",
+				"ScriptableEditorWidgets",
 				// ... add other public dependencies that you statically link with here ...
 				"Slate",
 				"SlateCore",

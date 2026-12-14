@@ -40,6 +40,8 @@ Hang Control Rig tracks on the **SKM** possessable (an Actor-level track yields 
 | Python-created CR shows limit boxes, no solid shapes | `ControlRigBlueprintFactory` skips `CDO->ShapeLibraries` and `Proxy.ShapeVisibility` defaults to `BasedOnSelection` | Set `Proxy=(bIsProxy=False,ShapeVisibility=UserDefined)`, and open/compile/close the Blueprint via `AssetEditorSubsystem` before saving |
 | Multi-skeleton CR drops intermediate offsets (e.g. `head_parts`) | Ref-skeleton sync only updates static `ERigBoneType::Imported` bones declared on the rig | Declare the full lightweight `Imported` anchor chain (`root → pelvis → body → upper_body → neck → head_parts → head → real_head`) |
 | Crash rebuilding an existing Control Rig | `suspend_notifications(True)` leaves dangling `URigVMEdGraph` node pointers | Use `set_auto_vm_recompile(False)` alone and close open CR editors before rebuilding |
+| Python CR build takes minutes | Default `setup_undo_redo=True` adds ~21× undo overhead, and `URigVMController::AddLink` scales $O(N^2)$ on 1,500-node flat graphs | Pass `setup_undo_redo=False` / `setup_undo=False`, and wrap repeated subgraphs into asset-local RigVM Functions (`add_function_to_library`) |
+| Control `DisplayName` truncated (e.g. `Y_`, `Open_`) | UE Rig Hierarchy treats `/` in `DisplayName` as a namespace separator and strips text before `/` | Never include `/` in control `DisplayName` (use `Mouth_Position`, `Mouth_Shape`) |
 | Higher-priority CR runs *before* lower-priority, or Layered CR double-counts defaults | In UE 5.8, additive (`layered=True`) runs after absolute, and **smaller** `PriorityOrder` evaluates **later / on top**; additive rigs add onto `Backwards Solve` | Mount absolute/curve rigs like `CR_MC_Face` with `layered=False` and `priority = min(others) - 1` |
 | `Rig.key()` raises `KeyError` after `export_anim_sequence` | Sequencer evaluation cache is stale | Call `sequencer_tools._refresh_sequencer()` after `export_anim_sequence`; pass `section=` on multi-section tracks |
 | `BakeToControlRig` disables body walk track on unified mobs | Native bake disables the component's `SkeletalAnimationTrack` | Use `mineprep.bake_face_to_rig(actor)` for face-only baking |
@@ -54,6 +56,7 @@ See [../sequencer.md](../sequencer.md#facial-body-ik--physics-rigs-mineprepmob) 
 | `AnimNode_ControlRig` fails to bind in Python | Deprecated `control_rig_class` property | Set `ControlRigAssetReference` on the AnimGraph Control Rig node |
 | Facial curve missing or duplicated on unrelated mob | `UFKControlRig` appends `_CURVE_CONTROL`, or unsupported curves were auto-registered | Strip `_CURVE_CONTROL` / `_CONTROL`; keep `register_missing_curves=False` default so unsupported curves report in `unsupported_curves` |
 | Moving morph rim pins to static neighbor / 45° chamfer | UE Interchange welds coincident 3D `POSITION`s into one `FVertexID` | Offset moving seam verts (e.g. `-0.025 cm` along `-normal`); see [mesh.md](mesh.md#generated-meshes-and-skeletal-import) |
+| Flat morph face flips light/dark when rotated (e.g. 3D brow box) | UE Interchange averages rotated side-wall `TangentZDelta` onto co-located front corners via shared `FVertexID` | Micro-separate orthogonal faces (`>= 5e-5 m`, well above `threshold_position 2e-5 cm`) so each face keeps independent `FVertexID`s |
 
 ## MCAnimConverter gotchas
 

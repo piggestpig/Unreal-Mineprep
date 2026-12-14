@@ -158,12 +158,12 @@ caps = mineprep.describe_actor_capabilities(actor)
 face = mineprep.add_face_rig(actor)                 # mounts layered=False on top; auto-configures species defaults
 mineprep.bake_face_to_rig(actor, start=0, end=120)  # bakes face_* curves without disabling body anim tracks
 
-# 2. Body IK/FK rig (uses mesh DefaultAnimatingRig first, else CR_MC_Biped / CR_MC_Quadruped)
+# 2. Body IK/FK rig (uses mesh DefaultAnimatingRig first, else CR_MC_Biped / CR_MC_Quadruped v9)
 body_caps = mineprep.describe_body_rig(actor)
-# Empty shot — mount IK directly (all limbs default to IK) and switch limbs as needed:
-body = mineprep.add_ik_rig(actor)                   # or add_body_rig(actor)
+# layered='auto' (default): Layered when source animation exists, Absolute on an empty shot; pass layered=True to force/upgrade Layered:
+body = mineprep.add_ik_rig(actor)                   # or add_body_rig(actor, layered='auto')
 mineprep.switch_body_ik_fk(actor, 'left_leg', mode='ik', frame=36)
-# Shot with existing source animation — bake a range directly instead of mounting an empty rig first:
+# Or bake a source animation range directly onto Absolute FK/IK keys:
 # body = mineprep.bake_body_to_rig(actor, start=24, end=72)
 
 # 3. Physics overlay rig — full controls, collision & baking rules in physics.md
@@ -176,6 +176,7 @@ result = mineprep.bake_physics(actor, '/Game/Animations/AN_Physics', start=24, e
 # fk_rig = mineprep.bake_physics_to_fk(actor, start=24, end=120)
 ```
 
-- **Facial rig**: `CR_MC_Face` drives all 15 canonical `face_*` curves (`eye_both_ctrl`, `eye_l/r_ctrl`, `gaze_ctrl` + `Pupil_Scale` / `Eye_Overflow_X/Y` / `Eye_Cross`, `face_panel_ctrl`, `brow_l/r_ctrl`, `mouth_ctrl`, `mouth_expr_ctrl`). When mounted, `MCAnimConverter.ops.apply_face_preset` and `apply_auto_blink` write directly to its controls. Call `mineprep.ensure_face_control_rig(rebuild=True)` to rebuild the master explicitly.
-- **Body rig**: supports both 1-bone rigid limbs (`ik_1bone`) and 2-bone bendable limbs (`ik_2bone`) with unified `<limb>_ik`, `<limb>_use_ik`, leg `<limb>_foot_roll`, and `<limb>_pole` (on 2-bone limbs). Call `mineprep.ensure_body_rig('biped'|'quadruped', rebuild=True)` to rebuild masters explicitly.
+- **Facial rig**: `CR_MC_Face` drives up to 17 canonical `face_*` curves. The orange `Mouth_Position` (`mouth_ctrl`) moves the mouth horizontally and vertically. The pink `Mouth_Shape` (`mouth_expr_ctrl`) controls width (X) and opening (Y). Key `mouth_expr_ctrl.Mouth_Smile` for both corners and `mouth_expr_ctrl.Mouth_Round` for the square-to-rounded opening. New 3D tracks default to rounded openings. New 2D tracks and clips without a roundness curve use square openings. Emotion presets preserve mouth height and roundness unless explicitly set or reset with the full-face scope.
+- **Existing assets**: `CR_MC_Face` is unified on the new mouth layout (re-mount face tracks on older sequences that keyed the previous axes). Reimport existing 3D face geometry to get the new mouth morphs, teeth curtain, and eyebrow normal split. In projects with older generated master assets, update them explicitly with `mineprep.face.ensure_face2d_material(rebuild=True)`, `mineprep.face.ensure_face3d_material(rebuild=True)`, `mineprep.face.ensure_face3d_post_process_abp(rebuild=True)`, and `mineprep.face.ensure_face_control_rig(rebuild=True)`. Mounting a face rig on an older 2D mouth using the updated master registers the two material curves on its Skeleton; save the modified Skeleton to persist the upgrade.
+- **Body rig**: `CR_MC_Biped` / `CR_MC_Quadruped` v9 support both 1-bone rigid limbs (`ik_1bone`) and 2-bone bendable limbs (`ik_2bone`) with unified `<limb>_ik`, `<limb>_use_ik` (default `True`), leg `<limb>_foot_roll`, `<limb>_pole` (on 2-bone limbs), live shoulder/hip translation preservation, and full Backwards Solve (`InverseExecution`) for layered editing over existing animation tracks. Call `mineprep.ensure_body_rig('biped'|'quadruped', rebuild=True)` to rebuild masters explicitly.
 - **Supported stacking order**: source animation → body Rig → physics Rig → face Rig → mesh post-process.

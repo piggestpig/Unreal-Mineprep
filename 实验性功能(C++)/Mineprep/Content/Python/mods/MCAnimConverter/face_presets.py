@@ -15,7 +15,8 @@ PRESETS_PATH = Path(__file__).with_name('Anim') / 'custom' / 'Face' / 'presets.j
 CATEGORIES = ('emotion', 'gaze', 'blink')
 GAZE_CURVES = ('face_look_x_l', 'face_look_x_r', 'face_look_y')
 BLINK_CURVES = ('face_blink_l', 'face_blink_r')
-EMOTION_CURVES = tuple(c for c in FACE_CURVES if c not in GAZE_CURVES and c not in BLINK_CURVES)
+# Keep a character's mouth placement and shape style when stamping an expression.
+EMOTION_CURVES = tuple(c for c in FACE_CURVES if c not in (*GAZE_CURVES, *BLINK_CURVES, 'face_mouth_y', 'face_mouth_round'))
 RESET_SCOPES = ('none', 'emotion', 'all')
 _BLINK_CURVES = frozenset(BLINK_CURVES)
 _CACHE: list[dict] | None = None
@@ -108,8 +109,10 @@ def is_animated_preset(preset: Mapping) -> bool:
 
 def _scale_value(cname: str, val: float, strength: float) -> float:
     scaled = float(val) * strength
-    if cname in _BLINK_CURVES:
+    if cname in _BLINK_CURVES or cname == 'face_mouth_round':
         return max(0.0, min(1.0, scaled))
+    if cname == 'face_mouth_y':
+        return max(-1.0, min(1.0, scaled))
     return max(-2.0, min(2.0, scaled))
 
 

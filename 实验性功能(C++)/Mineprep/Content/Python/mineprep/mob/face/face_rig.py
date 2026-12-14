@@ -6,7 +6,7 @@ try:
 except ModuleNotFoundError:
     unreal = None
 
-from .capabilities import describe_actor_capabilities
+from .capabilities import describe_actor_capabilities, setup_face_skeleton
 from .materials import _warn_face
 from .protocol import (
     DEFAULT_EYE_BOUNDS,
@@ -34,6 +34,8 @@ _CURVE_CLAMP: dict[str, tuple[float, float]] = {
     'face_mouth_wide': (-1.0, 1.0),
     'face_mouth_smile': (-1.0, 1.0),
     'face_mouth_x': (-1.0, 1.0),
+    'face_mouth_y': (-1.0, 1.0),
+    'face_mouth_round': (0.0, 1.0),
 }
 
 # Static Imported anchor chain so UE's SetBoneInitialTransformsFromRefSkeleton & PoseAdapter
@@ -246,12 +248,15 @@ def curves_to_face_rig_controls(
         by_r, br_r = _series('face_brow_y_r'), _series('face_brow_rot_r')
         out['brow_r_ctrl'] = [(_clamp(-r, -1.0, 1.0), _clamp(y, -1.0, 1.0)) for r, y in zip(br_r, by_r)]
 
-    if ('face_mouth_open' in allow) or ('face_mouth_x' in allow):
-        mo, mx = _series('face_mouth_open'), _series('face_mouth_x')
-        out['mouth_ctrl'] = [(_clamp(x, -1.0, 1.0), _clamp(o, -1.0, 1.0)) for x, o in zip(mx, mo)]
-    if ('face_mouth_wide' in allow) or ('face_mouth_smile' in allow):
-        mw, ms = _series('face_mouth_wide'), _series('face_mouth_smile')
-        out['mouth_expr_ctrl'] = [(_clamp(w, -1.0, 1.0), _clamp(s, -1.0, 1.0)) for w, s in zip(mw, ms)]
+    for ctrl, x, y in (
+        ('mouth_ctrl', 'face_mouth_x', 'face_mouth_y'),
+        ('mouth_expr_ctrl', 'face_mouth_wide', 'face_mouth_open'),
+    ):
+        if x in allow or y in allow:
+            out[ctrl] = [(_clamp(a, -1.0, 1.0), _clamp(b, -1.0, 1.0)) for a, b in zip(_series(x), _series(y))]
+    for name, channel in (('face_mouth_smile', 'Mouth_Smile'), ('face_mouth_round', 'Mouth_Round')):
+        if name in allow:
+            out['mouth_expr_ctrl.' + channel] = [_clamp(v, *_CURVE_CLAMP[name]) for v in _series(name)]
 
     return out, min(1.0, max_need_ov_x)
 
@@ -336,14 +341,18 @@ def sparse_curves_to_face_rig_batches(
         ('face_brow_rot_r', 'brow_r_ctrl.x', -1.0),
         ('face_brow_y_r', 'brow_r_ctrl.y', 1.0),
         ('face_mouth_x', 'mouth_ctrl.x', 1.0),
-        ('face_mouth_open', 'mouth_ctrl.y', 1.0),
+        ('face_mouth_y', 'mouth_ctrl.y', 1.0),
         ('face_mouth_wide', 'mouth_expr_ctrl.x', 1.0),
-        ('face_mouth_smile', 'mouth_expr_ctrl.y', 1.0),
+        ('face_mouth_open', 'mouth_expr_ctrl.y', 1.0),
+        ('face_mouth_smile', 'mouth_expr_ctrl.Mouth_Smile', 1.0),
     ):
         if cname in sparse_placed:
             ts, vs = sparse_placed[cname]
             batches[selector] = (list(ts), [_clamp(sign * float(v), -1.0, 1.0) for v in vs])
 
+    if 'face_mouth_round' in sparse_placed:
+        ts, vs = sparse_placed['face_mouth_round']
+        batches['mouth_expr_ctrl.Mouth_Round'] = (list(ts), [_clamp(v, *_CURVE_CLAMP['face_mouth_round']) for v in vs])
     return batches, min(1.0, max_need_ov_x)
 
 
@@ -377,13 +386,15 @@ class _RigBuilder:
         self.v2 = unreal.Vector2D
 
     def unit(self, struct_path: str, x: float, y: float, name: str = ''):
-        return self.ctrl.add_unit_node_from_struct_path(struct_path, 'Execute', self.v2(x, y), name)
+        return self.ctrl.add_unit_node_from_struct_path(
+            struct_path, 'Execute', self.v2(x, y), name, setup_undo_redo=False,
+        )
 
     def set_pin(self, node, pin: str, value: str) -> None:
-        self.ctrl.set_pin_default_value(f'{node.get_name()}.{pin}', str(value), True)
+        self.ctrl.set_pin_default_value(f'{node.get_name()}.{pin}', str(value), True, setup_undo_redo=False)
 
     def link(self, src_node, src_pin: str, dst_node, dst_pin: str) -> None:
-        self.ctrl.add_link(f'{src_node.get_name()}.{src_pin}', f'{dst_node.get_name()}.{dst_pin}')
+        self.ctrl.add_link(f'{src_node.get_name()}.{src_pin}', f'{dst_node.get_name()}.{dst_pin}', setup_undo_redo=False)
 
     @staticmethod
     def exec_pin_name(node) -> str:
@@ -656,8 +667,8 @@ def _build_construction_event(b: _RigBuilder) -> None:
         ('gaze_ctrl',       (face_x,  48.0,  9.0 - panel_z), 6.0, (-1.0, -1.0), (1.0, 1.0), 'Arrow4_Solid',        (1.0, 0.90, 0.15), (0.12, 0.12, 0.12), ''),
         ('brow_r_ctrl',     (face_x,  46.0, 45.0 - panel_z), 5.5, (-1.0, -1.0), (1.0, 1.0), 'RoundedSquare_Solid', (0.20, 0.95, 0.35), (0.07, 0.11, 0.09), ''),
         ('brow_l_ctrl',     (face_x, -46.0, 45.0 - panel_z), 5.5, (-1.0, -1.0), (1.0, 1.0), 'RoundedSquare_Solid', (0.20, 0.95, 0.35), (0.07, 0.11, 0.09), ''),
-        ('mouth_ctrl',      (face_x, -44.0,  9.0 - panel_z), 5.5, (-1.0, -1.0), (1.0, 1.0), 'Arrow4_Solid',        (1.0, 0.55, 0.12), (0.12, 0.12, 0.12), 'Mouth (Open / Shift)'),
-        ('mouth_expr_ctrl', (face_x, -60.0,  9.0 - panel_z), 5.5, (-1.0, -1.0), (1.0, 1.0), 'Circle_Solid',        (1.0, 0.35, 0.55), (0.095, 0.095, 0.095), 'Mouth (Smile / Wide)'),
+        ('mouth_ctrl',      (face_x, -44.0,  9.0 - panel_z), 5.5, (-1.0, -1.0), (1.0, 1.0), 'Arrow4_Solid',        (1.0, 0.55, 0.12), (0.12, 0.12, 0.12), 'Mouth_Position'),
+        ('mouth_expr_ctrl', (face_x, -60.0,  9.0 - panel_z), 5.5, (-1.0, -1.0), (1.0, 1.0), 'Circle_Solid',        (1.0, 0.35, 0.55), (0.095, 0.095, 0.095), 'Mouth_Shape'),
     )
     for cname, loc, sc, lo_xy, hi_xy, shape, color, sh_sc, disp_name in v2_specs:
         slot = f'{cname}_slot'
@@ -676,7 +687,10 @@ def _build_construction_event(b: _RigBuilder) -> None:
     x_pos += 320.0
     cur = b.chain(cur, b.add_float_channel('gaze_ctrl', 'Eye_Overflow_Y', initial=_DEFAULT_OVERFLOW_Y, min_v=0.0, max_v=1.0, x=x_pos, y=y0))
     x_pos += 320.0
-    b.chain(cur, b.add_float_channel('gaze_ctrl', 'Eye_Cross', initial=0.0, min_v=-1.5, max_v=1.5, x=x_pos, y=y0))
+    cur = b.chain(cur, b.add_float_channel('gaze_ctrl', 'Eye_Cross', initial=0.0, min_v=-1.5, max_v=1.5, x=x_pos, y=y0))
+    for name, lo in (('Mouth_Smile', -1.0), ('Mouth_Round', 0.0)):
+        x_pos += 320.0
+        cur = b.chain(cur, b.add_float_channel('mouth_expr_ctrl', name, initial=0.0, min_v=lo, max_v=1.0, x=x_pos, y=y0))
 
 
 def _wire_pupil_base_bounds(b: _RigBuilder, mode_pin, x: float, y: float, prefix: str):
@@ -782,9 +796,11 @@ def _build_forward_solve(b: _RigBuilder) -> None:
         'face_brow_y_r': (brow_r, 'Vector.Y'),
         'face_brow_rot_l': (brow_l, 'Vector.X'),
         'face_brow_rot_r': man_brow_rot_r,
-        'face_mouth_open': (mouth, 'Vector.Y'),
+        'face_mouth_open': (mouth_expr, 'Vector.Y'),
         'face_mouth_wide': (mouth_expr, 'Vector.X'),
-        'face_mouth_smile': (mouth_expr, 'Vector.Y'),
+        'face_mouth_smile': b.get_f('Mouth_Smile', -1200, 2040),
+        'face_mouth_round': b.get_f('Mouth_Round', -1200, 2160),
+        'face_mouth_y': (mouth, 'Vector.Y'),
         'face_mouth_x': (mouth, 'Vector.X'),
     }
 
@@ -914,18 +930,23 @@ def _build_backwards_solve(b: _RigBuilder) -> None:
     b.link(c['face_brow_y_r'][0], c['face_brow_y_r'][1], set_br, 'Vector.Y')
     cur = b.chain(cur, set_br)
 
-    # --- Mouth: mouth = (mouth_x, mouth_open), mouth_expr = (mouth_wide, mouth_smile) ---
+    # Position and shape pads; smile and roundness live on the shape pad.
     set_m = b.unit('/Script/ControlRig.RigUnit_SetControlVector2D', 3340, y0, 'InvSet_Mouth')
     b.set_pin(set_m, 'Control', 'mouth_ctrl')
     b.link(c['face_mouth_x'][0], c['face_mouth_x'][1], set_m, 'Vector.X')
-    b.link(c['face_mouth_open'][0], c['face_mouth_open'][1], set_m, 'Vector.Y')
+    b.link(*c['face_mouth_y'], set_m, 'Vector.Y')
     cur = b.chain(cur, set_m)
 
     set_me = b.unit('/Script/ControlRig.RigUnit_SetControlVector2D', 3640, y0, 'InvSet_MouthExpr')
     b.set_pin(set_me, 'Control', 'mouth_expr_ctrl')
     b.link(c['face_mouth_wide'][0], c['face_mouth_wide'][1], set_me, 'Vector.X')
-    b.link(c['face_mouth_smile'][0], c['face_mouth_smile'][1], set_me, 'Vector.Y')
-    b.chain(cur, set_me)
+    b.link(*c['face_mouth_open'], set_me, 'Vector.Y')
+    cur = b.chain(cur, set_me)
+    for i, (name, curve) in enumerate((('Mouth_Smile', 'face_mouth_smile'), ('Mouth_Round', 'face_mouth_round'))):
+        setter = b.unit('/Script/ControlRig.RigUnit_SetControlFloat', 3940 + 300 * i, y0, 'InvSet_' + name)
+        b.set_pin(setter, 'Control', name)
+        b.link(*c[curve], setter, 'FloatValue')
+        cur = b.chain(cur, setter)
 
 
 def ensure_face_control_rig(destination: str = FACE_RIG_CR_PATH, *, rebuild: bool = False):
@@ -963,7 +984,7 @@ def ensure_face_control_rig(destination: str = FACE_RIG_CR_PATH, *, rebuild: boo
     try:
         hc = cr_bp.get_hierarchy_controller()
         for elem in list(cr_bp.get_hierarchy().get_all_keys(True)):
-            hc.remove_element(elem)
+            hc.remove_element(elem, setup_undo=False)
 
         # Declare the Imported cross-species anchor chain at identity so UE auto-syncs `real_head`
         # to every bound split-head / biped / quadruped / horse / wolf / bee / ghast skeleton.
@@ -971,17 +992,17 @@ def ensure_face_control_rig(destination: str = FACE_RIG_CR_PATH, *, rebuild: boo
         for bname in _HEAD_ANCHOR_CHAIN:
             parent_key = hc.add_bone(
                 bname, parent_key, unreal.Transform(),
-                transform_in_global=False, bone_type=unreal.RigBoneType.IMPORTED,
+                transform_in_global=False, bone_type=unreal.RigBoneType.IMPORTED, setup_undo=False,
             )
 
         # Declare all 15 canonical facial curves so SetCurveValue / GetCurveValue drive every 2D & 3D species.
         for cname in FACE_CURVES:
-            hc.add_curve(cname, 0.0)
+            hc.add_curve(cname, 0.0, setup_undo=False)
 
         ctrl = cr_bp.get_controller()
         existing_nodes = list(cr_bp.get_default_model().get_nodes())
         if existing_nodes:
-            ctrl.remove_nodes(existing_nodes)
+            ctrl.remove_nodes(existing_nodes, setup_undo_redo=False)
 
         builder = _RigBuilder(ctrl)
         _build_construction_event(builder)
@@ -1068,7 +1089,7 @@ def find_mounted_face_rig(sequence, comp, *, rig_class: str = FACE_RIG_CR_PATH):
             continue
         bound_objs = ls_lib.get_bound_objects(binding_id(proxy.proxy))
         if comp in bound_objs:
-            return rig_mod.Rig(comp, rig_class)
+            return rig_mod.Rig(comp, rig_class, track=proxy.track)
     return None
 
 
@@ -1210,6 +1231,16 @@ def add_face_rig(
         return None
 
     if rig_class == FACE_RIG_CR_PATH:
+        if caps['face_mode'] == '2d':
+            names = curves.intersection(('face_mouth_y', 'face_mouth_round'))
+            if names:
+                skeleton = comp.skeletal_mesh_asset.skeleton
+                # A shared Skeleton may already drive 3D morphs on another mesh.
+                setup_face_skeleton(skeleton, names, preserve_existing=True)
+                for name in names:
+                    if not skeleton.get_curve_meta_data_material(name):
+                        skeleton.modify()
+                        skeleton.set_curve_meta_data_material(name, True)
         ensure_face_control_rig(FACE_RIG_CR_PATH)
 
     cls = _resolve_rig_class(rig_class)
@@ -1238,6 +1269,8 @@ def add_face_rig(
         rig.priority = min(99, other_min - 1)
 
     if not already_attached and rig_class == FACE_RIG_CR_PATH:
+        if caps['face_mode'] == '3d' and 'face_mouth_round' in curves:
+            _set_channel_default(rig, 'mouth_expr_ctrl.Mouth_Round', 1.0)
         pupil_mode = int(caps.get('pupil_rest_mode', -1))
         eye_bounds = caps.get('eye_bounds') or DEFAULT_EYE_BOUNDS
         _set_channel_default(rig, 'face_panel_ctrl.Pupil_Rest_Mode', pupil_mode)
@@ -1282,13 +1315,7 @@ def _sample_underlying_face_curves(
 
     saved_section_states: list[tuple[object, bool]] = []
     temp_name = f'_MineprepFaceBakeTmp_{uuid.uuid4().hex[:8]}'
-    temp_folder = '/Game/Temp'
-    unreal.EditorAssetLibrary.make_directory(temp_folder)
-    factory = unreal.AnimSequenceFactory()
-    factory.target_skeleton = skel
-    temp_anim = unreal.AssetToolsHelpers.get_asset_tools().create_asset(
-        temp_name, temp_folder, unreal.AnimSequence, factory,
-    )
+    temp_anim = mcseq._create_anim_sequence('/Game/Temp/' + temp_name, skel, rate=sequence.get_display_rate())
     if temp_anim is None:
         raise RuntimeError('无法创建临时 AnimSequence 用于采样表情曲线')
 

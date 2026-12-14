@@ -12,7 +12,7 @@ BODY_RIG_DIR = '/Game/Mineprep/生物模型rigs/Rig'
 BIPED_RIG_PATH = f'{BODY_RIG_DIR}/CR_MC_Biped'
 QUADRUPED_RIG_PATH = f'{BODY_RIG_DIR}/CR_MC_Quadruped'
 VERSION_TAG = 'Mineprep.BodyRigVersion'
-VERSION = '6'
+VERSION = '9'
 
 # Canonical zero-offset static superset hierarchies.
 # UE's SetBoneInitialTransformsFromRefSkeleton syncs local RefPose for every existing bone while
@@ -206,9 +206,23 @@ class Graph:
     def node(self, unit, namespace='ControlRig', *, _is_exec=False, **inputs):
         node = self.controller.add_unit_node_from_struct_path(
             f'/Script/{namespace}.{unit}', 'Execute', self._next_pos(is_exec=_is_exec),
+            setup_undo_redo=False,
         )
         if node is None:
             raise RuntimeError(f'无法添加 RigVM 单元 {unit}')
+        for pin, value in inputs.items():
+            self.wire(node, pin.replace('__', '.'), value)
+        return node
+
+    def call(self, fn_def, *, _is_exec=False, **inputs):
+        node = self.controller.add_function_reference_node(
+            fn_def, self._next_pos(is_exec=_is_exec), setup_undo_redo=False,
+        )
+        if node is None:
+            raise RuntimeError(f'无法添加 RigVM 函数调用 {fn_def.get_name()}')
+        if _is_exec:
+            self.wire(node, 'ExecuteContext', self.event)
+            self.event = node, 'ExecuteContext'
         for pin, value in inputs.items():
             self.wire(node, pin.replace('__', '.'), value)
         return node
@@ -217,12 +231,12 @@ class Graph:
         path = f'{node.get_name()}.{pin}'
         if isinstance(value, tuple):
             source, output = value
-            if not self.controller.add_link(f'{source.get_name()}.{output}', path):
+            if not self.controller.add_link(f'{source.get_name()}.{output}', path, setup_undo_redo=False):
                 raise RuntimeError(f'无法连接 RigVM 引脚 {path}')
         else:
             if node.find_pin(pin) is None:
                 raise RuntimeError(f'找不到 RigVM 引脚 {path}')
-            self.controller.set_pin_default_value(path, str(value), True)
+            self.controller.set_pin_default_value(path, str(value), True, setup_undo_redo=False)
 
     def start(self, event, *, y: float | None = None):
         if y is not None:
@@ -251,12 +265,24 @@ class Graph:
     def math(self, op, output='Result', **inputs):
         return self.node('RigVMFunction_Math' + op, 'RigVM', **inputs), output
 
+    @staticmethod
+    def _item_kwargs(kind, name) -> dict:
+        if isinstance(name, tuple):
+            return {'Item__Type': kind, 'Item__Name': name}
+        return {'Item': f'(Type={kind},Name="{name}")'}
+
+    @staticmethod
+    def _name_key(name) -> str:
+        if isinstance(name, tuple):
+            return f'{name[0].get_name()}.{name[1]}'
+        return str(name)
+
     def read(self, kind, name, *, initial=False, local=False):
-        key = kind, name, local
+        key = kind, self._name_key(name), local
         if initial and key in self.initial_reads:
             return self.initial_reads[key]
         result = self.node(
-            'RigUnit_GetTransform', Item=f'(Type={kind},Name="{name}")',
+            'RigUnit_GetTransform', **self._item_kwargs(kind, name),
             Space='LocalSpace' if local else 'GlobalSpace', bInitial=initial,
         ), 'Transform'
         if initial:
@@ -264,7 +290,7 @@ class Graph:
         return result
 
     def write(self, kind, name, value, *, local=False, weight=1):
-        self.execute('SetTransform', Item=f'(Type={kind},Name="{name}")', Value=value,
+        self.execute('SetTransform', **self._item_kwargs(kind, name), Value=value,
                      Space='LocalSpace' if local else 'GlobalSpace', Weight=weight)
 
     def offset(self, control, transform, *, local=False):
@@ -272,17 +298,11 @@ class Graph:
                      Space='LocalSpace' if local else 'GlobalSpace')
 
     def set_visible(self, control, visible):
-        self.execute('SetControlVisibility', Item=f'(Type=Control,Name="{control}")', bVisible=visible)
+        self.execute('SetControlVisibility', **self._item_kwargs('Control', control), bVisible=visible)
 
     def set_shape(self, control, scale_xyz, scale_factor, offset_xyz=(0.0, 0.0, 0.0)):
-        sx = self.math('FloatMul', A=scale_xyz[0], B=scale_factor)
-        sy = self.math('FloatMul', A=scale_xyz[1], B=scale_factor)
-        sz = self.math('FloatMul', A=scale_xyz[2], B=scale_factor)
-        scale_v = self.math('VectorMake', X=sx, Y=sy, Z=sz)
-        ox = self.math('FloatMul', A=offset_xyz[0], B=scale_factor)
-        oy = self.math('FloatMul', A=offset_xyz[1], B=scale_factor)
-        oz = self.math('FloatMul', A=offset_xyz[2], B=scale_factor)
-        trans_v = self.math('VectorMake', X=ox, Y=oy, Z=oz)
+        scale_v = self.scale(_vec_str(scale_xyz), scale_factor)
+        trans_v = self.scale(_vec_str(offset_xyz), scale_factor)
         tf = self.math('TransformMake', Translation=trans_v, Scale=scale_v)
         self.execute('SetShapeTransform', Control=control, Transform=tf)
 
@@ -340,40 +360,185 @@ def _aim(g, origin, end, normal, primary, secondary):
     return aim, 'Result'
 
 
-def _virtual_tip_rest(g, spec):
-    """Compute exact initial rest tip position (works for both 2-bone bendable and 1-bone rigid limbs)."""
-    upper, lower, tip = spec['bones']
-    has_lower = g.has_offset(lower)
-    has_tip = g.has_offset(tip)
+_EXPOSED_TYPES: dict[str, tuple[str, str, str]] = {
+    'FName': ('FName', '', 'None'),
+    'bool': ('bool', '', 'False'),
+    'float': ('float', '', '0.0'),
+    'FVector': ('FVector', '/Script/CoreUObject.Vector', '(X=0,Y=0,Z=0)'),
+    'FTransform': (
+        'FTransform',
+        '/Script/CoreUObject.Transform',
+        '(Rotation=(X=0,Y=0,Z=0,W=1),Translation=(X=0,Y=0,Z=0),Scale3D=(X=1,Y=1,Z=1))',
+    ),
+}
+
+
+def _define_function(asset, lib_ctrl, name: str, *, mutable: bool,
+                     inputs: tuple[tuple[str, str, str | None], ...],
+                     outputs: tuple[tuple[str, str, str | None], ...] = ()):
+    """Create a local RigVM function and return `(fn_node, Graph, entry_pins, return_node)`."""
+    fn_node = lib_ctrl.add_function_to_library(
+        name, mutable=mutable, node_position=unreal.Vector2D(0.0, 0.0), setup_undo_redo=False,
+    )
+    if fn_node is None:
+        raise RuntimeError(f'无法创建本地 RigVM 函数 {name}')
+    fn_graph = fn_node.get_contained_graph()
+    fn_ctrl = asset.get_controller(fn_graph)
+    entry = fn_graph.get_entry_node()
+    ret = fn_graph.get_return_node()
+    fn_ctrl.set_node_position(entry, unreal.Vector2D(-420.0, 0.0), setup_undo_redo=False)
+
+    entry_pins: dict[str, tuple] = {}
+    for pin_name, type_key, default_override in inputs:
+        cpp_type, obj_path, fallback = _EXPOSED_TYPES[type_key]
+        fn_ctrl.add_exposed_pin(
+            pin_name, unreal.RigVMPinDirection.INPUT, cpp_type, obj_path,
+            fallback if default_override is None else default_override,
+            setup_undo_redo=False,
+        )
+        entry_pins[pin_name] = (entry, pin_name)
+
+    for pin_name, type_key, default_override in outputs:
+        cpp_type, obj_path, fallback = _EXPOSED_TYPES[type_key]
+        fn_ctrl.add_exposed_pin(
+            pin_name, unreal.RigVMPinDirection.OUTPUT, cpp_type, obj_path,
+            fallback if default_override is None else default_override,
+            setup_undo_redo=False,
+        )
+
+    fg = Graph(fn_ctrl)
+    if mutable:
+        fg.event = (entry, 'ExecuteContext')
+    return fn_node, fg, entry_pins, ret
+
+
+def _finish_function(fg: Graph, ret, *, mutable: bool, **out_values) -> None:
+    if mutable:
+        fg.wire(ret, 'ExecuteContext', fg.event)
+    for pin_name, value in out_values.items():
+        fg.wire(ret, pin_name, value)
+    fg.controller.set_node_position(ret, unreal.Vector2D(max(fg.exec_x, 420.0), fg.lane_y), setup_undo_redo=False)
+
+
+def _build_fn_set_scaled_shape(asset, lib_ctrl):
+    fn, g, p, ret = _define_function(
+        asset, lib_ctrl, 'SetScaledShape', mutable=True,
+        inputs=(
+            ('Control', 'FName', None),
+            ('BaseScale', 'FVector', '(X=1,Y=1,Z=1)'),
+            ('ScaleFactor', 'float', '1.0'),
+            ('BaseOffset', 'FVector', '(X=0,Y=0,Z=0)'),
+        ),
+    )
+    scale_v = g.scale(p['BaseScale'], p['ScaleFactor'])
+    trans_v = g.scale(p['BaseOffset'], p['ScaleFactor'])
+    tf = g.math('TransformMake', Translation=trans_v, Scale=scale_v)
+    g.execute('SetShapeTransform', Control=p['Control'], Transform=tf)
+    _finish_function(g, ret, mutable=True)
+    return fn
+
+
+def _build_fn_virtual_tip_rest(asset, lib_ctrl):
+    """Pure RigVM function: compute exact initial rest tip position for 2-bone or 1-bone limbs."""
+    fn, g, p, ret = _define_function(
+        asset, lib_ctrl, 'VirtualTipRest', mutable=False,
+        inputs=(
+            ('UpperBone', 'FName', None),
+            ('LowerBone', 'FName', None),
+            ('TipBone', 'FName', None),
+            ('IsLeg', 'bool', 'True'),
+        ),
+        outputs=(
+            ('Is2Bone', 'bool', 'False'),
+            ('UpperInit', 'FTransform', None),
+            ('TipPos', 'FVector', None),
+            ('LimbLen', 'float', '1.0'),
+        ),
+    )
+    has_lower = g.has_offset(p['LowerBone'])
+    has_tip = g.has_offset(p['TipBone'])
     is_2bone = g.math('BoolAnd', A=has_lower, B=has_tip)
 
-    upper_init = g.read('Bone', upper, initial=True)
+    upper_init = g.read('Bone', p['UpperBone'], initial=True)
     upper_pos = _translation(upper_init)
-    tip_2bone_pos = _translation(g.read('Bone', tip, initial=True))
+    tip_2bone_pos = _translation(g.read('Bone', p['TipBone'], initial=True))
     root_z = _comp(_translation(g.read('Bone', 'root', initial=True)), 'Z')
+    pelvis_z = _comp(_translation(g.read('Bone', 'pelvis', initial=True)), 'Z')
     upper_x = _comp(upper_pos, 'X')
     upper_y = _comp(upper_pos, 'Y')
     upper_z = _comp(upper_pos, 'Z')
 
-    if spec['kind'] == 'leg':
-        tip_1bone_pos = g.math('VectorMake', X=upper_x, Y=upper_y, Z=root_z)
-    else:
-        pelvis_z = _comp(_translation(g.read('Bone', 'pelvis', initial=True)), 'Z')
-        drop = g.math('FloatMax', A=g.math('FloatSub', A=upper_z, B=pelvis_z),
-                      B=g.math('FloatMul', A=upper_z, B=0.35))
-        tip_z = g.math('FloatSub', A=upper_z, B=drop)
-        tip_1bone_pos = g.math('VectorMake', X=upper_x, Y=upper_y, Z=tip_z)
+    tip_1bone_leg = g.math('VectorMake', X=upper_x, Y=upper_y, Z=root_z)
+    drop = g.math('FloatMax', A=g.math('FloatSub', A=upper_z, B=pelvis_z),
+                  B=g.math('FloatMul', A=upper_z, B=0.35))
+    tip_1bone_arm = g.math('VectorMake', X=upper_x, Y=upper_y, Z=g.math('FloatSub', A=upper_z, B=drop))
+    tip_1bone_pos = g.math('VectorSelectBool', Condition=p['IsLeg'], IfTrue=tip_1bone_leg, IfFalse=tip_1bone_arm)
 
     tip_pos = g.math('VectorSelectBool', Condition=is_2bone, IfTrue=tip_2bone_pos, IfFalse=tip_1bone_pos)
     limb_len = g.math('FloatMax', A=g.length(g.vector('Sub', tip_pos, upper_pos)), B=1.0)
-    return is_2bone, upper_init, tip_pos, limb_len
+    _finish_function(g, ret, mutable=False, Is2Bone=is_2bone, UpperInit=upper_init, TipPos=tip_pos, LimbLen=limb_len)
+    return fn
 
 
-def _rolled_goal(g, name, ik_transform, foot_half_depth):
+def _build_fn_setup_limb(asset, lib_ctrl, fn_virtual_tip, fn_set_shape):
+    """Setup one limb's IK/Pole offsets and scaled gizmo shapes during PrepareForExecution."""
+    fn, g, p, ret = _define_function(
+        asset, lib_ctrl, 'SetupLimb', mutable=True,
+        inputs=(
+            ('UpperBone', 'FName', None),
+            ('LowerBone', 'FName', None),
+            ('TipBone', 'FName', None),
+            ('IKControl', 'FName', None),
+            ('PoleControl', 'FName', None),
+            ('IsLeg', 'bool', 'True'),
+            ('Flex', 'FVector', '(X=1,Y=0,Z=0)'),
+            ('IKScale', 'FVector', '(X=3.4,Y=3.4,Z=3.0)'),
+            ('IKOffset', 'FVector', '(X=0,Y=0,Z=15)'),
+            ('PoleScale', 'FVector', '(X=0.95,Y=0.95,Z=0.95)'),
+            ('ScaleFactor', 'float', '1.0'),
+        ),
+    )
+    vt = g.call(
+        fn_virtual_tip,
+        UpperBone=p['UpperBone'], LowerBone=p['LowerBone'], TipBone=p['TipBone'], IsLeg=p['IsLeg'],
+    )
+    is_2bone = (vt, 'Is2Bone')
+    upper_init = (vt, 'UpperInit')
+    tip_pos = (vt, 'TipPos')
+    limb_len = (vt, 'LimbLen')
+
+    ik_offset_tf = g.math('TransformMake', Translation=tip_pos, Rotation=_rotation(upper_init))
+    g.offset(p['IKControl'], ik_offset_tf, local=False)
+
+    pole_dist = g.math('FloatMul', A=limb_len, B=0.75)
+    upper_pos = _translation(upper_init)
+    chord = g.unit(g.vector('Sub', tip_pos, upper_pos))
+    knee_delta = g.vector('Sub', _translation(g.read('Bone', p['LowerBone'], initial=True)), upper_pos)
+    along_chord = g.scale(chord, g.vector('Dot', knee_delta, chord))
+    pole_base = g.vector('Add', upper_pos, along_chord)
+    pole_pos = g.vector('Add', pole_base, g.scale(p['Flex'], pole_dist))
+    g.offset(p['PoleControl'], g.math('TransformMake', Translation=pole_pos), local=False)
+
+    # Rigid 1-bone arms pivot at the inner shoulder (±5 px), 1 px inward from the arm center (±6 px);
+    # shift only the visual box shape outward by 0.2 * upper_y so the solver stays purely vertical.
+    is_1bone_arm = g.math('BoolAnd', A=g.math('BoolNot', Value=is_2bone), B=g.math('BoolNot', Value=p['IsLeg']))
+    arm_vis_y = g.math('FloatSelectBool', Condition=is_1bone_arm,
+                       IfTrue=g.math('FloatMul', A=_comp(upper_pos, 'Y'), B=0.2), IfFalse=0.0)
+    ik_shape_offset = g.vector('Add', g.scale(p['IKOffset'], p['ScaleFactor']),
+                               g.math('VectorMake', X=0.0, Y=arm_vis_y, Z=0.0))
+    ik_shape_tf = g.math('TransformMake', Translation=ik_shape_offset,
+                         Scale=g.scale(p['IKScale'], p['ScaleFactor']))
+    g.execute('SetShapeTransform', Control=p['IKControl'], Transform=ik_shape_tf)
+    g.call(fn_set_shape, _is_exec=True, Control=p['PoleControl'], BaseScale=p['PoleScale'],
+           ScaleFactor=p['ScaleFactor'], BaseOffset='(X=0,Y=0,Z=0)')
+    _finish_function(g, ret, mutable=True)
+    return fn
+
+
+def _rolled_goal(g, roll, ik_transform, foot_half_depth):
     """Virtual heel/toe roll around the IK control's LIVE local right axis (works at any character yaw)."""
     target = _translation(ik_transform)
     ik_rot = _rotation(ik_transform)
-    roll = g.channel('Float', roll_control(name))
     angle = g.math('FloatClamp', Value=roll, Minimum=-65, Maximum=65)
     radians = g.math('FloatMul', A=angle, B=math.pi / 180)
     sign = g.math('FloatGreaterEqual', A=angle, B=0)
@@ -387,43 +552,62 @@ def _rolled_goal(g, name, ik_transform, foot_half_depth):
     return g.vector('Add', target, g.vector('Sub', rolled, offset))
 
 
-def _limb_forward_graph(g, spec, has_upper):
-    """Unified Forward Solve for one limb: 2-bone hinge IK when bent, 1-bone Aim-IK when rigid, plus dynamic visibility."""
-    name = spec['name']
-    upper, lower, tip = spec['bones']
-    parent = spec['parent']
-    flex_vec = _vec_str(spec['flex'])
+def _build_fn_solve_limb_forward(asset, lib_ctrl, fn_virtual_tip):
+    """Unified Forward Solve RigVM function for one limb (2-bone hinge IK / 1-bone Aim-IK + visibility)."""
+    fn, g, p, ret = _define_function(
+        asset, lib_ctrl, 'SolveLimbForward', mutable=True,
+        inputs=(
+            ('UpperBone', 'FName', None),
+            ('LowerBone', 'FName', None),
+            ('TipBone', 'FName', None),
+            ('ParentBone', 'FName', None),
+            ('UpperFKControl', 'FName', None),
+            ('LowerFKControl', 'FName', None),
+            ('IKControl', 'FName', None),
+            ('PoleControl', 'FName', None),
+            ('ModeControl', 'FName', None),
+            ('HasUpper', 'bool', 'True'),
+            ('IsLeg', 'bool', 'True'),
+            ('Flex', 'FVector', '(X=1,Y=0,Z=0)'),
+            ('FootRoll', 'float', '0.0'),
+        ),
+    )
+    upper = p['UpperBone']
+    lower = p['LowerBone']
+    tip = p['TipBone']
+    parent = p['ParentBone']
+    has_upper = p['HasUpper']
+    is_leg = p['IsLeg']
+    flex_vec = p['Flex']
 
-    is_2bone, upper_ref, tip_rest_pos, limb_len = _virtual_tip_rest(g, spec)
-    is_2bone_active = g.math('BoolAnd', A=has_upper, B=is_2bone) if isinstance(has_upper, tuple) else is_2bone
-    use_ik = g.channel('Bool', mode_control(name))
+    vt = g.call(fn_virtual_tip, UpperBone=upper, LowerBone=lower, TipBone=tip, IsLeg=is_leg)
+    is_2bone = (vt, 'Is2Bone')
+    upper_ref = (vt, 'UpperInit')
+    tip_rest_pos = (vt, 'TipPos')
+    limb_len = (vt, 'LimbLen')
+
+    is_2bone_active = g.math('BoolAnd', A=has_upper, B=is_2bone)
+    use_ik = g.channel('Bool', p['ModeControl'])
     not_ik = g.math('BoolNot', Value=use_ik)
 
     # Dynamic Gizmo visibility: FK rings only in FK mode; IK box in IK mode; pole ball only in 2-bone IK mode.
-    if isinstance(has_upper, tuple):
-        show_fk_upper = g.math('BoolAnd', A=has_upper, B=not_ik)
-        show_ik = g.math('BoolAnd', A=has_upper, B=use_ik)
-    else:
-        show_fk_upper = not_ik
-        show_ik = use_ik
+    show_fk_upper = g.math('BoolAnd', A=has_upper, B=not_ik)
+    show_ik = g.math('BoolAnd', A=has_upper, B=use_ik)
     show_fk_lower = g.math('BoolAnd', A=is_2bone_active, B=not_ik)
     show_pole = g.math('BoolAnd', A=is_2bone_active, B=use_ik)
-    g.set_visible(fk_control(upper), show_fk_upper)
-    g.set_visible(fk_control(lower), show_fk_lower)
-    g.set_visible(ik_control(name), show_ik)
-    g.set_visible(pole_control(name), show_pole)
+    g.set_visible(p['UpperFKControl'], show_fk_upper)
+    g.set_visible(p['LowerFKControl'], show_fk_lower)
+    g.set_visible(p['IKControl'], show_ik)
+    g.set_visible(p['PoleControl'], show_pole)
 
     enabled_branch = g.branch(show_ik)
-    upper_local = g.read('Bone', upper, initial=True, local=True)
-    root = _translation(g.math('TransformMakeAbsolute', 'Global', Local=upper_local,
-                               Parent=g.read('Bone', parent)))
-    ik_tf = g.read('Control', ik_control(name))
+    # Use the live limb root position already restored by the FK lane so source-animation
+    # shoulder/hip translations are preserved while `fn_virtual_tip` keeps fixed rest lengths.
+    root = _translation(g.read('Bone', upper))
+    ik_tf = g.read('Control', p['IKControl'])
     ik_rot = _rotation(ik_tf)
-    if spec['foot_roll']:
-        foot_half = g.math('FloatClamp', Value=g.math('FloatDiv', A=limb_len, B=6.0), Minimum=4.0, Maximum=15.0)
-        target = _rolled_goal(g, name, ik_tf, foot_half)
-    else:
-        target = _translation(ik_tf)
+    foot_half = g.math('FloatClamp', Value=g.math('FloatDiv', A=limb_len, B=6.0), Minimum=4.0, Maximum=15.0)
+    target = _rolled_goal(g, p['FootRoll'], ik_tf, foot_half)
 
     parent_delta = _parent_rotation(g, parent)
     direction = g.vector('Sub', target, root)
@@ -502,7 +686,7 @@ def _limb_forward_graph(g, spec, has_upper):
     min_length = g.math('FloatSqrt', Value=min_sq)
     max_length = g.math('FloatSqrt', Value=max_sq)
 
-    pole = _translation(g.read('Control', pole_control(name)))
+    pole = _translation(g.read('Control', p['PoleControl']))
     flex_live = g.math('TransformRotateVector', Transform=parent_delta, Vector=flex_vec)
     reference = g.plane(flex_live, axis)
     alternate = g.math('TransformRotateVector', Transform=parent_delta, Vector='(X=0,Y=1,Z=0)')
@@ -511,9 +695,9 @@ def _limb_forward_graph(g, spec, has_upper):
                               IfTrue=reference, IfFalse=g.plane(alternate, axis)))
     requested = g.plane(g.vector('Sub', pole, root), axis)
     valid_pole = g.math('FloatGreater', A=g.length(requested), B=0.01)
-    if spec['kind'] == 'leg':
-        normal_side = g.math('FloatGreaterEqual', A=g.vector('Dot', requested, reference), B=-0.001)
-        valid_pole = g.math('BoolAnd', A=valid_pole, B=normal_side)
+    normal_side = g.math('FloatGreaterEqual', A=g.vector('Dot', requested, reference), B=-0.001)
+    leg_side_ok = g.math('BoolOr', A=g.math('BoolNot', Value=is_leg), B=normal_side)
+    valid_pole = g.math('BoolAnd', A=valid_pole, B=leg_side_ok)
     offset = g.unit(g.math('VectorSelectBool',
                            Condition=valid_pole,
                            IfTrue=requested, IfFalse=reference))
@@ -539,6 +723,102 @@ def _limb_forward_graph(g, spec, has_upper):
     g.write('Bone', upper, upper_transform)
     g.write('Bone', lower, lower_transform)
     g.event = enabled_branch, 'Completed'
+    _finish_function(g, ret, mutable=True)
+    return fn
+
+
+def _build_fn_solve_limb_inverse(asset, lib_ctrl, fn_virtual_tip):
+    """Inverse Solve (Backwards Solve) RigVM function for one limb: syncs IK Goal & Pole Vector."""
+    fn, g, p, ret = _define_function(
+        asset, lib_ctrl, 'SolveLimbInverse', mutable=True,
+        inputs=(
+            ('UpperBone', 'FName', None),
+            ('LowerBone', 'FName', None),
+            ('TipBone', 'FName', None),
+            ('ParentBone', 'FName', None),
+            ('IKControl', 'FName', None),
+            ('PoleControl', 'FName', None),
+            ('HasUpper', 'bool', 'True'),
+            ('IsLeg', 'bool', 'True'),
+            ('Flex', 'FVector', '(X=1,Y=0,Z=0)'),
+        ),
+    )
+    upper = p['UpperBone']
+    lower = p['LowerBone']
+    tip = p['TipBone']
+    parent = p['ParentBone']
+    is_leg = p['IsLeg']
+    flex_vec = p['Flex']
+
+    outer_branch = g.branch(p['HasUpper'])
+
+    vt = g.call(fn_virtual_tip, UpperBone=upper, LowerBone=lower, TipBone=tip, IsLeg=is_leg)
+    is_2bone = (vt, 'Is2Bone')
+    upper_ref = (vt, 'UpperInit')
+    tip_rest_pos = (vt, 'TipPos')
+    limb_len = (vt, 'LimbLen')
+
+    upper_tf = g.read('Bone', upper)
+    upper_pos = _translation(upper_tf)
+    upper_rot = _rotation(upper_tf)
+    upper_inv = g.math('TransformInverse', Value=upper_ref)
+
+    bone_branch = g.branch(is_2bone)
+
+    # --- Branch A: 1-Bone rigid limb -> virtual tip position + upper bone rotation ---
+    g.event = bone_branch, 'False'
+    rest_dir_world = g.vector('Sub', tip_rest_pos, _translation(upper_ref))
+    rest_dir_local = g.math('TransformRotateVector', Transform=upper_inv, Vector=rest_dir_world)
+    live_dir_1b = g.math('QuaternionRotateVector', Quaternion=upper_rot, Vector=rest_dir_local)
+    tip_world_1b = g.vector('Add', upper_pos, live_dir_1b)
+    goal_1b = g.math('TransformMake', Translation=tip_world_1b, Rotation=upper_rot)
+    g.write('Control', p['IKControl'], goal_1b)
+
+    # --- Branch B: 2-Bone bendable limb -> live tip position, lower rotation, & exact hinge-plane pole ---
+    g.event = bone_branch, 'True'
+    lower_tf = g.read('Bone', lower)
+    tip_tf = g.read('Bone', tip)
+    tip_pos = _translation(tip_tf)
+    goal_2b = g.math('TransformMake', Translation=tip_pos, Rotation=_rotation(lower_tf))
+    g.write('Control', p['IKControl'], goal_2b)
+
+    parent_delta = _parent_rotation(g, parent)
+    chord_vec = g.vector('Sub', tip_pos, upper_pos)
+    rest_chord_live = g.math('TransformRotateVector', Transform=parent_delta, Vector=rest_dir_world)
+    axis = g.unit(g.math('VectorSelectBool',
+                         Condition=g.math('FloatGreater', A=g.length(chord_vec), B=0.001),
+                         IfTrue=chord_vec, IfFalse=rest_chord_live))
+    flex_live = g.math('TransformRotateVector', Transform=parent_delta, Vector=flex_vec)
+    flex_proj = g.plane(flex_live, axis)
+    alt_live = g.math('TransformRotateVector', Transform=parent_delta, Vector='(X=0,Y=1,Z=0)')
+    flex_dir = g.unit(g.math('VectorSelectBool',
+                             Condition=g.math('FloatGreater', A=g.length(flex_proj), B=0.01),
+                             IfTrue=flex_proj, IfFalse=g.plane(alt_live, axis)))
+
+    lower_rest = g.read('Bone', lower, initial=True, local=True)
+    tip_local = _translation(g.read('Bone', tip, initial=True, local=True))
+    rest_tip = g.math('TransformRotateVector', Transform=lower_rest, Vector=tip_local)
+    flex_local = g.math('TransformRotateVector', Transform=upper_inv, Vector=flex_vec)
+    hinge_raw = g.vector('Cross', flex_local, rest_tip)
+    hinge_local = g.unit(g.math('VectorSelectBool',
+                                Condition=g.math('FloatGreater', A=g.length(hinge_raw), B=0.001),
+                                IfTrue=hinge_raw, IfFalse='(X=0,Y=1,Z=0)'))
+    hinge_world = g.math('QuaternionRotateVector', Quaternion=upper_rot, Vector=hinge_local)
+    offset = g.vector('Cross', axis, hinge_world)
+    offset_len = g.length(offset)
+    offset_ok = g.math('FloatGreater', A=offset_len, B=0.001)
+    min_dot = g.math('FloatMul', A=offset_len, B=-0.05)
+    leg_dot_ok = g.math('BoolOr', A=g.math('BoolNot', Value=is_leg),
+                        B=g.math('FloatGreaterEqual', A=g.vector('Dot', offset, flex_dir), B=min_dot))
+    offset_ok = g.math('BoolAnd', A=offset_ok, B=leg_dot_ok)
+    pole_dir = g.unit(g.math('VectorSelectBool', Condition=offset_ok, IfTrue=offset, IfFalse=flex_dir))
+    pole_dist = g.math('FloatMul', A=limb_len, B=0.75)
+    pole_pos = g.vector('Add', upper_pos, g.scale(pole_dir, pole_dist))
+    g.write('Control', p['PoleControl'], g.math('TransformMake', Translation=pole_pos))
+
+    g.event = outer_branch, 'Completed'
+    _finish_function(g, ret, mutable=True)
+    return fn
 
 
 def _add_control(hierarchy, name, parent, type_name, visible, shape, color, size,
@@ -667,16 +947,27 @@ def _build_master(asset, profile: str) -> None:
             'Sphere_Solid', color, pole_scale, channel_kind='position',
         )
         _add_control(h, mode_control(lname), goal, 'BOOL', False, 'None', color, 1.0,
-                     display='Use IK', default_value=False)
+                     display='Use IK', default_value=True)
         if spec['foot_roll']:
             _add_control(h, roll_control(lname), goal, 'FLOAT', False, 'None', color, 1.0,
                          display='Foot Roll', default_value=0.0)
 
-    # Clear & rebuild RigVM graph cleanly (never call suspend_notifications on UE 5.8!).
+    # Clear main graph first, then rebuild local RigVM Function Library (avoids O(N^2) giant flat graphs).
     controller = asset.get_controller()
     old_nodes = list(asset.get_default_model().get_nodes())
     if old_nodes:
-        controller.remove_nodes(old_nodes)
+        controller.remove_nodes(old_nodes, setup_undo_redo=False)
+
+    fn_lib = asset.get_or_create_local_function_library()
+    lib_ctrl = asset.get_controller(fn_lib)
+    for old_fn in reversed(list(fn_lib.get_functions())):
+        lib_ctrl.remove_function_from_library(old_fn.get_name(), setup_undo_redo=False)
+
+    fn_set_shape = _build_fn_set_scaled_shape(asset, lib_ctrl)
+    fn_virtual_tip = _build_fn_virtual_tip_rest(asset, lib_ctrl)
+    fn_setup_limb = _build_fn_setup_limb(asset, lib_ctrl, fn_virtual_tip, fn_set_shape)
+    fn_solve_fwd = _build_fn_solve_limb_forward(asset, lib_ctrl, fn_virtual_tip)
+    fn_solve_inv = _build_fn_solve_limb_inverse(asset, lib_ctrl, fn_virtual_tip)
 
     g = Graph(controller)
 
@@ -698,31 +989,29 @@ def _build_master(asset, profile: str) -> None:
     for name, _, _ in driven_bones:
         g.offset(fk_control(name), g.read('Bone', name, initial=True, local=True), local=True)
         _, base_scale, base_offset = _shape_spec(profile, name)
-        g.set_shape(fk_control(name), base_scale, scale_f, base_offset)
+        g.call(
+            fn_set_shape, _is_exec=True, Control=fk_control(name),
+            BaseScale=_vec_str(base_scale), ScaleFactor=scale_f, BaseOffset=_vec_str(base_offset),
+        )
 
-    g.lane(1050.0)
+    g.lane(720.0)
     for spec in limbs_spec:
         lname = spec['name']
-        _, lower, _ = spec['bones']
+        upper, lower, tip = spec['bones']
         ik_scale, ik_offset, pole_scale = _ik_shape_spec(profile, spec['kind'])
-        _, upper_init, tip_pos, limb_len = _virtual_tip_rest(g, spec)
-        ik_offset_tf = g.math('TransformMake', Translation=tip_pos, Rotation=_rotation(upper_init))
-        g.offset(ik_control(lname), ik_offset_tf, local=False)
-        pole_dist = g.math('FloatMul', A=limb_len, B=0.75)
-        upper_pos = _translation(upper_init)
-        chord = g.unit(g.vector('Sub', tip_pos, upper_pos))
-        knee_delta = g.vector('Sub', _translation(g.read('Bone', lower, initial=True)), upper_pos)
-        along_chord = g.scale(chord, g.vector('Dot', knee_delta, chord))
-        pole_base = g.vector('Add', upper_pos, along_chord)
-        pole_pos = g.vector('Add', pole_base, g.scale(_vec_str(spec['flex']), pole_dist))
-        g.offset(pole_control(lname), g.math('TransformMake', Translation=pole_pos), local=False)
-        g.set_shape(ik_control(lname), ik_scale, scale_f, ik_offset)
-        g.set_shape(pole_control(lname), pole_scale, scale_f, (0.0, 0.0, 0.0))
+        g.call(
+            fn_setup_limb, _is_exec=True,
+            UpperBone=upper, LowerBone=lower, TipBone=tip,
+            IKControl=ik_control(lname), PoleControl=pole_control(lname),
+            IsLeg=spec['kind'] == 'leg', Flex=_vec_str(spec['flex']),
+            IKScale=_vec_str(ik_scale), IKOffset=_vec_str(ik_offset),
+            PoleScale=_vec_str(pole_scale), ScaleFactor=scale_f,
+        )
 
     # ------------------------------------------------------------------
-    # 2. BeginExecution (Forward Solve): FK lane -> 1 clean horizontal lane per limb
+    # 2. BeginExecution (Forward Solve): FK lane -> 4 modular SolveLimbForward calls
     # ------------------------------------------------------------------
-    g.start('BeginExecution', y=2400.0)
+    g.start('BeginExecution', y=1600.0)
     opt_presence: dict[str, tuple] = {}
     for name, _, mandatory in driven_bones:
         if mandatory:
@@ -739,16 +1028,26 @@ def _build_master(asset, profile: str) -> None:
         if name not in limb_upper_by_bone and name not in lower_bones:
             g.set_visible(fk_control(name), present)
 
+    g.lane(720.0)
     for spec in limbs_spec:
-        g.lane(1050.0)
-        upper = spec['bones'][0]
+        lname = spec['name']
+        upper, lower, tip = spec['bones']
         has_upper = True if spec['mandatory'] else opt_presence[upper]
-        _limb_forward_graph(g, spec, has_upper)
+        roll_val = g.channel('Float', roll_control(lname)) if spec['foot_roll'] else 0.0
+        g.call(
+            fn_solve_fwd, _is_exec=True,
+            UpperBone=upper, LowerBone=lower, TipBone=tip, ParentBone=spec['parent'],
+            UpperFKControl=fk_control(upper), LowerFKControl=fk_control(lower),
+            IKControl=ik_control(lname), PoleControl=pole_control(lname),
+            ModeControl=mode_control(lname),
+            HasUpper=has_upper, IsLeg=spec['kind'] == 'leg',
+            Flex=_vec_str(spec['flex']), FootRoll=roll_val,
+        )
 
     # ------------------------------------------------------------------
-    # 3. InverseExecution (Backwards Solve): lossless bone -> FK controls
+    # 3. InverseExecution (Backwards Solve): lossless bone -> FK + 4 modular SolveLimbInverse calls
     # ------------------------------------------------------------------
-    g.start('InverseExecution', y=8200.0)
+    g.start('InverseExecution', y=3200.0)
     for name, _, mandatory in driven_bones:
         # The native animation loader evaluates inverse solve without Sequencer
         # channel defaults. Capture the zero-offset tail even when its species
@@ -759,6 +1058,21 @@ def _build_master(asset, profile: str) -> None:
             present = g.has_offset(name)
             w = g.math('FloatSelectBool', Condition=present, IfTrue=1.0, IfFalse=0.0)
             g.write('Control', fk_control(name), g.read('Bone', name), weight=w)
+
+    g.lane(720.0)
+    for spec in limbs_spec:
+        lname = spec['name']
+        upper, lower, tip = spec['bones']
+        has_upper = True if spec['mandatory'] else g.has_offset(upper)
+        g.call(
+            fn_solve_inv, _is_exec=True,
+            UpperBone=upper, LowerBone=lower, TipBone=tip, ParentBone=spec['parent'],
+            IKControl=ik_control(lname), PoleControl=pole_control(lname),
+            HasUpper=has_upper, IsLeg=spec['kind'] == 'leg',
+            Flex=_vec_str(spec['flex']),
+        )
+        if spec['foot_roll']:
+            g.execute('SetControlFloat', Control=roll_control(lname), FloatValue=0.0)
 
 
 def ensure_body_rig(profile: str = 'biped', *, destination: str | None = None, rebuild: bool = False):

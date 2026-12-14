@@ -245,7 +245,7 @@ def _build_entity_step(job, catalog, spec, *, layer_expansion, random_scale,
     import unreal
     from mineprep.model.bevel import BEVEL_META_WIDTH
     from mineprep.mob.face import FACE_META_VERSION, FACE_SPEC_VERSION, supported_face_curves
-    from . import bend_solver, importer, java_import, physics as physics_mod
+    from . import bend_solver, importer, java_import, physics as physics_mod, skeleton_compat
     from .bend import BEND_META_MODE
     from .extrude import EXTRUDE_META_MODE
 
@@ -398,6 +398,19 @@ def _build_entity_step(job, catalog, spec, *, layer_expansion, random_scale,
         else:
             warnings.append('头身分离未应用：当前仅支持本地 Java GLB')
     rig_profile = spec['rig_profile']
+    if model and raw_model_path is not None:
+        mob_id = raw_model_path.stem
+        skeleton_compat.configure_entity_skeleton(
+            full_mesh, mob_id=mob_id, rig_profile=rig_profile, part='full', face_mode=face_mode, save=True,
+        )
+        if mesh is not None and mesh != full_mesh:
+            skeleton_compat.configure_entity_skeleton(
+                mesh, mob_id=mob_id, rig_profile=rig_profile, part='body', face_mode='none', save=True,
+            )
+        if head_mesh is not None:
+            skeleton_compat.configure_entity_skeleton(
+                head_mesh, mob_id=mob_id, rig_profile=rig_profile, part='head', face_mode=face_mode, save=True,
+            )
     phys_info = physics_mod.ensure_entity_physics(
         full_mesh,
         body_mesh=mesh if mesh != full_mesh else None,

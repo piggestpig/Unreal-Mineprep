@@ -192,10 +192,31 @@ def _tracks(sequence, component, asset_path, start, end):
     return binding, body, source, faces
 
 
-def _mount(data, *, rebuild: bool = False):
+def _is_shift_held() -> bool:
+    try:
+        state = unreal.InputLibrary.get_modifier_keys_state()
+        return bool(unreal.InputLibrary.modifier_keys_state_is_shift_down(state))
+    except Exception:
+        return False
+
+
+def _resolve_layered(layered, *, has_source: bool, force: bool = False, check_shift: bool = False) -> tuple[bool, bool]:
+    """Resolve `layered` ('auto'|True|False) -> `(want_layered, explicit_layered_request)`."""
+    if layered not in ('auto', True, False):
+        raise ValueError("layered 须为 'auto'、True 或 False")
+    if layered is True:
+        return True, True
+    if layered is False:
+        return False, False
+    if check_shift and _is_shift_held():
+        return True, True
+    return (bool(has_source) and not force), False
+
+
+def _mount(data, *, rebuild: bool = False, layered: bool | None = False, track=None):
     component, _, _, _, profile, path = data
     asset = solver.ensure_body_rig(profile, destination=path, rebuild=rebuild)
-    return Rig(component, asset, layered=False)
+    return Rig(component, asset, layered=layered, track=track)
 
 
 def _set_section_channel_default(section, channel_name: str, value) -> None:
@@ -263,20 +284,48 @@ def _resolve_default_animating_rig(component):
     return unreal.load_asset(text)
 
 
-def add_body_rig(target, *, default_ik: bool = True, rebuild: bool = False, force: bool = False):
-    """Mount fixed `CR_MC_Biped` / `CR_MC_Quadruped` controls for a shot (all limbs default to IK)."""
+def add_body_rig(
+    target,
+    *,
+    default_ik: bool = True,
+    layered: bool | str = 'auto',
+    rebuild: bool = False,
+    force: bool = False,
+    _check_shift: bool = False,
+):
+    """Mount fixed `CR_MC_Biped` / `CR_MC_Quadruped` controls for a shot (all limbs default to IK).
+
+    - `layered='auto'` (default): automatically mounts as Layered (`layered=True`) when active source
+      animation tracks exist (or when Shift is held on button click), and Absolute (`layered=False`)
+      when no source animation exists (compatible with pre-physics `CR_MC_PhysicsOverlay`).
+    - `layered=True`: force Layered overlay (works with or without underlying animation tracks).
+    - `layered=False`: force Absolute takeover (requires `force=True` if active source tracks exist).
+    """
     data = _describe(target)
     component, reference, _, limbs, profile, path = data
     sequence = seq._get_active_sequence()
     _, track, source, faces = _tracks(
         sequence, component, path, sequence.get_playback_start(), sequence.get_playback_end(),
     )
+    want_layered, explicit_layered = _resolve_layered(
+        layered, has_source=bool(source), force=force, check_shift=_check_shift,
+    )
     if track is not None:
-        return _mount(data, rebuild=rebuild)
-    if source and not force:
-        raise ValueError('身体已有源动画。请选择所需区间并烘焙到身体绑定（或传 force=True 强制替换挂载）')
+        rig = _mount(data, rebuild=rebuild, layered=None, track=track)
+        lib = unreal.ControlRigSequencerLibrary
+        if not lib.is_layered_control_rig(rig.target):
+            if explicit_layered:
+                with unreal.ScopedEditorTransaction('Switch Mineprep Body Rig To Layered'):
+                    lib.set_control_rig_layered_mode(track, True)
+                    seq._refresh_sequencer()
+                rig = _mount(data, rebuild=False, layered=None, track=track)
+            elif source and layered == 'auto':
+                _warn('当前已有绝对模式身体绑定，自动模式保持原样；如需切换为分层模式请传 layered=True 或按住 Shift 点击')
+        return rig
+    if source and not want_layered and not force:
+        raise ValueError('身体已有源动画。请使用分层模式 layered=True、选择区间烘焙，或传 force=True 强制替换挂载')
     with unreal.ScopedEditorTransaction('Add Mineprep Body Rig'):
-        rig = _mount(data, rebuild=rebuild)
+        rig = _mount(data, rebuild=rebuild, layered=want_layered)
         sections = rig.sections()
         if sections:
             _apply_section_defaults(sections[0], profile, reference, limbs, default_ik=default_ik)
@@ -285,14 +334,24 @@ def add_body_rig(target, *, default_ik: bool = True, rebuild: bool = False, forc
     return rig
 
 
-def add_ik_rig(target, *, default_ik: bool = True, rebuild: bool = False, force: bool = False):
+def add_ik_rig(
+    target,
+    *,
+    default_ik: bool = True,
+    layered: bool | str = 'auto',
+    rebuild: bool = False,
+    force: bool = False,
+):
     """Unified Blueprint-button & script entry for IK/body rig attachment (mirrors `add_face_rig`).
 
     1. Checks the component/SkeletalMesh `DefaultAnimatingRig` (`默认动画Rig`) first; if a custom rig is
        assigned (e.g. Spider, Dragon, modded mob), mounts it directly while keeping `CR_MC_Face` on top.
     2. Otherwise auto-detects Mineprep `biped` / `quadruped_edit` skeletons and mounts fixed
        `CR_MC_Biped` / `CR_MC_Quadruped` (all limbs default to IK).
-    3. Emits a friendly screen `warn` and returns `None` when no sequence is open or skeleton is unsupported.
+    3. When `layered='auto'`, active source animations automatically mount as Layered (`layered=True`);
+       holding `Shift` while clicking the button forces Layered mode even without an animation track
+       (and upgrades an existing non-layered body rig track to Layered in place).
+    4. Emits a friendly screen `warn` and returns `None` when no sequence is open or skeleton is unsupported.
     """
     try:
         sequence = seq._get_active_sequence()
@@ -309,6 +368,7 @@ def add_ik_rig(target, *, default_ik: bool = True, rebuild: bool = False, force:
         _warn('请选择生物的主身体骨骼网格体再挂载 IK 绑定。')
         return None
 
+    check_shift = (layered == 'auto')
     custom_rig = _resolve_default_animating_rig(component)
     if custom_rig is not None:
         custom_pkg = str(custom_rig.get_path_name()).split('.')[0]
@@ -317,13 +377,23 @@ def add_ik_rig(target, *, default_ik: bool = True, rebuild: bool = False, force:
                 _, track, source, faces = _tracks(
                     sequence, component, custom_pkg, sequence.get_playback_start(), sequence.get_playback_end(),
                 )
+                want_layered, explicit_layered = _resolve_layered(
+                    layered, has_source=bool(source), force=force, check_shift=check_shift,
+                )
                 if track is not None:
-                    return Rig(component, custom_rig, layered=False)
-                if source and not force:
-                    _warn('身体已有源动画，请先烘焙所需区间或关闭源轨后再挂载默认动画 Rig。')
+                    rig = Rig(component, custom_rig, layered=None, track=track)
+                    lib = unreal.ControlRigSequencerLibrary
+                    if explicit_layered and not lib.is_layered_control_rig(rig.target):
+                        with unreal.ScopedEditorTransaction('Switch Default Animating Rig To Layered'):
+                            lib.set_control_rig_layered_mode(track, True)
+                            seq._refresh_sequencer()
+                        rig = Rig(component, custom_rig, layered=None, track=track)
+                    return rig
+                if source and not want_layered and not force:
+                    _warn('身体已有源动画，请使用分层模式或关闭源轨后再挂载默认动画 Rig。')
                     return None
                 with unreal.ScopedEditorTransaction('Add Default Animating Rig'):
-                    rig = Rig(component, custom_rig, layered=False)
+                    rig = Rig(component, custom_rig, layered=want_layered)
                     _priorities(rig, source, faces)
                     seq._refresh_sequencer()
                 return rig
@@ -332,7 +402,9 @@ def add_ik_rig(target, *, default_ik: bool = True, rebuild: bool = False, force:
                 return None
 
     try:
-        return add_body_rig(component, default_ik=default_ik, rebuild=rebuild, force=force)
+        return add_body_rig(
+            component, default_ik=default_ik, layered=layered, rebuild=rebuild, force=force, _check_shift=check_shift,
+        )
     except ValueError as exc:
         _warn(str(exc))
         return None
@@ -460,7 +532,7 @@ def switch_body_ik_fk(target, limb, *, mode, frame=None):
     sections = _active_sections(track, tick, tick + 1) if track is not None else []
     if len(sections) != 1:
         raise ValueError('切换帧需要一个启用的身体绑定 Section')
-    rig = _mount(data)
+    rig = _mount(data, layered=None, track=track)
     rig.section = sections[0]
     flag = solver.mode_control(limb)
     editor = unreal.LevelSequenceEditorBlueprintLibrary
@@ -590,7 +662,7 @@ def bake_body_to_rig(target, *, start, end):
                 '身体绑定在区间外已有驱动物理的 Section，无法同时位于物理前后；请先烘焙或停用物理绑定后再转身体精修'
             )
 
-    temp_path = '/Game/Temp/MineprepBodyBake_' + uuid.uuid4().hex[:12]
+    temp_path = '/Game/Temp/MineprepBodyBake_' + uuid.uuid4().hex[:8]
     animation = seq._create_anim_sequence(
         temp_path, component.get_skeletal_mesh_asset().skeleton, rate=sequence.get_display_rate(),
     )
@@ -600,7 +672,7 @@ def bake_body_to_rig(target, *, start, end):
         with suspend_physics(sequence, component):
             _record(sequence, binding, animation, start, end)
         with unreal.ScopedEditorTransaction('Bake Mineprep Body Rig'):
-            rig = _mount(data)
+            rig = _mount(data, layered=None if track is not None else False, track=track)
             section = rig.track.add_section() if track is not None else rig.sections()[0]
             try:
                 section.set_blend_type(unreal.MovieSceneBlendType.ABSOLUTE)

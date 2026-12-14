@@ -4,9 +4,9 @@ import json
 import re
 import sys
 from pathlib import Path
-from uuid import uuid4
+from secrets import token_hex
 
-from . import encoding
+from . import encoding, schema
 
 # 独立 Python 中仍可使用纯数据存储，不依赖 UE 的 Text 注册。
 if 'unreal' in sys.modules:
@@ -17,6 +17,13 @@ else:
 
 STATES = {'pending': i18n('待渲染'), 'running': i18n('渲染中'), 'completed': i18n('完成'),
           'failed': i18n('失败'), 'incomplete': i18n('未完整完成'), 'interrupted': i18n('上次中断')}
+
+
+def _new_id(rows):
+    key = token_hex(4)
+    while any(row['id'] == key for row in rows):
+        key = token_hex(4)
+    return key
 
 
 def name_text(preset):
@@ -52,7 +59,8 @@ def _output_targets(settings, kind):
                 targets[base + '.{frame}.' + extension] = int(s.get('frame', 0)) if kind == 'still' else None
     if s['video'] == 1:
         extension = 'mov' if route['native'] and s['codec'] == 3 else s['container'].lower()
-        targets[base + '.' + extension] = None
+        for name in encoding.video_stems(s, base):
+            targets[name + '.' + extension] = None
     elif s['image_transcode'] != 'No':
         key = base + ('.{frame}' if kind == 'still' else '') + '.' + s['image_transcode'].lower()
         targets[key] = int(s.get('frame', 0)) if kind == 'still' else None
@@ -103,12 +111,16 @@ def _read(path, key, ids=None):
 
 def _write(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(path.name + '.' + uuid4().hex + '.tmp')
+    temporary = path.with_name(path.name + '.' + token_hex(4) + '.tmp')
     try:
         temporary.write_text(json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False) + '\n', encoding='utf-8')
         temporary.replace(path)
     finally:
         temporary.unlink(missing_ok=True)
+
+
+BUILTINS = ('quick_image', 'quick_video', 'video_2k120', 'video_2k120_hdr', 'video_4k60',
+            'flat_3d_2k_sbs', 'vr180_8k_stereo', 'pano360_8k_hdri', 'hdr_image_4k', 'webp_512')
 
 
 class Store:
@@ -122,6 +134,8 @@ class Store:
             row = _read(path, 'preset', ids)[0]
             self.presets.append(row)
             self._preset_files[row['id']] = path
+        priority = {key: i for i, key in enumerate(BUILTINS)}
+        self.presets.sort(key=lambda row: priority.get(row.get('slug'), len(priority)))
         self.queue = _read(self.queue_path, 'queue')
         legacy = root / 'Config/Mineprep/RenderPanel/presets.json'
         if legacy.exists():
@@ -134,7 +148,7 @@ class Store:
                     raise RuntimeError(i18n('预设迁移校验失败，旧文件已保留'))
             backup = self.queue_path.with_name('presets.legacy.json')
             if backup.exists():
-                backup = backup.with_name('presets.legacy.' + uuid4().hex + '.json')
+                backup = backup.with_name('presets.legacy.' + token_hex(4) + '.json')
             backup.parent.mkdir(parents=True, exist_ok=True)
             legacy.replace(backup)
         for row in self.queue:
@@ -202,7 +216,7 @@ class Store:
             raise ValueError(i18n('请选择 MRQ 或 MRG'))
         if preset_id:
             self.preset(preset_id)
-        record = dict(id=preset_id or uuid4().hex, name=name, backend=backend,
+        record = dict(id=preset_id or _new_id(self.presets), name=name, backend=backend,
                       kind=kind, settings=deepcopy(settings))
         if preset_id:
             old = self.preset(preset_id)
@@ -237,6 +251,9 @@ class Store:
         """将参数副本加入队列；HDR 双次渲染作为一个完整任务保存。"""
         if backend not in ('MRQ', 'MRG') or kind not in ('animation', 'still', 'hdr'):
             raise ValueError(i18n('队列后端或任务类型有误'))
+        reason = schema.job_error(settings, backend, kind)
+        if reason:
+            raise ValueError(reason)
         settings = deepcopy(settings)
         folder, stem = encoding.output_name(settings['name'])
         leaf = str(settings['name']).replace('\\', '/').rsplit('/', 1)[-1].strip()
@@ -251,7 +268,7 @@ class Store:
             number += 1
         # 保留原扩展名，使含多个点的干名不会在 build_config 中被再次截断。
         settings['name'] = name + extension
-        row = dict(id=uuid4().hex, preset_id=preset_id, label=label, backend=backend, kind=kind,
+        row = dict(id=_new_id(self.queue), preset_id=preset_id, label=label, backend=backend, kind=kind,
                    settings=settings, output_name=name + '_Gainmap.jpg' if kind == 'hdr' else name,
                    enabled=True, state='pending', result=None, error=None)
         self._commit('queue', deepcopy(self.queue) + [row])
@@ -264,7 +281,28 @@ class Store:
 
     def update_item(self, item_id, **changes):
         rows = deepcopy(self.queue)
-        next(row for row in rows if row['id'] == item_id).update(deepcopy(changes))
+        target = next(row for row in rows if row['id'] == item_id)
+        updated = deepcopy(target)
+        updated.update(deepcopy(changes))
+        if any(k in changes for k in ('settings', 'kind', 'backend')):
+            ukind = updated.get('kind', 'animation')
+            ubackend = updated.get('backend', 'MRQ')
+            if ubackend not in ('MRQ', 'MRG') or ukind not in ('animation', 'still', 'hdr'):
+                raise ValueError(i18n('队列后端或任务类型有误'))
+            reason = schema.job_error(updated['settings'], ubackend, ukind)
+            if reason:
+                raise ValueError(reason)
+        # 修改输出参数、任务类型或重新排队时，校验不与队列中其他待渲染/运行中项覆盖同一输出目标
+        if updated['state'] in ('pending', 'running') and any(
+                k in changes for k in ('settings', 'kind', 'output_name', 'state')):
+            new_targets = _output_targets(updated['settings'], updated.get('kind', 'animation'))
+            for other in rows:
+                if other['id'] == item_id or other['state'] not in ('pending', 'running'):
+                    continue
+                if _overlap(new_targets, _output_targets(other['settings'], other.get('kind', 'animation'))):
+                    raise ValueError(i18n('输出名与队列中已有待渲染项冲突：{name}').format(
+                        name=str(updated.get('output_name') or updated['settings'].get('name', ''))))
+        target.update(deepcopy(changes))
         self._commit('queue', rows)
 
     def move_item(self, item_id, delta):

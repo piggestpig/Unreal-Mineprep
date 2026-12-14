@@ -15,7 +15,9 @@
     "face_mouth_open",
     "face_mouth_wide",
     "face_mouth_smile",
-    "face_mouth_x"
+    "face_mouth_x",
+    "face_mouth_y",
+    "face_mouth_round"
   ],
   "templates": {
     "player": {

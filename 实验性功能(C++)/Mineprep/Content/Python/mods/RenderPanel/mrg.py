@@ -4,15 +4,15 @@ from pathlib import Path
 import unreal
 from mineprep import i18n
 
-from . import encoding, ops
+from . import encoding, ops, schema
 
 
 def _node(graph, cls, **values):
     """在渲染图中创建设置节点，并自动勾选所传属性的 bOverride_ 开关。"""
     node = graph.create_node_by_class(cls)
-    for key, value in values.items():
-        node.set_editor_property('bOverride_' + key, True)
-        node.set_editor_property(key, value)
+    if values:
+        overrides = {'bOverride_' + key: True for key in values}
+        node.set_editor_properties(overrides | values)
     return node
 
 
@@ -27,7 +27,7 @@ def _ocio(color):
     config = unreal.OpenColorIODisplayConfiguration()
     if color in (1, 2):
         conversion = unreal.OpenColorIOColorConversionSettings(
-            configuration_source=unreal.load_asset('/Game/Mineprep/Render/ACES_OCIO'),
+            configuration_source=ops.ocio_asset(),
             source_color_space=unreal.OpenColorIOColorSpace(color_space_name='Working Color Space', family_name='UE'))
         if color == 1:
             conversion.destination_display_view = unreal.OpenColorIODisplayView(
@@ -42,13 +42,15 @@ def _ocio(color):
 def build_config(settings):
     """在内存中构建 MovieGraphConfig 渲染图与输出目录路径（不落盘保存预设资产）。"""
     s = dict(settings)
-    if s.get('background_encode') == 1 and s['video'] == 1 and not s['image_formats'] & 15:
+    ops.resolve_color(s)
+    if encoding.uses_file_list(s) and s['video'] == 1 and not s['image_formats'] & 15:
         s['image_formats'] = 4 if s['hdr'] == 1 else 1
     numerator, denominator = s['sequence_rate']
     s['fps'] = int(s['fps_value']) if s['custom_fps'] == 1 else numerator / denominator
-    ops._validate(s)
-    if s['stereo'] == 1 or s['layers'] == 1:
-        raise ValueError(i18n('MRG 暂不支持旧面板的 3D 立体／分层渲染，请使用原“一键渲染动画”按钮（MRQ）'))
+    ops._validate(s, backend='MRG')
+    unsupported = schema.mrg_unsupported_reason(s, kind='still' if s.get('single_frame') else 'animation')
+    if unsupported:
+        raise ValueError(unsupported)
     mask = s['dlss_mask']
     bit = (mask & -mask).bit_length() if mask > 0 else 0
     dlss = 2 <= bit <= 5
@@ -78,15 +80,18 @@ def build_config(settings):
                  CustomPlaybackRangeEnd=bound(type=range_type, value=int(s['frame']) + 1))
     if s['custom_fps'] == 1:
         ops._set(output, bOverride_OutputFrameRate=True, OutputFrameRate=unreal.FrameRate(int(s['fps_value']), 1))
+    warm = schema.warmup_values(s)
+    if int(warm['mrg_warmup']) < 0:
+        raise ValueError(i18n('暖场帧数不能为负数'))
     globals_ = [output,
                 _node(graph, unreal.MovieGraphSamplingMethodNode, TemporalSampleCount=int(s['temporal'])),
-                _node(graph, unreal.MovieGraphWarmUpSettingNode, NumWarmUpFrames=int(s['warmup']),
-                      bEmulateMotionBlur=s['warmup_type'] == 1),
+                _node(graph, unreal.MovieGraphWarmUpSettingNode, NumWarmUpFrames=int(warm['mrg_warmup']),
+                      bEmulateMotionBlur=bool(warm['emulate_motion_blur'])),
                 _node(graph, unreal.MovieGraphGlobalGameOverridesNode,
                       SoftGameModeOverride=ops._game_mode(s))]
     if s['audio'] == 1:
         globals_.append(_node(graph, unreal.MovieGraphAudioOutputNode, FileNameFormat=stem))
-    if route['ffmpeg'] and not s.get('single_frame') and not encoding.uses_background(s):
+    if route['ffmpeg'] and not s.get('single_frame') and not encoding.uses_file_list(s):
         # 用 {Quality} 一次性注入完整编码命令，避免路径或滤镜中的花括号被 MRG 当成格式占位符解析
         globals_.append(_node(graph, unreal.MovieGraphCommandLineEncoderNode,
                              FileNameFormat=stem, CommandLineFormat='{Quality}',
@@ -98,12 +103,12 @@ def build_config(settings):
     layer = _node(graph, unreal.MovieGraphRenderLayerNode, LayerName='Beauty')
     renderer_cls = (unreal.MovieGraphDeferredPanoramicNode if s['vr'] == 1 else
                     unreal.MovieGraphDLSSRenderPassNode if dlss else unreal.MovieGraphDeferredRenderPassNode)
-    renderer = _node(graph, renderer_cls, SpatialSampleCount=int(s['spatial']),
-                     bDisableToneCurve=s['color'] != 0, bAllowOCIO=True)
+    render_settings = dict(SpatialSampleCount=int(s['spatial']), bDisableToneCurve=s['color'] != 0, bAllowOCIO=True)
     if s['vr'] == 1:
-        ops._set(renderer, bOverride_NumHorizontalSteps=True, NumHorizontalSteps=4,
-                 bOverride_bAllocateHistoryPerPane=True, bAllocateHistoryPerPane=True,
-                 bOverride_bFollowCameraOrientation=True, bFollowCameraOrientation=True)
+        cols, rows = schema.graph_steps(s)
+        render_settings.update(NumHorizontalSteps=cols, NumVerticalSteps=rows,
+                               bAllocateHistoryPerPane=True, bFollowCameraOrientation=True)
+    renderer = _node(graph, renderer_cls, **render_settings)
     beauty = [layer, renderer]
     ocio = _ocio(s['color'])
     if route['native']:

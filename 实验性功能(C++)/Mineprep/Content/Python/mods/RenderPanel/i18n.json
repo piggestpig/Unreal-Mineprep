@@ -1372,15 +1372,1027 @@
       "en": "Encoding",
       "zh-Hant": "編碼中"
     },
-    "presets.d04b7d80ad79402a9b35366421930898.name": {
+    "presets.21930898.name": {
       "zh": "快速图片",
       "en": "Quick Image",
       "zh-Hant": "快速圖片"
     },
-    "presets.8dde0f005ad24f82ba464c9b15a7c579.name": {
+    "presets.15a7c579.name": {
       "zh": "快速视频",
       "en": "Quick Video",
       "zh-Hant": "快速影片"
+    },
+    "Filmic HDR 单次双分支 · 增益图 JPG": {
+      "zh": "Filmic HDR 单次双分支 · 增益图 JPG",
+      "en": "Filmic HDR single-pass · Gainmap JPG",
+      "zh-Hant": "Filmic HDR 單次雙分支 · 增益圖 JPG"
+    },
+    "使用 C++ Filmic HDR 单次输出 SDR/HDR，由 FFmpeg 9.1 合成增益图 JPG。": {
+      "zh": "使用 C++ Filmic HDR 单次输出 SDR/HDR，由 FFmpeg 9.1 合成增益图 JPG。",
+      "en": "Uses C++ Filmic HDR single-pass SDR/HDR output and FFmpeg 9.1 gainmap composition.",
+      "zh-Hant": "使用 C++ Filmic HDR 單次輸出 SDR/HDR，由 FFmpeg 9.1 合成增益圖 JPG。"
+    },
+    "Filmic SDR/HDR 渲染中": {
+      "zh": "Filmic SDR/HDR 渲染中",
+      "en": "Filmic SDR/HDR rendering",
+      "zh-Hant": "Filmic SDR/HDR 渲染中"
+    },
+    "自定义": {
+      "zh": "自定义",
+      "en": "Custom"
+    },
+    "GPU 渲染暖场": {
+      "zh": "GPU 渲染暖场",
+      "en": "GPU Render Warm-up"
+    },
+    "CPU 引擎暖场": {
+      "zh": "CPU 引擎暖场",
+      "en": "CPU Engine Warm-up"
+    },
+    "两组独立 (L/R)": {
+      "zh": "两组独立 (L/R)",
+      "en": "Separate (L/R)"
+    },
+    "左右并排 (SBS)": {
+      "zh": "左右并排 (SBS)",
+      "en": "Side by Side (SBS)"
+    },
+    "上下并排 (TB)": {
+      "zh": "上下并排 (TB)",
+      "en": "Top / Bottom (TB)"
+    },
+    "红青立体 (Anaglyph)": {
+      "zh": "红青立体 (Anaglyph)",
+      "en": "Anaglyph (Red-Cyan)"
+    },
+    "等距鱼眼 (Equidistant)": {
+      "zh": "等距鱼眼 (Equidistant)",
+      "en": "Fisheye Equidistant"
+    },
+    "等积鱼眼 (Equisolid)": {
+      "zh": "等积鱼眼 (Equisolid)",
+      "en": "Fisheye Equisolid"
+    },
+    "自定义经纬裁切 (ERP)": {
+      "zh": "自定义经纬裁切 (ERP)",
+      "en": "Custom Equirectangular"
+    },
+    "等角立方体单面 (EAC)": {
+      "zh": "等角立方体单面 (EAC)",
+      "en": "Equiangular Cubemap Face"
+    },
+    "中心柱面 (Cylindrical)": {
+      "zh": "中心柱面 (Cylindrical)",
+      "en": "Central Cylindrical"
+    },
+    "镜面球 (Mirror Ball)": {
+      "zh": "镜面球 (Mirror Ball)",
+      "en": "Mirror Ball"
+    },
+    "质量 (66.7%)": {
+      "zh": "质量 (66.7%)",
+      "en": "Quality (66.7%)"
+    },
+    "平衡 (58%)": {
+      "zh": "平衡 (58%)",
+      "en": "Balanced (58%)"
+    },
+    "性能 (50%)": {
+      "zh": "性能 (50%)",
+      "en": "Performance (50%)"
+    },
+    "超级性能 (33.3%)": {
+      "zh": "超级性能 (33.3%)",
+      "en": "Ultra Performance (33.3%)"
+    },
+    "CPU 软件编码": {
+      "zh": "CPU 软件编码",
+      "en": "CPU"
+    },
+    "低": {
+      "zh": "低",
+      "en": "Low"
+    },
+    "中": {
+      "zh": "中",
+      "en": "Medium"
+    },
+    "高": {
+      "zh": "高",
+      "en": "High"
+    },
+    "极高": {
+      "zh": "极高",
+      "en": "Ultra"
+    },
+    "不转码": {
+      "zh": "不转码",
+      "en": "None"
+    },
+    "快速预览渲染模式": {
+      "zh": "快速预览渲染模式",
+      "en": "Quick Preview GameMode"
+    },
+    "不覆写（跟随关卡）": {
+      "zh": "不覆写（跟随关卡）",
+      "en": "None (Level Default)"
+    },
+    "MRQ：全景、立体、Filmic HDR 与分层；MRG：普通动画与单目全景。": {
+      "zh": "MRQ：全景、立体、Filmic HDR 与分层；MRG：普通动画与单目全景。",
+      "en": "MRQ: panorama, stereo, Filmic HDR & layers. MRG: flat & mono panorama."
+    },
+    "更新当前预设参数（队列内已有副本不受影响）": {
+      "zh": "更新当前预设参数（队列内已有副本不受影响）",
+      "en": "Update preset; queued copies stay unchanged."
+    },
+    "取消编辑": {
+      "zh": "取消编辑",
+      "en": "Cancel"
+    },
+    "同步当前": {
+      "zh": "同步当前",
+      "en": "Sync Seq"
+    },
+    "同步当前 Sequencer 中打开的关卡序列": {
+      "zh": "同步当前 Sequencer 中打开的关卡序列",
+      "en": "Sync currently open Level Sequence"
+    },
+    "自动命名": {
+      "zh": "自动命名",
+      "en": "Auto Name"
+    },
+    "按当前序列、分辨率、帧率、全景/3D/HDR 自动生成文件名": {
+      "zh": "按当前序列、分辨率、帧率、全景/3D/HDR 自动生成文件名",
+      "en": "Generate name from sequence, resolution, FPS and mode"
+    },
+    "帧号": {
+      "zh": "帧号",
+      "en": "Frame"
+    },
+    "时间线光标": {
+      "zh": "时间线光标",
+      "en": "Cursor"
+    },
+    "使用当前时间线光标所在帧": {
+      "zh": "使用当前时间线光标所在帧",
+      "en": "Use current timeline cursor frame"
+    },
+    "基础渲染": {
+      "zh": "基础渲染",
+      "en": "Basic Output"
+    },
+    "分辨率": {
+      "zh": "分辨率",
+      "en": "Resolution"
+    },
+    "帧率": {
+      "zh": "帧率",
+      "en": "Frame Rate"
+    },
+    "采样数": {
+      "zh": "采样数",
+      "en": "Samples"
+    },
+    "空间": {
+      "zh": "空间",
+      "en": "Spatial"
+    },
+    "时间": {
+      "zh": "时间",
+      "en": "Temporal"
+    },
+    "暖场帧": {
+      "zh": "暖场帧",
+      "en": "Warm-up"
+    },
+    "色彩 / HDR": {
+      "zh": "色彩 / HDR",
+      "en": "Color / HDR"
+    },
+    "普通 (sRGB)": {
+      "zh": "普通 (sRGB)",
+      "en": "Standard (sRGB)"
+    },
+    "Filmic HDR (1000 nit PQ)": {
+      "zh": "Filmic HDR (1000 nit PQ)",
+      "en": "Filmic HDR (1000 nit PQ)"
+    },
+    "OCIO HDR (Rec.2100)": {
+      "zh": "OCIO HDR (Rec.2100)",
+      "en": "OCIO HDR (Rec.2100)"
+    },
+    "Filmic 目标": {
+      "zh": "Filmic 目标",
+      "en": "Filmic Target"
+    },
+    "峰值": {
+      "zh": "峰值",
+      "en": "Peak"
+    },
+    "参考白": {
+      "zh": "参考白",
+      "en": "White"
+    },
+    "未检测到 Mineprep C++ 插件：Filmic HDR 选项已自动屏蔽。": {
+      "zh": "未检测到 Mineprep C++ 插件：Filmic HDR 选项已自动屏蔽。",
+      "en": "Mineprep C++ plugin not loaded: Filmic HDR is hidden."
+    },
+    "画面与全景 3D": {
+      "zh": "画面与全景 3D",
+      "en": "View / Panorama & 3D"
+    },
+    "画面模式": {
+      "zh": "画面模式",
+      "en": "View Mode"
+    },
+    "普通平面 (2D)": {
+      "zh": "普通平面 (2D)",
+      "en": "Standard Flat (2D)"
+    },
+    "平面 3D 立体": {
+      "zh": "平面 3D 立体",
+      "en": "Flat 3D Stereo"
+    },
+    "360° 单目全景": {
+      "zh": "360° 单目全景",
+      "en": "360° Mono Panorama"
+    },
+    "鱼眼 / 自定义投影": {
+      "zh": "鱼眼 / 自定义投影",
+      "en": "Fisheye / Custom Projection"
+    },
+    "3D 格式": {
+      "zh": "3D 格式",
+      "en": "Stereo Format"
+    },
+    "眼距 IPD": {
+      "zh": "眼距 IPD",
+      "en": "Eye IPD"
+    },
+    "会聚": {
+      "zh": "会聚",
+      "en": "Conv"
+    },
+    "零视差平面距离（cm）；默认 1e9 表示平行光轴（无穷远会聚）": {
+      "zh": "零视差平面距离（cm）；默认 1e9 表示平行光轴（无穷远会聚）",
+      "en": "Zero-parallax distance in cm (1e9 = parallel/infinity)"
+    },
+    "投影类型": {
+      "zh": "投影类型",
+      "en": "Projection"
+    },
+    "鱼眼 FOV": {
+      "zh": "鱼眼 FOV",
+      "en": "Fisheye FOV"
+    },
+    "经度范围": {
+      "zh": "经度范围",
+      "en": "Longitude"
+    },
+    "纬度范围": {
+      "zh": "纬度范围",
+      "en": "Latitude"
+    },
+    "捕获布局": {
+      "zh": "捕获布局",
+      "en": "Capture Layout"
+    },
+    "ODS 步数": {
+      "zh": "ODS 步数",
+      "en": "ODS Steps"
+    },
+    "水平": {
+      "zh": "水平",
+      "en": "H"
+    },
+    "垂直": {
+      "zh": "垂直",
+      "en": "V"
+    },
+    "真极点合并": {
+      "zh": "真极点合并",
+      "en": "Pole Merge"
+    },
+    "超分与显存优化": {
+      "zh": "超分与显存优化",
+      "en": "Upscaler & VRAM"
+    },
+    "超分档位": {
+      "zh": "超分档位",
+      "en": "Quality"
+    },
+    "输出与视频编码": {
+      "zh": "输出与视频编码",
+      "en": "Output & Encoding"
+    },
+    "图片序列": {
+      "zh": "图片序列",
+      "en": "Image Seq"
+    },
+    "多层EXR": {
+      "zh": "多层EXR",
+      "en": "Multi-EXR"
+    },
+    "输出视频": {
+      "zh": "输出视频",
+      "en": "Video"
+    },
+    "后台编码": {
+      "zh": "后台编码",
+      "en": "Background"
+    },
+    "删除原图": {
+      "zh": "删除原图",
+      "en": "Delete Src"
+    },
+    "音频": {
+      "zh": "音频",
+      "en": "Audio"
+    },
+    "编码 / 封装": {
+      "zh": "编码 / 封装",
+      "en": "Codec / Box"
+    },
+    "硬件 / 质量": {
+      "zh": "硬件 / 质量",
+      "en": "HW / Quality"
+    },
+    "色度抽样": {
+      "zh": "色度抽样",
+      "en": "Chroma"
+    },
+    "图片转码": {
+      "zh": "图片转码",
+      "en": "Transcode"
+    },
+    "高级与分层": {
+      "zh": "高级与分层",
+      "en": "Advanced & Layers"
+    },
+    "游戏模式": {
+      "zh": "游戏模式",
+      "en": "GameMode"
+    },
+    "分层渲染": {
+      "zh": "分层渲染",
+      "en": "Layers"
+    },
+    "单独渲染原图": {
+      "zh": "单独渲染原图",
+      "en": "Main Pass"
+    },
+    "单独渲染其他Actor": {
+      "zh": "单独渲染其他Actor",
+      "en": "Default Layer"
+    },
+    "直接执行当前参数，不入队不改名": {
+      "zh": "直接执行当前参数，不入队不改名",
+      "en": "Run directly without queuing"
+    },
+    "保存回队列": {
+      "zh": "保存回队列",
+      "en": "Save to Queue"
+    },
+    "完整成功后自动移除队列项，失败或取消保留": {
+      "zh": "完整成功后自动移除队列项，失败或取消保留",
+      "en": "Remove completed jobs automatically"
+    },
+    "启": {
+      "zh": "启",
+      "en": "On"
+    },
+    "队列为空，调整左侧参数后点击「+ 加入队列」即可批量渲染。": {
+      "zh": "队列为空，调整左侧参数后点击「+ 加入队列」即可批量渲染。",
+      "en": "Queue is empty. Click \"+ Queue\" on the left."
+    },
+    "立即取消请使用 UE 渲染窗口": {
+      "zh": "立即取消请使用 UE 渲染窗口",
+      "en": "Use UE render window for immediate cancel"
+    },
+    "+ 图片工具（增益图合成）": {
+      "zh": "+ 图片工具（增益图合成）",
+      "en": "+ Image Tools (Gainmap)"
+    },
+    "将本地 SDR + HDR (PQ Rec.2020) 合成 Ultra HDR 增益图 JPG": {
+      "zh": "将本地 SDR + HDR (PQ Rec.2020) 合成 Ultra HDR 增益图 JPG",
+      "en": "Compose local SDR + HDR (PQ Rec.2020) into Ultra HDR gainmap JPG"
+    },
+    "自定义参数": {
+      "zh": "自定义参数",
+      "en": "Custom Settings"
+    },
+    "presets.813da4c0.name": {
+      "zh": "2K 120fps",
+      "en": "2K 120fps"
+    },
+    "presets.813da4c1.name": {
+      "zh": "2K 120fps HDR",
+      "en": "2K 120fps HDR"
+    },
+    "presets.813da4c2.name": {
+      "zh": "4K 60fps",
+      "en": "4K 60fps"
+    },
+    "presets.813da4c3.name": {
+      "zh": "2K 平面 3D",
+      "en": "2K Flat 3D"
+    },
+    "presets.813da4c4.name": {
+      "zh": "VR360 8K HDRI 全景",
+      "en": "VR360 8K HDRI"
+    },
+    "presets.813da4c5.name": {
+      "zh": "4K HDR JPG图片",
+      "en": "4K HDR JPG Image"
+    },
+    "presets.813da4c6.name": {
+      "zh": "512×512 透明动图",
+      "en": "512×512 Transparent WebP"
+    },
+    "presets.d5e6f701.name": {
+      "zh": "VR180 8K 立体",
+      "en": "VR180 8K Stereo",
+      "zh-Hant": "VR180 8K 立體"
+    },
+    "后台": {
+      "zh": "后台",
+      "en": "Background"
+    },
+    "默认": {
+      "zh": "默认"
+    },
+    "地图": {
+      "zh": "地图",
+      "en": "Map"
+    },
+    "编辑": {
+      "zh": "编辑",
+      "en": "Edit"
+    },
+    "载入到左栏编辑参数": {
+      "zh": "载入到左栏编辑参数",
+      "en": "Load into left editor"
+    },
+    "复": {
+      "zh": "复",
+      "en": "Dup"
+    },
+    "正在编辑队列项 #{idx} · {name}": {
+      "zh": "正在编辑队列项 #{idx} · {name}",
+      "en": "Editing queue #{idx} · {name}"
+    },
+    "360° 立体全景": {
+      "zh": "360° 立体全景",
+      "en": "360° Stereo Panorama"
+    },
+    "竖屏 9:16": {
+      "zh": "竖屏 9:16",
+      "en": "Portrait 9:16"
+    },
+    "新建、更新、改名或删除预设；旧蓝图面板点击「更新配置」也会自动同步参数到此面板": {
+      "zh": "新建、更新、改名或删除预设；旧蓝图面板点击「更新配置」也会自动同步参数到此面板",
+      "en": "Manage presets. Clicking \"Update Config\" in the legacy panel also syncs settings here."
+    },
+    "Filmic 单次双分支 · 增益图": {
+      "zh": "Filmic 单次双分支 · 增益图",
+      "en": "Filmic single-pass · Gainmap"
+    },
+    "平面 3D": {
+      "zh": "平面 3D",
+      "en": "Flat 3D"
+    },
+    "VR180 立体": {
+      "zh": "VR180 立体",
+      "en": "VR180 Stereo"
+    },
+    "360° 立体 (ODS)": {
+      "zh": "360° 立体 (ODS)",
+      "en": "360° Stereo (ODS)"
+    },
+    "VR180 立体默认采用固定双目 10 面 Cubemap；360° 立体默认采用 ODS 网格 + 真极点合并": {
+      "zh": "VR180 立体默认采用固定双目 10 面 Cubemap；360° 立体默认采用 ODS 网格 + 真极点合并",
+      "en": "VR180 defaults to 10-face fixed-stereo Cubemap; 360° stereo defaults to ODS + pole merge."
+    },
+    "Cubemap：单目 6 面 / VR180 固定双目 10 面（速度最快）；PaneGrid：多视角 ODS 立体网格": {
+      "zh": "Cubemap：单目 6 面 / VR180 固定双目 10 面（速度最快）；PaneGrid：多视角 ODS 立体网格",
+      "en": "Cubemap: 6-face mono / 10-face fixed-stereo VR180 (fastest); PaneGrid: ODS stereo grid."
+    },
+    "极点合并": {
+      "zh": "极点合并",
+      "en": "Pole Merge"
+    },
+    "启用共光心天顶/天底采样面，按纬度平滑过渡到严格零眼距，避免极点立体翻转": {
+      "zh": "启用共光心天顶/天底采样面，按纬度平滑过渡到严格零眼距，避免极点立体翻转",
+      "en": "Render co-located zenith/nadir caps and crossfade by latitude to true zero pole disparity."
+    },
+    "纬度": {
+      "zh": "纬度",
+      "en": "Lat"
+    },
+    "跟随导播台": {
+      "zh": "跟随导播台",
+      "en": "Follow Director"
+    },
+    "渲染后端": {
+      "zh": "渲染后端",
+      "en": "Backend"
+    },
+    "在旧蓝图面板配置分层后点击「更新配置」可同步到此处。": {
+      "zh": "在旧蓝图面板配置分层后点击「更新配置」可同步到此处。"
+    },
+    "序列 {fps} fps": {
+      "zh": "序列 {fps} fps",
+      "en": "Sequence {fps} fps"
+    },
+    "分层": {
+      "zh": "分层",
+      "en": "Layers"
+    },
+    "当前 Sequencer 未打开关卡序列": {
+      "zh": "当前 Sequencer 未打开关卡序列",
+      "en": "No level sequence is open in Sequencer."
+    },
+    "默认（跟随导播台）": {
+      "zh": "默认（跟随导播台）",
+      "en": "Default (Director)"
+    },
+    "原生 (DLAA)": {
+      "zh": "原生 (DLAA)",
+      "en": "Native (DLAA)"
+    },
+    "显存优化": {
+      "zh": "显存优化",
+      "en": "VRAM Opt"
+    },
+    "低显存 TSR 变量优化": {
+      "zh": "低显存 TSR 变量优化",
+      "en": "Low-VRAM TSR CVars"
+    },
+    "低显存": {
+      "zh": "低显存",
+      "en": "Low VRAM"
+    },
+    "- 图片工具（增益图合成）": {
+      "zh": "- 图片工具（增益图合成）",
+      "en": "- Image Tools (Gainmap)"
+    },
+    "MRG 不支持鱼眼 / VR180 / 自定义投影，请使用 MRQ": {
+      "zh": "MRG 不支持鱼眼 / VR180 / 自定义投影，请使用 MRQ",
+      "en": "Use MRQ for fisheye, VR180 or custom projections."
+    },
+    "MRG 不支持显式超分档位（TSR / DLSS / FSR），请使用 MRQ 或改为默认（跟随导播台）": {
+      "zh": "MRG 不支持显式超分档位（TSR / DLSS / FSR），请使用 MRQ 或改为默认（跟随导播台）"
+    },
+    "HDR JPG 增益图目前仅支持普通平面 (2D)，不支持全景或 3D 立体": {
+      "zh": "HDR JPG 增益图目前仅支持普通平面 (2D)，不支持全景或 3D 立体"
+    },
+    "当前经纬范围将请求 {face}×{face} 单面纹理（超过上限 {limit}）；请将经度跨度增至 ≥ {lon}°、纬度跨度增至 ≥ {lat}°，或降低输出分辨率。": {
+      "zh": "当前经纬范围将请求 {face}×{face} 单面纹理（超过上限 {limit}）；请将经度跨度增至 ≥ {lon}°、纬度跨度增至 ≥ {lat}°，或降低输出分辨率。"
+    },
+    "HDR JPG 增益图目前仅支持普通平面 (2D)，全景与 3D 选项已自动锁定为平面输出。": {
+      "zh": "HDR JPG 增益图目前仅支持普通平面 (2D)，全景与 3D 选项已自动锁定为平面输出。",
+      "en": "HDR JPG gainmap currently supports Standard Flat (2D) only."
+    },
+    "Cubemap 单面视场角（默认 96°）。超出 90° 的部分用于相邻面边缘羽化混合（96° ≈ 11% 重叠，92.8° ≈ 5%，100° ≈ 19%）；角度越大过渡越柔和但单面分辨率略增。": {
+      "zh": "Cubemap 单面视场角（默认 96°）。超出 90° 的部分用于相邻面边缘羽化混合（96° ≈ 11% 重叠，92.8° ≈ 5%，100° ≈ 19%）；角度越大过渡越柔和但单面分辨率略增。",
+      "en": "Cubemap single-face FOV (default 96°). Degrees above 90° provide inter-face feather blending (96° ≈ 11% overlap)."
+    },
+    "单面 FOV": {
+      "zh": "单面 FOV",
+      "en": "Face FOV"
+    },
+    "默认：继承导播台/项目设置；TSR / DLSS / FSR：显式指定抗锯齿与渲染比例": {
+      "zh": "默认：继承导播台/项目设置；TSR / DLSS / FSR：显式指定抗锯齿与渲染比例",
+      "en": "Default inherits Director/Project settings; TSR/DLSS/FSR explicitly sets AA & screen percentage."
+    },
+    "MRQ：全景、立体、Filmic HDR、显式超分与分层；MRG：普通平面动画与基础单目全景。": {
+      "zh": "MRQ：全景、立体、Filmic HDR、显式超分与分层；MRG：普通平面动画与基础单目全景。",
+      "en": "MRQ: panorama, stereo, Filmic HDR, explicit upscalers & layers. MRG: flat & basic mono panorama."
+    },
+    "鱼眼/全景": {
+      "zh": "鱼眼/全景",
+      "en": "Fisheye / Panorama"
+    },
+    "MRG 不支持 3D 立体渲染，请使用 MRQ": {
+      "zh": "MRG 不支持 3D 立体渲染，请使用 MRQ",
+      "en": "Use MRQ for stereo rendering."
+    },
+    "每眼": {
+      "zh": "每眼",
+      "en": "Per eye"
+    },
+    "独立 L/R (2文件)": {
+      "zh": "独立 L/R (2文件)"
+    },
+    "HDR JPG 增益图使用独立渲染路径，请在任务类型中选择并由系统自动调度": {
+      "zh": "HDR JPG 增益图使用独立渲染路径，请在任务类型中选择并由系统自动调度"
+    },
+    "HDR JPG 增益图": {
+      "zh": "HDR JPG 增益图",
+      "en": "HDR JPEG gain map"
+    },
+    "平面 2D · 增益图": {
+      "zh": "平面 2D · 增益图",
+      "en": "2D · Gain map"
+    },
+    "平面 2D": {
+      "zh": "平面 2D",
+      "en": "2D"
+    },
+    "CPU + GPU 暖场": {
+      "zh": "CPU + GPU 暖场",
+      "en": "CPU + GPU Warm-up",
+      "zh-Hant": "CPU + GPU 暖場"
+    },
+    "MRQ 暖场设为 0 可跳过。CPU 推进模拟，GPU 重复渲染首帧，CPU + GPU 每帧模拟并渲染一次。": {
+      "zh": "MRQ 暖场设为 0 可跳过。CPU 推进模拟，GPU 重复渲染首帧，CPU + GPU 每帧模拟并渲染一次。",
+      "en": "Set to 0 to skip MRQ warm-up. CPU ticks simulation, GPU repeats the first frame, CPU + GPU renders each tick.",
+      "zh-Hant": "MRQ 暖場設為 0 可跳過。CPU 推進模擬，GPU 重複算繪首幀，CPU + GPU 每幀模擬並算繪一次。"
+    },
+    "仅对 TSR 生效。选择 DLSS 或 FSR 时保留设置，暂停应用。": {
+      "zh": "仅对 TSR 生效。选择 DLSS 或 FSR 时保留设置，暂停应用。",
+      "en": "Only affects TSR. DLSS and FSR keep this preference inactive.",
+      "zh-Hant": "僅對 TSR 生效。選擇 DLSS 或 FSR 時保留設定，暫停套用。"
+    },
+    "GPU 暖场": {
+      "zh": "GPU 暖场",
+      "en": "GPU Render Warm-up",
+      "zh-Hant": "GPU 暖場"
+    },
+    "CPU 暖场": {
+      "zh": "CPU 暖场",
+      "en": "CPU Engine Warm-up",
+      "zh-Hant": "CPU 暖場"
+    },
+    "左右眼分开输出": {
+      "zh": "左右眼分开输出",
+      "en": "Separate (L/R)",
+      "zh-Hant": "左右眼分開輸出"
+    },
+    "使用当前序列": {
+      "zh": "使用当前序列",
+      "en": "Use current sequence",
+      "zh-Hant": "使用目前序列"
+    },
+    "保存修改": {
+      "zh": "保存修改",
+      "en": "Save to Queue",
+      "zh-Hant": "儲存變更"
+    },
+    "基础设置": {
+      "zh": "基础设置",
+      "en": "Basic Output",
+      "zh-Hant": "基本設定"
+    },
+    "暖场帧数": {
+      "zh": "暖场帧数",
+      "en": "Warm-up",
+      "zh-Hant": "暖場影格數"
+    },
+    "全景与立体": {
+      "zh": "全景与立体",
+      "en": "View / Panorama & 3D",
+      "zh-Hant": "全景與立體"
+    },
+    "VR180 适合向前观看，360° 全景可向四周观看。": {
+      "zh": "VR180 适合向前观看，360° 全景可向四周观看。",
+      "en": "VR180 looks forward. 360° covers all directions.",
+      "zh-Hant": "VR180 適合向前觀看，360° 全景可向四周觀看。"
+    },
+    "瞳距 (IPD)": {
+      "zh": "瞳距 (IPD)",
+      "en": "IPD",
+      "zh-Hant": "瞳距 (IPD)"
+    },
+    "捕获方式": {
+      "zh": "捕获方式",
+      "en": "Capture Layout",
+      "zh-Hant": "擷取方式"
+    },
+    "VR180 推荐 Cubemap。360° 立体推荐 ODS 网格。": {
+      "zh": "VR180 推荐 Cubemap。360° 立体推荐 ODS 网格。",
+      "en": "Use Cubemap for VR180 and ODS for stereo 360°.",
+      "zh-Hant": "VR180 建議使用 Cubemap。360° 立體建議使用 ODS 網格。"
+    },
+    "建议 96°。角度越大，重叠区域越宽，显存占用也越高。": {
+      "zh": "建议 96°。角度越大，重叠区域越宽，显存占用也越高。",
+      "en": "96° is recommended. Wider angles increase overlap and memory use.",
+      "zh-Hant": "建議 96°。角度越大，重疊區域越寬，顯示記憶體用量也越高。"
+    },
+    "单面视场角": {
+      "zh": "单面视场角",
+      "en": "Face FOV",
+      "zh-Hant": "單面視角"
+    },
+    "正面清晰度": {
+      "zh": "正面清晰度",
+      "en": "Front detail",
+      "zh-Hant": "正面清晰度"
+    },
+    "标准": {
+      "zh": "标准",
+      "en": "Standard",
+      "zh-Hant": "標準"
+    },
+    "增强 1.27×": {
+      "zh": "增强 1.27×",
+      "en": "Enhanced 1.27×",
+      "zh-Hant": "增強 1.27×"
+    },
+    "高 1.5×": {
+      "zh": "高 1.5×",
+      "en": "High 1.5×",
+      "zh-Hant": "高 1.5×"
+    },
+    "极高 2×": {
+      "zh": "极高 2×",
+      "en": "Ultra 2×",
+      "zh-Hant": "極高 2×"
+    },
+    "只提高正前方的采样密度，输出尺寸不变。": {
+      "zh": "只提高正前方的采样密度，输出尺寸不变。",
+      "en": "Increase front sampling without changing output size.",
+      "zh-Hant": "只提高正前方的取樣密度，輸出尺寸不變。"
+    },
+    "网格步数": {
+      "zh": "网格步数",
+      "en": "Grid steps",
+      "zh-Hant": "網格步數"
+    },
+    "逐渐减弱头顶和脚下的立体效果，减少重影。": {
+      "zh": "逐渐减弱头顶和脚下的立体效果，减少重影。",
+      "en": "Reduce stereo near the poles to limit ghosting.",
+      "zh-Hant": "逐漸減弱頭頂和腳下的立體效果，減少重影。"
+    },
+    "超分辨率": {
+      "zh": "超分辨率",
+      "en": "Upscaler & VRAM",
+      "zh-Hant": "超解析度"
+    },
+    "输出与编码": {
+      "zh": "输出与编码",
+      "en": "Output & Encoding",
+      "zh-Hant": "輸出與編碼"
+    },
+    "自动移除已完成任务": {
+      "zh": "自动移除已完成任务",
+      "en": "Remove on success",
+      "zh-Hant": "自動移除已完成工作"
+    },
+    "队列为空。点击「加入队列」添加任务。": {
+      "zh": "队列为空。点击「加入队列」添加任务。",
+      "en": "Queue is empty. Click \"+ Queue\" on the left.",
+      "zh-Hant": "佇列為空。按「加入佇列」新增工作。"
+    },
+    "▶ 合成HDR JPG图片": {
+      "zh": "▶ 合成HDR JPG图片",
+      "en": "▶ Compose HDR JPG",
+      "zh-Hant": "▶ 合成 HDR 圖片"
+    },
+    "每眼尺寸": {
+      "zh": "每眼尺寸",
+      "en": "Per eye",
+      "zh-Hant": "每眼尺寸"
+    },
+    "在主面板设置分层，点击「更新配置」同步。": {
+      "zh": "在主面板设置分层，点击「更新配置」同步。",
+      "en": "Set layers in the main panel and click Update Config to sync.",
+      "zh-Hant": "在主面板設定分層，按「更新設定」同步。"
+    },
+    "单面": {
+      "zh": "单面",
+      "en": "Face",
+      "zh-Hant": "單面"
+    },
+    "{n} 面": {
+      "zh": "{n} 面",
+      "en": "{n} faces",
+      "zh-Hant": "{n} 面"
+    },
+    "独立 L/R": {
+      "zh": "独立 L/R",
+      "en": "Separate L/R",
+      "zh-Hant": "獨立 L/R"
+    },
+    "建议每眼使用 1:1 画幅": {
+      "zh": "建议每眼使用 1:1 画幅",
+      "en": "Use 1:1 per eye",
+      "zh-Hant": "建議每眼使用 1:1 畫幅"
+    },
+    "正面": {
+      "zh": "正面",
+      "en": "Front",
+      "zh-Hant": "正面"
+    },
+    "其余": {
+      "zh": "其余",
+      "en": "Others",
+      "zh-Hant": "其餘"
+    },
+    "▼ 合成HDR JPG图片": {
+      "zh": "▼ 合成HDR JPG图片",
+      "en": "▼ Compose HDR JPG",
+      "zh-Hant": "▼ 合成 HDR 圖片"
+    },
+    "MRG 不支持 Cubemap 捕获布局，请使用 MRQ 或改选 PaneGrid": {
+      "zh": "MRG 不支持 Cubemap 捕获布局，请使用 MRQ 或改选 PaneGrid",
+      "en": "MRG cannot capture Cubemap. Use MRQ or select PaneGrid.",
+      "zh-Hant": "MRG 不支援 Cubemap，請使用 MRQ 或改選 PaneGrid"
+    },
+    "建议使用 2:1 画幅": {
+      "zh": "建议使用 2:1 画幅",
+      "en": "Use 2:1",
+      "zh-Hant": "建議使用 2:1 畫幅"
+    },
+    "  ·  极点合并": {
+      "zh": "  ·  极点合并",
+      "en": "  ·  Pole merge",
+      "zh-Hant": "  ·  極點合併"
+    },
+    "当前配置将请求 {face}×{face} 单面纹理（超过上限 {limit}），请降低输出分辨率或单面 FOV。": {
+      "zh": "当前配置将请求 {face}×{face} 单面纹理（超过上限 {limit}），请降低输出分辨率或单面 FOV。",
+      "en": "Face {face}×{face} exceeds {limit}. Reduce the output size or face FOV.",
+      "zh-Hant": "單面 {face}×{face} 超過上限 {limit}，請降低輸出解析度或單面視角。"
+    },
+    "单面尺寸超限": {
+      "zh": "单面尺寸超限",
+      "en": "Face size exceeds limit",
+      "zh-Hant": "單面尺寸超限"
+    },
+    "红青立体": {
+      "zh": "红青立体",
+      "en": "Red/Cyan"
+    },
+    "左右 SBS": {
+      "zh": "左右 SBS",
+      "en": "Side by side"
+    },
+    "上下 TB": {
+      "zh": "上下 TB",
+      "en": "Top/bottom"
+    },
+    "MRG 不支持低显存 TSR 变量优化，请使用 MRQ 或关闭显存优化": {
+      "zh": "MRG 不支持低显存 TSR 变量优化，请使用 MRQ 或关闭显存优化",
+      "en": "Use MRQ or turn off low-VRAM TSR settings for MRG."
+    },
+    "保留原帧": {
+      "zh": "保留原帧",
+      "en": "Keep original"
+    },
+    "用第二帧替换": {
+      "zh": "用第二帧替换",
+      "en": "Replace with second frame"
+    },
+    "跳过首帧": {
+      "zh": "跳过首帧",
+      "en": "Skip first frame"
+    },
+    "暖场数": {
+      "zh": "暖场数",
+      "en": "Warm-up"
+    },
+    "引擎": {
+      "zh": "引擎",
+      "en": "Engine"
+    },
+    "推进世界模拟，让布料和粒子稳定。": {
+      "zh": "推进世界模拟，让布料和粒子稳定。",
+      "en": "Tick the world to settle cloth and particles."
+    },
+    "渲染": {
+      "zh": "渲染",
+      "en": "Render"
+    },
+    "重复渲染首帧，积累时序历史。": {
+      "zh": "重复渲染首帧，积累时序历史。",
+      "en": "Render repeated samples to build temporal history."
+    },
+    "引擎暖场时同步渲染": {
+      "zh": "引擎暖场时同步渲染",
+      "en": "Render during engine warm-up"
+    },
+    "用于 GPU 粒子。最后一次引擎暖场至少渲染一次。": {
+      "zh": "用于 GPU 粒子。最后一次引擎暖场至少渲染一次。",
+      "en": "For GPU particles. The last engine tick renders at least one sample."
+    },
+    "模拟首帧运动模糊": {
+      "zh": "模拟首帧运动模糊",
+      "en": "Emulate first-frame motion blur"
+    },
+    "勾选后停在首帧暖场，关闭时从镜头开始前逐帧推进。": {
+      "zh": "勾选后停在首帧暖场，关闭时从镜头开始前逐帧推进。",
+      "en": "Hold the first frame during warm-up. Otherwise play from before the shot."
+    },
+    "首帧处理": {
+      "zh": "首帧处理",
+      "en": "First frame"
+    },
+    "仅处理成品开头。替换保持时长，跳过会同步裁剪视频音频。原始图片不变。": {
+      "zh": "仅处理成品开头。替换保持时长，跳过会同步裁剪视频音频。原始图片不变。",
+      "en": "Applies once per output. Replace keeps duration. Skip trims video and audio. Source images stay intact."
+    },
+    "MRG 不支持分层渲染，请使用 MRQ": {
+      "zh": "MRG 不支持分层渲染，请使用 MRQ",
+      "en": "Use MRQ for render layers."
+    },
+    "# r.TSR.AlphaChannel 跳过（当前含 Alpha 通道）": {
+      "zh": "# r.TSR.AlphaChannel 跳过（当前含 Alpha 通道）",
+      "en": "# r.TSR.AlphaChannel skipped (alpha enabled)"
+    },
+    "渲染缓存": {
+      "zh": "渲染缓存",
+      "en": "Render cache"
+    },
+    "刷新": {
+      "zh": "刷新",
+      "en": "Refresh"
+    },
+    "清空缓存": {
+      "zh": "清空缓存",
+      "en": "Clear cache"
+    },
+    "视频": {
+      "zh": "视频",
+      "en": "Video"
+    },
+    "暂无缓存": {
+      "zh": "暂无缓存",
+      "en": "Cache is empty"
+    },
+    "{count} 项 · {size}": {
+      "zh": "{count} 项 · {size}",
+      "en": "{count} jobs · {size}"
+    },
+    "打开目录": {
+      "zh": "打开目录",
+      "en": "Open folder"
+    },
+    "重新编码": {
+      "zh": "重新编码",
+      "en": "Re-encode"
+    },
+    "使用左侧编码设置，保留原帧率和缓存。输出到 MovieRenders/Recovered。": {
+      "zh": "使用左侧编码设置，保留原帧率和缓存。输出到 MovieRenders/Recovered。",
+      "en": "Use the current encoder settings and original frame rate. Keep the cache and export to MovieRenders/Recovered."
+    },
+    "清理": {
+      "zh": "清理",
+      "en": "Clear"
+    },
+    "渲染或编码中，暂不可清理": {
+      "zh": "渲染或编码中，暂不可清理",
+      "en": "Busy. Cleanup paused."
+    },
+    "启用任务": {
+      "zh": "启用任务",
+      "en": "Enable job"
+    },
+    "自动": {
+      "zh": "自动",
+      "en": "Auto"
+    },
+    "线性 (Linear)": {
+      "zh": "线性 (Linear)",
+      "en": "Linear"
+    },
+    "重新检测编码器": {
+      "zh": "重新检测编码器",
+      "en": "Detect encoder again"
+    },
+    "检测中…": {
+      "zh": "检测中…",
+      "en": "Detecting…"
+    },
+    "MRG 动画路径不支持 Filmic HDR，请使用 MRQ": {
+      "zh": "MRG 动画路径不支持 Filmic HDR，请使用 MRQ"
+    },
+    "Filmic HDR 不可用，已切换至 ACES HDR。": {
+      "zh": "Filmic HDR 不可用，已切换至 ACES HDR。",
+      "en": "Filmic HDR unavailable. Using ACES HDR."
+    },
+    "渲染已中断，已导出部分视频，原图保留在 {path}": {
+      "zh": "渲染已中断，已导出部分视频，原图保留在 {path}",
+      "en": "Render interrupted. Partial video saved. Source frames kept in {path}"
+    },
+    "清理渲染缓存": {
+      "zh": "清理渲染缓存",
+      "en": "Clear render cache"
+    },
+    "删除 {n} 项缓存中的原图和日志？成品不会删除。此操作无法撤销。": {
+      "zh": "删除 {n} 项缓存中的原图和日志？成品不会删除。此操作无法撤销。",
+      "en": "Delete source frames and logs for {n} jobs? Outputs will be kept. This cannot be undone."
+    },
+    "VR180 推荐 Cubemap。PaneGrid 可调整网格密度，单目捕获适合 HDRI，360° 立体捕获使用 ODS。": {
+      "zh": "VR180 推荐 Cubemap。PaneGrid 可调整网格密度，单目捕获适合 HDRI，360° 立体捕获使用 ODS。",
+      "en": "Use Cubemap for VR180. PaneGrid offers adjustable grid density, a single viewpoint for HDRIs and ODS for stereo 360°."
+    },
+    "全景渲染耗时且占用较多显存，建议在 MC 导播台将影视级画质降至极高。\n若体积雾出现拼接缝，可尝试 PaneGrid，或输入 r.VolumetricFog 0 关闭体积雾。": {
+      "zh": "全景渲染耗时且占用较多显存，建议在 MC 导播台将影视级画质降至极高。\n若体积雾出现拼接缝，可尝试 PaneGrid，或输入 r.VolumetricFog 0 关闭体积雾。",
+      "en": "Panoramas take longer to render and use more VRAM. Try lowering quality from Cinematic to Epic in MC Director.\nIf fog seams appear, try PaneGrid or disable volumetric fog with r.VolumetricFog 0."
+    },
+    "请选择不同的 SDR 和 HDR 图片。": {
+      "zh": "请选择不同的 SDR 和 HDR 图片。",
+      "en": "Select different SDR and HDR images."
     }
   }
 }

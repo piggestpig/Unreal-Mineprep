@@ -195,9 +195,9 @@
       "zh": "全部骨架",
       "en": "All Skeletons"
     },
-    "默认归零全部 15 条曲线": {
-      "zh": "默认归零全部 15 条曲线",
-      "en": "Resets all 15 curves by default"
+    "默认归零全部 17 条曲线": {
+      "zh": "默认归零全部 17 条曲线",
+      "en": "Resets all 17 curves by default"
     },
     "默认仅重置情绪曲线（保留视线/眨眼）": {
       "zh": "默认仅重置情绪曲线（保留视线/眨眼）",
@@ -235,9 +235,9 @@
       "zh": "自动（情绪重置，视线/眨眼保留）",
       "en": "Auto (reset emotion scope, keep gaze/blink)"
     },
-    "重置全部 15 条表情曲线": {
-      "zh": "重置全部 15 条表情曲线",
-      "en": "Reset all 15 facial curves"
+    "重置全部 17 条表情曲线": {
+      "zh": "重置全部 17 条表情曲线",
+      "en": "Reset all 17 facial curves"
     },
     "仅写入本预设声明通道": {
       "zh": "仅写入本预设声明通道",
@@ -405,9 +405,9 @@
       "zh": "淡入/保持/淡出均为 0 时，在播放头写入单帧姿势关键帧；勾选「自动应用动画」后点按钮直接写入时间轴。",
       "en": "With BlendIn/Hold/BlendOut at 0, stamps a single pose key at playhead; enable Auto Apply to key immediately on click."
     },
-    "全部 15 条表情曲线归零": {
-      "zh": "全部 15 条表情曲线归零",
-      "en": "Resets all 15 facial curves to 0.0"
+    "全部 17 条表情曲线归零": {
+      "zh": "全部 17 条表情曲线归零",
+      "en": "Resets all 17 facial curves to 0.0"
     },
     "读取动画失败": {
       "zh": "读取动画失败",

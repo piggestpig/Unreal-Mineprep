@@ -42,6 +42,27 @@ def _changed():
             mineprep.warn(i18n('刷新渲染队列界面失败：{exc}').format(exc=str(exc)))
 
 
+def sync_from_legacy(settings):
+    """旧蓝图点击「更新配置」时，若 RenderPanel 已打开则自动把参数同步进去。"""
+    if not _panels:
+        from . import schema
+        root = Path(unreal.Paths.project_dir())
+        prior = schema.load_last_settings(root) or {}
+        merged = schema.merge_main_panel(settings, prior.get('settings', {}))
+        schema.save_last_settings(root, merged, kind=prior.get('kind', 'animation'),
+                                  backend=prior.get('backend', 'MRQ'))
+        return True
+    synced = False
+    for panel in list(_panels):
+        try:
+            if hasattr(panel, 'import_settings'):
+                panel.import_settings(settings)
+                synced = True
+        except Exception as exc:
+            mineprep.warn(i18n('同步旧面板参数到渲染面板失败：{exc}').format(exc=str(exc)))
+    return synced
+
+
 def edit_queue(action, *args, **kwargs):
     """编辑未来任务；当前项从提交到收尾期间保持不变。"""
     if action not in ('enqueue', 'enqueue_settings', 'update_item', 'move_item', 'remove_item',
@@ -62,10 +83,8 @@ def edit_queue(action, *args, **kwargs):
 
 
 def enqueue_hdr(options=None):
-    """固定当前帧与参数，加入一个 SDR → HDR → 合成任务；不会启动渲染。"""
+    """固定当前帧与参数，加入一个 HDR 增益图任务；不会启动渲染。"""
     from . import hdr
-    if (ops._active or {}).get('legacy_switching'):
-        raise RuntimeError(i18n('HDR 切换中，请使用预设或等待当前项结束'))
     settings = hdr.capture_settings(options)
     return edit_queue('enqueue_settings', 'HDR JPG', 'MRQ', settings, kind='hdr')
 
@@ -181,7 +200,7 @@ def _run(item_ids, owner, on_item_done, remove_completed):
                 _changed()
             elif not children:
                 break
-            yield 0
+            yield 0.1
         success = bool(results) and not _pending(item_ids) and all(row['state'] == 'completed' for row in results.values())
     except Exception as exc:
         _state['error'] = f'{type(exc).__name__}: {exc}'

@@ -23,6 +23,8 @@ from .protocol import (
     _MOUTH_PUCKER_V,
     _MOUTH_PUCKER_X,
     _MOUTH_SHIFT_X,
+    _MOUTH_SHIFT_Y,
+    _MOUTH_ROUND_TAPER,
     _MOUTH_SMILE_X,
     _MOUTH_SMILE_Y,
     _MOUTH_WIDE_X,
@@ -421,7 +423,7 @@ def _find_matching_quad(verts, quads, uv_rect, tw: float, th: float, normal_hint
     return max(candidates, key=lambda q: q['nrm'][0])
 
 
-def _mouth_morph_px(r_idx: int, c_idx: int, col_u, segs: int, mc_u: float, half_w: float):
+def _mouth_morph_px(r_idx: int, c_idx: int, col_u, segs: int, mc_u: float, half_w: float, vertical_scale: float):
     """Return (xn, signed_w_ring, {curve: (du_px, dv_px)}) in face-local pixel coordinates.
 
     Only the inner mouth opening rim (`r_idx in (2, 3)`) deforms; outer rows (`0, 1, 4, 5`) stay
@@ -432,14 +434,16 @@ def _mouth_morph_px(r_idx: int, c_idx: int, col_u, segs: int, mc_u: float, half_
     xn = max(-1.0, min(1.0, (col_u[c_idx] - mc_u) / max(half_w, 0.5)))
     w_mag = 1.0
     sw = 1.0 if r_idx == 2 else -1.0
-    open_dv = (-_MOUTH_OPEN_UP if sw >= 0.0 else _MOUTH_OPEN_DN) * w_mag
-    pucker_dv = (_MOUTH_PUCKER_V if sw >= 0.0 else -_MOUTH_PUCKER_V) * w_mag
+    open_dv = (-_MOUTH_OPEN_UP if sw >= 0.0 else _MOUTH_OPEN_DN) * vertical_scale
+    pucker_dv = (_MOUTH_PUCKER_V if sw >= 0.0 else -_MOUTH_PUCKER_V) * vertical_scale
     deltas = {
         'face_mouth_open': (0.0, open_dv),
         '_mc_mouth_neg_cancel': (-xn * _MOUTH_PUCKER_X * w_mag, open_dv + pucker_dv),
         'face_mouth_wide': (xn * _MOUTH_WIDE_X * w_mag, 0.0),
-        'face_mouth_smile': (xn * _MOUTH_SMILE_X * w_mag, -(xn * xn - 0.25) * _MOUTH_SMILE_Y * w_mag),
+        'face_mouth_smile': (xn * _MOUTH_SMILE_X * w_mag, -(xn * xn - 0.25) * _MOUTH_SMILE_Y * vertical_scale),
         'face_mouth_x': (_MOUTH_SHIFT_X * w_mag, 0.0),
+        'face_mouth_y': (0.0, -_MOUTH_SHIFT_Y * vertical_scale),
+        '_mc_mouth_open_round': (0.0, -open_dv * _MOUTH_ROUND_TAPER * xn * xn),
     }
     return xn, sw, deltas
 
@@ -860,23 +864,34 @@ def upgrade_face_glb(data: bytes, spec: dict, *, mode: str = '2d', options: dict
                 uv_b = (float(uv_rect[2]) / tw, float(uv_rect[1]) / th)
                 uv_c = (float(uv_rect[2]) / tw, float(uv_rect[3]) / th)
                 uv_d = (float(uv_rect[0]) / tw, float(uv_rect[3]) / th)
+                # Micro-separate front face (+5e-5 m) and left/right caps from top/bottom walls so UE
+                # Interchange never welds their FVertexIDs across orthogonal faces (which otherwise
+                # averages rotated side-wall TangentZDelta onto the flat front face during brow rotation).
+                eps_n = min(5e-5, 0.05 * brow_thick)
+                eps_u = min(5e-5 / max(surf.px_u, 1e-4), 0.02 * max(bx1 - bx0, 1e-4))
+                pf00, pf10 = surf.pos_at(bx0, by0, brow_thick + eps_n), surf.pos_at(bx1, by0, brow_thick + eps_n)
+                pf11, pf01 = surf.pos_at(bx1, by1, brow_thick + eps_n), surf.pos_at(bx0, by1, brow_thick + eps_n)
                 f00, f10 = surf.pos_at(bx0, by0, brow_thick), surf.pos_at(bx1, by0, brow_thick)
                 f11, f01 = surf.pos_at(bx1, by1, brow_thick), surf.pos_at(bx0, by1, brow_thick)
                 k00, k10 = surf.pos_at(bx0, by0, 0.0), surf.pos_at(bx1, by0, 0.0)
                 k11, k01 = surf.pos_at(bx1, by1, 0.0), surf.pos_at(bx0, by1, 0.0)
                 s_idx = len(verts)
-                _emit_quad(verts, tris, _Vert(f00, surf.n_dir, uv_a, z0_zero, bslot, color=_COL_BROW), _Vert(f10, surf.n_dir, uv_b, z0_zero, bslot, color=_COL_BROW),
-                           _Vert(f11, surf.n_dir, uv_c, z0_zero, bslot, color=_COL_BROW), _Vert(f01, surf.n_dir, uv_d, z0_zero, bslot, color=_COL_BROW), FACE3D_SLOT, wind_sign)
+                _emit_quad(verts, tris, _Vert(pf00, surf.n_dir, uv_a, z0_zero, bslot, color=_COL_BROW), _Vert(pf10, surf.n_dir, uv_b, z0_zero, bslot, color=_COL_BROW),
+                           _Vert(pf11, surf.n_dir, uv_c, z0_zero, bslot, color=_COL_BROW), _Vert(pf01, surf.n_dir, uv_d, z0_zero, bslot, color=_COL_BROW), FACE3D_SLOT, wind_sign)
                 _emit_quad(verts, tris, _Vert(k00, n_top, uv_a, z0_zero, bslot, color=_COL_BROW), _Vert(k10, n_top, uv_b, z0_zero, bslot, color=_COL_BROW),
                            _Vert(f10, n_top, uv_b, z0_zero, bslot, color=_COL_BROW), _Vert(f00, n_top, uv_a, z0_zero, bslot, color=_COL_BROW), FACE3D_SLOT, wind_sign)
                 _emit_quad(verts, tris, _Vert(f01, n_bot, uv_d, z0_zero, bslot, color=_COL_BROW), _Vert(f11, n_bot, uv_c, z0_zero, bslot, color=_COL_BROW),
                            _Vert(k11, n_bot, uv_c, z0_zero, bslot, color=_COL_BROW), _Vert(k01, n_bot, uv_d, z0_zero, bslot, color=_COL_BROW), FACE3D_SLOT, wind_sign)
                 if omit_inner_cap != 'u0':
-                    _emit_quad(verts, tris, _Vert(k00, n_u0, uv_a, z0_zero, bslot, color=_COL_BROW), _Vert(f00, n_u0, uv_a, z0_zero, bslot, color=_COL_BROW),
-                               _Vert(f01, n_u0, uv_d, z0_zero, bslot, color=_COL_BROW), _Vert(k01, n_u0, uv_d, z0_zero, bslot, color=_COL_BROW), FACE3D_SLOT, wind_sign)
+                    u0_k0, u0_f0 = surf.pos_at(bx0 + eps_u, by0, 0.0), surf.pos_at(bx0 + eps_u, by0, brow_thick)
+                    u0_f1, u0_k1 = surf.pos_at(bx0 + eps_u, by1, brow_thick), surf.pos_at(bx0 + eps_u, by1, 0.0)
+                    _emit_quad(verts, tris, _Vert(u0_k0, n_u0, uv_a, z0_zero, bslot, color=_COL_BROW), _Vert(u0_f0, n_u0, uv_a, z0_zero, bslot, color=_COL_BROW),
+                               _Vert(u0_f1, n_u0, uv_d, z0_zero, bslot, color=_COL_BROW), _Vert(u0_k1, n_u0, uv_d, z0_zero, bslot, color=_COL_BROW), FACE3D_SLOT, wind_sign)
                 if omit_inner_cap != 'u1':
-                    _emit_quad(verts, tris, _Vert(f10, n_u1, uv_b, z0_zero, bslot, color=_COL_BROW), _Vert(k10, n_u1, uv_b, z0_zero, bslot, color=_COL_BROW),
-                               _Vert(k11, n_u1, uv_c, z0_zero, bslot, color=_COL_BROW), _Vert(f11, n_u1, uv_c, z0_zero, bslot, color=_COL_BROW), FACE3D_SLOT, wind_sign)
+                    u1_f0, u1_k0 = surf.pos_at(bx1 - eps_u, by0, brow_thick), surf.pos_at(bx1 - eps_u, by0, 0.0)
+                    u1_k1, u1_f1 = surf.pos_at(bx1 - eps_u, by1, 0.0), surf.pos_at(bx1 - eps_u, by1, brow_thick)
+                    _emit_quad(verts, tris, _Vert(u1_f0, n_u1, uv_b, z0_zero, bslot, color=_COL_BROW), _Vert(u1_k0, n_u1, uv_b, z0_zero, bslot, color=_COL_BROW),
+                               _Vert(u1_k1, n_u1, uv_c, z0_zero, bslot, color=_COL_BROW), _Vert(u1_f1, n_u1, uv_c, z0_zero, bslot, color=_COL_BROW), FACE3D_SLOT, wind_sign)
                 return verts[s_idx:]
 
             if is_unibrow:
@@ -1134,25 +1149,43 @@ def upgrade_face_glb(data: bytes, spec: dict, *, mode: str = '2d', options: dict
             if has_anime_mouth:
                 mx0, my0, mx1, my1 = (float(x) for x in spec['mouth'])
                 mc_u, mc_v = 0.5 * (mx0 + mx1), 0.5 * (my0 + my1)
+                half_w = 0.5 * (mx1 - mx0)
+                mouth_h = my1 - my0
                 mouth_uv = (mc_u / tw, mc_v / th)
                 mslot = ensure_joint('mouth', 'face_root', surf.pos_at(mc_u, mc_v))
                 patch_depth = 0.0004  # +0.04 cm proud of chin: crisp anime ribbon with zero Z-fighting
                 patch_segs = 10
                 p_us = [mx0 + (mx1 - mx0) * (k / patch_segs) for k in range(patch_segs + 1)]
                 p_vs = (my0, my1)
+                # Jointly budget open + smile + Y-shift inside [eye_bot, v1] and bound horizontal
+                # shrinkage below half_w so arbitrary [-1, 1] combinations never cross chin bounds or flip.
+                room_up = max(0.05, my0 - eye_bot - 0.02)
+                room_dn = max(0.05, v1 - my1 - 0.02)
+                room_y = min(room_up, room_dn)
+                open_up = min(0.18, 0.54 * room_up)
+                open_dn = min(0.18, 0.54 * room_dn)
+                smile_v = min(0.14, 0.42 * room_y)
+                shift_y = min(0.08, 0.24 * room_y)
+                pinch_dv = min(0.10, 0.33 * mouth_h)
+                wide_x = min(0.24, 0.44 * half_w)
+                pucker_x = min(0.14, 0.20 * half_w)
+                smile_x = min(0.10, 0.14 * half_w)
+                shift_x = min(0.45, 1.30 * half_w)
 
                 def make_anime_mouth_vert(r_idx: int, c_idx: int):
                     gu, gv = p_us[c_idx], p_vs[r_idx]
                     xn = (2.0 * c_idx / patch_segs) - 1.0
                     is_top = (r_idx == 0)
                     vtx = _Vert(surf.pos_at(gu, gv, patch_depth), surf.n_dir, mouth_uv, z0_zero, mslot, color=_COL_CAVITY)
-                    open_dv = -0.18 if is_top else 0.28
-                    pinch_dv = 0.10 if is_top else -0.10
+                    open_dv = -open_up if is_top else open_dn
+                    p_dv = pinch_dv if is_top else -pinch_dv
                     surf.add_px_morph(vtx, 'face_mouth_open', dv_px=open_dv)
-                    surf.add_px_morph(vtx, '_mc_mouth_neg_cancel', du_px=-xn * 0.14, dv_px=open_dv + pinch_dv)
-                    surf.add_px_morph(vtx, 'face_mouth_wide', du_px=xn * 0.24)
-                    surf.add_px_morph(vtx, 'face_mouth_smile', du_px=xn * 0.10, dv_px=-(xn * xn - 0.35) * 0.24)
-                    surf.add_px_morph(vtx, 'face_mouth_x', du_px=0.45)
+                    surf.add_px_morph(vtx, '_mc_mouth_neg_cancel', du_px=-xn * pucker_x, dv_px=open_dv + p_dv)
+                    surf.add_px_morph(vtx, 'face_mouth_wide', du_px=xn * wide_x)
+                    surf.add_px_morph(vtx, 'face_mouth_smile', du_px=xn * smile_x, dv_px=-(xn * xn - 0.50) * smile_v)
+                    surf.add_px_morph(vtx, 'face_mouth_x', du_px=shift_x)
+                    surf.add_px_morph(vtx, 'face_mouth_y', dv_px=-shift_y)
+                    surf.add_px_morph(vtx, '_mc_mouth_open_round', dv_px=-open_dv * _MOUTH_ROUND_TAPER * xn * xn)
                     return vtx
 
                 for c_i in range(patch_segs):
@@ -1175,16 +1208,23 @@ def upgrade_face_glb(data: bytes, spec: dict, *, mode: str = '2d', options: dict
 
                 segs = mouth_segs
                 slit = 0.025
-                r_my0 = max(v_split + 0.05, min(my0, mc_v - 0.72))
-                r_my1 = min(v1 - 0.05, max(my1, mc_v + 0.72))
+                r_my0 = max(v_split + 0.05, min(my0, mc_v - 1.10))
+                r_my1 = min(v1 - 0.05, max(my1, mc_v + 1.10))
+                room = min(mc_v - r_my0, r_my1 - mc_v) - slit - 0.05
+                excursion = max(_MOUTH_OPEN_UP, _MOUTH_OPEN_DN) + 0.75 * _MOUTH_SMILE_Y + _MOUTH_SHIFT_Y
+                # Reserve a byte-exact alpha in the mouth band for matching UV compensation.
+                scale_byte = max(1, min(48, math.floor(48 * room / excursion)))
+                vertical_scale = scale_byte / 48.0
                 col_u = [u0, *(mx0 + (mx1 - mx0) * (k / segs) for k in range(segs + 1)), u1]
                 row_v = [v_split, r_my0, mc_v - slit, mc_v + slit, r_my1, v1]
 
                 def make_front_ring_vert(r_idx: int, c_idx: int):
                     gu = col_u[c_idx]
                     gv = (v_split + (v1 - v_split) * (r_idx / 5.0)) if c_idx in (0, segs + 2) else row_v[r_idx]
-                    xn, sw, deltas = _mouth_morph_px(r_idx, c_idx, col_u, segs, mc_u, half_w)
+                    xn, sw, deltas = _mouth_morph_px(r_idx, c_idx, col_u, segs, mc_u, half_w, vertical_scale)
                     vcol = _encode_slide_color(xn, sw)
+                    if sw:
+                        vcol = (*vcol[:3], scale_byte / 255.0)
                     vtx = _Vert(surf.pos_at(gu, gv, 0.0), surf.n_dir, (gu / tw, gv / th), z0_zero, surf.bone_slot, color=vcol)
                     for m_name, (du_p, dv_p) in deltas.items():
                         surf.add_px_morph(vtx, m_name, du_px=du_p, dv_px=dv_p)
@@ -1196,7 +1236,7 @@ def upgrade_face_glb(data: bytes, spec: dict, *, mode: str = '2d', options: dict
                 def make_cavity_vert(r_idx: int, c_idx: int, depth_m: float, nrm_vec):
                     gu = col_u[c_idx] + (-cav_pad if c_idx == 1 else (cav_pad if c_idx == segs + 1 else 0.0))
                     gv = row_v[r_idx] + (-cav_pad if r_idx == 2 else (cav_pad if r_idx == 3 else 0.0))
-                    _, _, deltas = _mouth_morph_px(r_idx, c_idx, col_u, segs, mc_u, half_w)
+                    _, _, deltas = _mouth_morph_px(r_idx, c_idx, col_u, segs, mc_u, half_w, vertical_scale)
                     vtx = _Vert(surf.pos_at(gu, gv, depth_m), nrm_vec, mouth_uv, z0_zero, mslot, color=_COL_CAVITY)
                     for m_name, (du_p, dv_p) in deltas.items():
                         surf.add_px_morph(vtx, m_name, du_px=du_p, dv_px=dv_p)
@@ -1249,14 +1289,18 @@ def upgrade_face_glb(data: bytes, spec: dict, *, mode: str = '2d', options: dict
                     for c_i in range(1, segs + 1):
                         def make_tooth_v(ci: int, is_bottom: bool):
                             gu = col_u[ci]
-                            gv = row_v[2] + (0.008 if is_bottom else 0.0)
-                            _, _, deltas = _mouth_morph_px(2, ci, col_u, segs, mc_u, half_w)
+                            # A full-height tooth strip slides out from behind the lip. Both edges
+                            # follow the bite line, so even a corrective morph evaluated on its
+                            # own preserves triangle winding and normals during UE import.
+                            tooth_drop = 0.24 * vertical_scale
+                            gv = row_v[2] + 0.008 - (0.0 if is_bottom else tooth_drop + 0.06)
+                            xn, _, deltas = _mouth_morph_px(2, ci, col_u, segs, mc_u, half_w, vertical_scale)
                             vtx = _Vert(surf.pos_at(gu, gv, teeth_d), surf.n_dir, first_sclera_uv, z0_zero, mslot)
                             for m_name, (du_p, dv_p) in deltas.items():
                                 surf.add_px_morph(vtx, m_name, du_px=du_p, dv_px=dv_p)
-                            if is_bottom:
-                                surf.add_px_morph(vtx, 'face_mouth_open', dv_px=0.24)
-                                surf.add_px_morph(vtx, '_mc_mouth_neg_cancel', dv_px=0.24)
+                            surf.add_px_morph(vtx, 'face_mouth_open', dv_px=tooth_drop)
+                            surf.add_px_morph(vtx, '_mc_mouth_neg_cancel', dv_px=tooth_drop)
+                            surf.add_px_morph(vtx, '_mc_mouth_open_round', dv_px=-tooth_drop * _MOUTH_ROUND_TAPER * xn * xn)
                             return vtx
 
                         _emit_quad(verts, tris,

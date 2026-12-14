@@ -5,6 +5,17 @@
 #include "Editor/EditorPerProjectUserSettings.h"
 #include "MovieGraphObjectIdPass.h"
 #include "MoviePipelineTelemetry.h"
+#include "MoviePipelineUtils.h"
+
+#include UE_INLINE_GENERATED_CPP_BY_NAME(MovieGraphObjectIdNode)
+
+UMovieGraphObjectIdNode::UMovieGraphObjectIdNode()
+{
+	RendererName = TEXT("ObjectID");
+	
+	// The Object ID pass dynamically generates the renderer sub name. This value won't be used.
+	RendererSubName = TEXT("DYNAMIC");
+}
 
 FEngineShowFlags UMovieGraphObjectIdNode::GetShowFlags() const
 {
@@ -27,6 +38,20 @@ int32 UMovieGraphObjectIdNode::GetNumSpatialSamplesDuringWarmUp(const FMovieGrap
 	return 0;
 }
 
+void UMovieGraphObjectIdNode::GetFormatResolveArgs(FMovieGraphResolveArgs& OutMergedFormatArgs, const FMovieGraphRenderDataIdentifier& InRenderDataIdentifier) const
+{
+	FString MetadataPrefix = UE::MoviePipeline::GetMetadataPrefixPath(InRenderDataIdentifier);
+
+	OutMergedFormatArgs.FilenameArguments.Add(TEXT("ss_count"), FString::FromInt(SpatialSampleCount));
+	OutMergedFormatArgs.FileMetadata.Add(FString::Printf(TEXT("%s/spatialSampleCount"), *MetadataPrefix), FString::FromInt(SpatialSampleCount));
+
+	OutMergedFormatArgs.FilenameArguments.Add(TEXT("id_type"), UEnum::GetValueAsString(IdType));
+	OutMergedFormatArgs.FileMetadata.Add(FString::Printf(TEXT("%s/id_type"), *MetadataPrefix), UEnum::GetValueAsString(IdType));
+
+	OutMergedFormatArgs.FileMetadata.Add(FString::Printf(TEXT("%s/includeTranslucent"), *MetadataPrefix), FString::FromInt(bIncludeTranslucentObjects));
+}
+
+
 EViewModeIndex UMovieGraphObjectIdNode::GetViewModeIndex() const
 {
 	return VMI_Unlit;
@@ -43,6 +68,12 @@ bool UMovieGraphObjectIdNode::GetAllowsCompositing() const
 	return false;
 }
 
+bool UMovieGraphObjectIdNode::GetForceLosslessCompression() const
+{
+	// Object ID data is highly sensitive to lossy compression; it should always use lossless compression.
+	return true;
+}
+
 #if WITH_EDITOR
 FText UMovieGraphObjectIdNode::GetNodeTitle(const bool bGetDescriptive) const
 {
@@ -56,6 +87,13 @@ FSlateIcon UMovieGraphObjectIdNode::GetIconAndTint(FLinearColor& OutColor) const
 	
 	return DeferredRendererIcon;
 }
+
+TArray<TPair<FName, UClass*>> UMovieGraphObjectIdNode::GetHiddenProperties() const
+{
+	return {
+		{ TEXT("RendererSubName"), UMovieGraphRenderPassNode::StaticClass() }
+	};
+}
 #endif	// WITH_EDITOR
 
 void UMovieGraphObjectIdNode::UpdateTelemetry(FMoviePipelineShotRenderTelemetry* InTelemetry) const
@@ -66,30 +104,4 @@ void UMovieGraphObjectIdNode::UpdateTelemetry(FMoviePipelineShotRenderTelemetry*
 TUniquePtr<UE::MovieGraph::Rendering::FMovieGraphImagePassBase> UMovieGraphObjectIdNode::CreateInstance() const
 {
 	return MakeUnique<FMovieGraphObjectIdPass>();
-}
-
-FString UMovieGraphObjectIdNode::GetRendererNameImpl() const
-{
-	return TEXT("ObjectID");
-}
-
-void UMovieGraphObjectIdNode::SetupImpl(const FMovieGraphRenderPassSetupData& InSetupData)
-{
-	Super::SetupImpl(InSetupData);
-
-#if WITH_EDITOR
-	UEditorPerProjectUserSettings* EditorSettings = GetMutableDefault<UEditorPerProjectUserSettings>();
-	bPrevAllowSelectTranslucent = EditorSettings->bAllowSelectTranslucent;
-	EditorSettings->bAllowSelectTranslucent = bIncludeTranslucentObjects;
-#endif
-}
-
-void UMovieGraphObjectIdNode::TeardownImpl()
-{
-#if WITH_EDITOR
-	UEditorPerProjectUserSettings* EditorSettings = GetMutableDefault<UEditorPerProjectUserSettings>();
-	EditorSettings->bAllowSelectTranslucent = bPrevAllowSelectTranslucent;
-#endif
-	
-	Super::TeardownImpl();
 }

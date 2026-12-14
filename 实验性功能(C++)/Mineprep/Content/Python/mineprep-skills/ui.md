@@ -284,7 +284,39 @@ Mod keys (peek original): override `on_key_down` / `on_key_up` (`unreal.Key`). C
 
 `draw_material_to_render_target` draws a full material quad and sets the render target binding each call. This is not an unconditional clear: output depends on the material and resource state. For incremental strokes, use the canvas/coverage recipe above.
 
-### `prop` callbacks
+### Optional C++ property view
+
+For a custom layout or per-view overrides, pass the optional C++ subclass to
+`layout.prop`. Example with a `CineCameraComponent`:
+
+```python
+cls = getattr(unreal, 'MineprepDetailsView', None)
+if cls:
+    view = layout.prop(
+        component, subclass=cls, on_property_changed=print,
+        properties=['CurrentFocalLength', 'FocusSettings.ManualFocusDistance'],
+        props={
+            'layout_mode': unreal.MineprepDetailsLayout.FLAT,
+            'property_name_overrides': {'CurrentFocalLength': mineprep.i18n('焦距', 'Focal length')},
+            'property_metadata_overrides': {'FocusSettings.ManualFocusDistance': {'meta': {'UIMax': '5000'}}},
+        },
+    )
+else:
+    view = layout.prop(component)
+```
+
+- `NATIVE` (default) keeps UE layouts and filters. `FLAT` shows category + name.
+  `CUSTOM` groups rows via `category_overrides={path: category_id}`.
+- In `FLAT` and `CUSTOM`, list full paths in display order. Selecting a compound
+  field keeps its children. Callbacks report the selected field's short name
+  for edits in this view. `NATIVE` reports the top-level field for property chains.
+- Map full paths to labels or metadata as above. `category_name_overrides`
+  maps category IDs or original category paths to labels. Metadata values are
+  strings. Only keys read by the native instance editor work (`EditCondition` does not).
+- After changing options, call `view.refresh()` on the subclass. Assigning a map
+  replaces it. See [post-process examples](../../../docs/post-process-panel-migration.md).
+
+### Property change callbacks
 
 Full DetailsView filters are set before the object is assigned. A non-empty `categories` or `properties` list limits that view; an empty list is the same as omitting it. `searching=True` turns on the details search bar. These three arguments are ignored when `property` selects a single field.
 
@@ -292,13 +324,12 @@ Full DetailsView filters are set before the object is assigned. A non-empty `cat
 layout.prop(component, categories=['Materials'], fill=1)
 ```
 
-Category/property filters are installed when the details widget is first built.
-Set them through `prop`, before object assignment. Changing either array later
-does not refresh existing rows; assigning the same object again is a no-op.
+In a stock DetailsView, changing either filter array later does not refresh
+existing rows. Assigning the same object again is a no-op.
 Use native conditions or retained containers for interaction; see
 [property metadata](property-metadata.md#conditions-and-inline-toggles).
 
-- Full Details callbacks may report a struct member (`X`, `R`, `FilePath`), or
+- Stock DetailsView callbacks may report a struct member (`X`, `R`, `FilePath`), or
   an inline toggle's dependent field. For top-level PropertyGroup names, use:
 
 ```python

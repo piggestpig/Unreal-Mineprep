@@ -52,6 +52,15 @@ protected:
 	/** The identifiers for all object ID layers that will be generated. */
 	TArray<FMovieGraphRenderDataIdentifier> RenderDataIdentifiers;
 
+	/** Whether translucent objects should be included in the IDs. */
+	bool bIncludeTranslucentObjects = false;
+
+	/**
+	 * This pass will modify Editor Settings to activate/deactivate translucent object selection (which bIncludeTranslucentObjects relies on). This
+	 * is the cached value of the property in Editor Settings (bAllowSelectTranslucent) before modifying it so it can be restored post-render.
+	 */
+	bool bPrevAllowSelectTranslucent = false;
+
 	/** ObjectID acceleration data that needs to be consistent throughout a render (cached per branch). */
 	inline static TMap<FName, UE::MoviePipeline::FObjectIdAccelerationData> AccelerationDataByBranch;
 };
