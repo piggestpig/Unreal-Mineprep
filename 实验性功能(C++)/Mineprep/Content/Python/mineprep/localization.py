@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 from functools import lru_cache
 from copy import copy, deepcopy
-from mineprep.utils import prints, debug, warn, send2trash
+from mineprep.utils import Lazy, prints, debug, warn, send2trash
 from contextlib import contextmanager
 
 
@@ -301,9 +301,11 @@ class Internationalization:
     @classmethod
     def _register_polyglots(cls, data):
         """普通词条与属性桥接共用批量接口；兼容未编译新函数的插件。"""
-        register = getattr(getattr(unreal, 'mineprep', None), 'register_polyglot_texts', None)
-        return (register(data) if callable(register) else
-                [unreal.TextLibrary.polyglot_data_to_text(item) for item in data])
+        if unreal is not Lazy and not isinstance(unreal, Lazy):
+            register = getattr(getattr(unreal, 'mineprep', None), 'register_polyglot_texts', None)
+            if callable(register):
+                return register(data)
+        return [unreal.TextLibrary.polyglot_data_to_text(item) for item in data]
 
     @classmethod
     def _register(cls, path, entries):

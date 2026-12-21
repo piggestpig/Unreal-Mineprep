@@ -1,5 +1,6 @@
 {
   "Core": {
+    "无法播放 {path}": {"zh": "无法播放 {path}", "en": "Cannot play {path}"},
     "item.resolution.title": {
       "zh": "物品轮廓分辨率",
       "en": "Item Outline Resolution",

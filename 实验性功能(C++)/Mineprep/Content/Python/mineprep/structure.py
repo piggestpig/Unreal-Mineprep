@@ -14,7 +14,15 @@ from pathlib import Path
 from pprint import pformat
 from mineprep.utils import warn, uclass, set_actor_label, select_actors
 from mineprep.settings import paths
-from mineprep.math_tools import boxes_to_packed, decode_rotation, encode_rotation, validate_packed, partition_types
+from mineprep.math_tools import (
+    MAX_PACKED_SCALE,
+    boxes_to_packed,
+    partition_types,
+    quaternion_matrices,
+    quaternion_to_rotator,
+    rotator_quaternion,
+    validate_packed,
+)
 from mineprep.importer import (
     _make_import_task, _run_import_task, _load_mc_model,
     _model_data_is_full_cube, _resolve_texture_reference,
@@ -855,15 +863,31 @@ def _structure_center_offsets(sparse_dict):
     return -center_offset_x, -center_offset_y, -center_offset_z
 
 
-def _discrete_rot_id(rot):
-    """0..23 返回整数编号；负 yaw 与其它值返回 None，不参与格盒合并。"""
-    rot = float(rot)
-    if rot < 0.0:
+def _right_angle_basis_key(quat):
+    """若四元数对应 24 种轴对齐直角朝向之一，返回 9 元整数基矩阵作为合并分组键，否则返回 None。"""
+    mat = quaternion_matrices([quat])[0]
+    snapped = np.rint(mat)
+    if np.max(np.abs(mat - snapped)) > 1e-4:
         return None
-    nearest = int(round(rot))
-    if abs(rot - nearest) > 1e-3 or nearest < 0 or nearest > 23:
+    ints = snapped.astype(np.int8)
+    if not (np.all(np.abs(ints).sum(axis=0) == 1) and np.all(np.abs(ints).sum(axis=1) == 1)):
         return None
-    return nearest
+    return tuple(int(v) for v in ints.ravel())
+
+
+def _split_large_box(x, y, z, sx, sy, sz, limit=65535):
+    """将任一轴超过 BRT 精确缩放上限 (65535) 的合并盒切分为合法块。"""
+    if sx <= limit and sy <= limit and sz <= limit:
+        return [(x, y, z, sx, sy, sz)]
+    out = []
+    for ox in range(0, sx, limit):
+        wx = min(limit, sx - ox)
+        for oy in range(0, sy, limit):
+            wy = min(limit, sy - oy)
+            for oz in range(0, sz, limit):
+                wz = min(limit, sz - oz)
+                out.append((x + ox, y + oy, z + oz, wx, wy, wz))
+    return out
 
 
 def _is_leaves_model(model_name) -> bool:
@@ -961,12 +985,13 @@ def _merge_cells(cells, merge_mode):
 
 
 def _collect_merged_boxes(sparse_dict, merge=0):
-    """展开 multipart 后合并：返回 [(model_name, rot_id, x,y,z, sx,sy,sz), ...]
-    坐标为 MC 整数格 (X,Y,Z)。
+    """展开 multipart 后合并：返回 [(model_name, quat, x,y,z, sx,sy,sz), ...]
+    坐标为 MC 整数格 (X,Y,Z)，quat 为单位四元数 (x,y,z,w)。
     """
     merge_mode = int(merge)
     parts_cache = {}
     mergeable = {}
+    merge_quats = {}
     passthrough = []
     facts = _BlockModelFacts() if merge_mode > 0 else None
 
@@ -979,22 +1004,30 @@ def _collect_merged_boxes(sparse_dict, merge=0):
             cache_key = (raw_name, id(props))
         parts = parts_cache.get(cache_key)
         if parts is None:
-            parts = tuple((model, encode_rotation(pitch=pitch, yaw=yaw, roll=roll))
-                          for model, pitch, yaw, roll in _structure_parts(raw_name, props))
+            resolved = []
+            for model, pitch, yaw, roll in _structure_parts(raw_name, props):
+                quat = rotator_quaternion(pitch, yaw, roll)
+                basis_key = _right_angle_basis_key(quat) if merge_mode > 0 else None
+                resolved.append((model, quat, basis_key))
+            parts = tuple(resolved)
             parts_cache[cache_key] = parts
 
-        for model_name, rot in parts:
-            discrete = _discrete_rot_id(rot)
-            if (facts is not None and discrete is not None
+        for model_name, quat, basis_key in parts:
+            if (facts is not None and basis_key is not None
                     and not _is_leaves_model(model_name) and facts.model(model_name)[2]):
-                mergeable.setdefault((model_name, discrete), set()).add((mx, my, mz))
+                bucket_key = (model_name, basis_key)
+                mergeable.setdefault(bucket_key, set()).add((mx, my, mz))
+                merge_quats.setdefault(bucket_key, quat)
             else:
-                passthrough.append((model_name, rot, mx, my, mz, 1, 1, 1))
+                passthrough.append((model_name, quat, mx, my, mz, 1, 1, 1))
 
     boxes = list(passthrough)
-    for (model_name, rot_id), cells in mergeable.items():
-        for x, y, z, sx, sy, sz in _merge_cells(cells, merge_mode):
-            boxes.append((model_name, rot_id, x, y, z, sx, sy, sz))
+    for bucket_key, cells in mergeable.items():
+        model_name = bucket_key[0]
+        quat = merge_quats[bucket_key]
+        for bx, by, bz, sx, sy, sz in _merge_cells(cells, merge_mode):
+            for x, y, z, wx, wy, wz in _split_large_box(bx, by, bz, sx, sy, sz):
+                boxes.append((model_name, quat, x, y, z, wx, wy, wz))
     return boxes
 
 
@@ -1004,30 +1037,37 @@ def convert_to_unreal_transforms(sparse_dict, center=False, merge=0, *, origin=(
     lists = {}
     for model_name, payload in convert_to_packed_arrays(sparse_dict, center, merge, origin=origin).items():
         bucket = lists[model_name] = []
-        for loc, code, scale in zip(payload['pos'], payload['rot'], payload['scale']):
-            code = float(code)
-            ue_rot = rot_cache.get(code)
+        for loc, quat, scale in zip(payload['pos'], payload['rot'], payload['scale']):
+            qkey = tuple(map(float, quat))
+            ue_rot = rot_cache.get(qkey)
             if ue_rot is None:
-                pitch, yaw, roll = decode_rotation(code)
+                pitch, yaw, roll = quaternion_to_rotator(*qkey)
                 ue_rot = unreal.Rotator(pitch=pitch, yaw=yaw, roll=roll)
-                rot_cache[code] = ue_rot
+                rot_cache[qkey] = ue_rot
             bucket.append(unreal.Transform(location=unreal.Vector(*map(float, loc)),
                                            rotation=ue_rot, scale=unreal.Vector(*map(float, scale))))
     return lists
 
 
 def convert_to_packed_arrays(sparse_dict, center=False, merge=0, *, origin=(0, 0, 0)):
-    """将稀疏方块字典转换为按模型分组的打包数组：{模型名: {'pos': (N,3), 'rot': (N,), 'scale': (N,3)}}。"""
+    """将稀疏方块字典转换为按模型分组的打包数组：{模型名: {'pos': (N,3), 'rot': (N,4), 'scale': (N,3)}}。"""
     if center:
         origin = np.asarray(origin, dtype=np.float64) + _structure_center_offsets(sparse_dict)
 
     grouped = {}
-    for model_name, rot_id, x, y, z, sx, sy, sz in _collect_merged_boxes(sparse_dict, merge=merge):
-        grouped.setdefault(model_name, []).append((x, y, z, sx, sy, sz, rot_id))
+    for model_name, quat, x, y, z, sx, sy, sz in _collect_merged_boxes(sparse_dict, merge=merge):
+        coords_list, sizes_list, quats_list = grouped.setdefault(model_name, ([], [], []))
+        coords_list.append((x, y, z))
+        sizes_list.append((sx, sy, sz))
+        quats_list.append(quat)
     packed = {}
-    for model, rows in grouped.items():
-        rows = np.asarray(rows, dtype=np.float64)
-        packed[model] = boxes_to_packed(rows[:, :3], rows[:, 3:6], rows[:, 6], origin=origin)
+    for model, (coords_list, sizes_list, quats_list) in grouped.items():
+        packed[model] = boxes_to_packed(
+            np.asarray(coords_list, dtype=np.float64),
+            np.asarray(sizes_list, dtype=np.float64),
+            np.asarray(quats_list, dtype=np.float32),
+            origin=origin,
+        )
     return packed
 
 
@@ -1054,12 +1094,13 @@ def add_packed_instances(ism, payload):
         stop = min(start + _INSTANCE_BATCH, count)
         batch = []
         for i in range(start, stop):
-            rot_value = float(rot[i])
-            ue_rot = rot_cache.get(rot_value)
+            q = rot[i]
+            qkey = (float(q[0]), float(q[1]), float(q[2]), float(q[3]))
+            ue_rot = rot_cache.get(qkey)
             if ue_rot is None:
-                pitch, yaw, roll = decode_rotation(rot_value)
+                pitch, yaw, roll = quaternion_to_rotator(*qkey)
                 ue_rot = unreal.Rotator(pitch=pitch, yaw=yaw, roll=roll)
-                rot_cache[rot_value] = ue_rot
+                rot_cache[qkey] = ue_rot
             point = pos[i]
             extent = scale[i]
             batch.append(unreal.Transform(
@@ -1335,6 +1376,21 @@ def parse_structure(filepath='', center=False, cull=0, packed=False, merge=0, *,
     return ue_data
 
 
+_AIR_BLOCK_NAMES = frozenset({'air', 'cave_air', 'void_air'})
+
+
+def _normalize_block_name(name):
+    return str(name).strip().lower().replace('minecraft:', '')
+
+
+def _normalize_box_bounds(p0, p1):
+    if len(p0) != 3 or len(p1) != 3:
+        raise ValueError('box bounds require two 3-tuples (x, y, z)')
+    x0, y0, z0 = int(p0[0]), int(p0[1]), int(p0[2])
+    x1, y1, z1 = int(p1[0]), int(p1[1]), int(p1[2])
+    return (min(x0, x1), max(x0, x1)), (min(y0, y1), max(y0, y1)), (min(z0, z1), max(z0, z1))
+
+
 class Blocks:
     """MC 格子容器：{(x,y,z): {name, properties}}。types() 才展开成 mesh。"""
 
@@ -1355,7 +1411,7 @@ class Blocks:
     def bounds(self):
         """实时计算当前非空气方块的坐标范围 (lo, hi)，hi 为开区间上界；为空时返回 None。"""
         positions = (p for p, cell in self._cells.items()
-                     if cell['name'].removeprefix('minecraft:') not in ('air', 'cave_air', 'void_air'))
+                     if cell['name'].removeprefix('minecraft:') not in _AIR_BLOCK_NAMES)
         first = next(positions, None)
         if first is None:
             return None
@@ -1374,7 +1430,7 @@ class Blocks:
     def add(self, name, x, y, z, **props):
         clean = {key: _stringify_block_prop(val) for key, val in props.items()}
         self._cells[self._pos(x, y, z)] = {
-            "name": str(name).lower().replace("minecraft:", ""),
+            "name": _normalize_block_name(name),
             "properties": clean,
         }
         return self
@@ -1387,6 +1443,90 @@ class Blocks:
         if info is None:
             return None
         return info["name"], dict(info.get("properties") or {})
+
+    def fill(self, name, p0, p1, *, hollow=False, **props):
+        """填充闭区间 [p0, p1] 内的实心或空心盒；name 为 air 时移除区域内方块。"""
+        (x0, x1), (y0, y1), (z0, z1) = _normalize_box_bounds(p0, p1)
+        block_name = _normalize_block_name(name)
+        is_air = block_name in _AIR_BLOCK_NAMES
+        clean = {key: _stringify_block_prop(val) for key, val in props.items()}
+        cells = self._cells
+        for x in range(x0, x1 + 1):
+            bx = x == x0 or x == x1
+            for y in range(y0, y1 + 1):
+                bxy = bx or y == y0 or y == y1
+                for z in range(z0, z1 + 1):
+                    if hollow and not (bxy or z == z0 or z == z1):
+                        continue
+                    pos = (x, y, z)
+                    if is_air:
+                        cells.pop(pos, None)
+                    else:
+                        cells[pos] = {"name": block_name, "properties": dict(clean)}
+        return self
+
+    def replace(self, old, new, *, bounds=None, **props):
+        """批量替换指定方块名（支持单个名称或名称集合）；new 为 air 时删除匹配方块。"""
+        if isinstance(old, str):
+            targets = {_normalize_block_name(old)}
+        else:
+            targets = {_normalize_block_name(n) for n in old}
+        new_name = _normalize_block_name(new)
+        is_air = new_name in _AIR_BLOCK_NAMES
+        clean = {key: _stringify_block_prop(val) for key, val in props.items()}
+        box = _normalize_box_bounds(*bounds) if bounds is not None else None
+        cells = self._cells
+        matched = []
+        for pos, info in cells.items():
+            if _normalize_block_name(info["name"]) not in targets:
+                continue
+            if box is not None:
+                (x0, x1), (y0, y1), (z0, z1) = box
+                if not (x0 <= pos[0] <= x1 and y0 <= pos[1] <= y1 and z0 <= pos[2] <= z1):
+                    continue
+            matched.append(pos)
+        for pos in matched:
+            if is_air:
+                cells.pop(pos, None)
+            else:
+                cells[pos] = {"name": new_name, "properties": dict(clean)}
+        return self
+
+    def paste(self, other, *, offset=(0, 0, 0), mode='replace'):
+        """将另一个 Blocks 或稀疏字典按整数 offset 拼入当前结构；mode 可选 'replace' 或 'keep'。"""
+        if mode not in ('replace', 'keep'):
+            raise ValueError("paste mode must be 'replace' or 'keep'")
+        if len(offset) != 3:
+            raise ValueError('offset must be a 3-tuple (dx, dy, dz)')
+        dx, dy, dz = int(offset[0]), int(offset[1]), int(offset[2])
+        source_cells = other._cells if isinstance(other, Blocks) else other
+        if not isinstance(source_cells, dict):
+            raise TypeError('paste requires a Blocks instance or sparse cell dict')
+        # 快照以安全支持 self.paste(self, offset=...)
+        snapshot = list(source_cells.items())
+        cells = self._cells
+        for pos, info in snapshot:
+            block_name = _normalize_block_name(info["name"])
+            if block_name in _AIR_BLOCK_NAMES:
+                continue
+            target = (int(pos[0]) + dx, int(pos[1]) + dy, int(pos[2]) + dz)
+            if mode == 'keep' and target in cells:
+                continue
+            raw_props = info.get("properties") or {}
+            cells[target] = {
+                "name": block_name,
+                "properties": {k: _stringify_block_prop(v) for k, v in raw_props.items()},
+            }
+        return self
+
+    def crop(self, p0, p1):
+        """仅保留闭区间 [p0, p1] 内的方块。"""
+        (x0, x1), (y0, y1), (z0, z1) = _normalize_box_bounds(p0, p1)
+        self._cells = {
+            pos: info for pos, info in self._cells.items()
+            if x0 <= pos[0] <= x1 and y0 <= pos[1] <= y1 and z0 <= pos[2] <= z1
+        }
+        return self
 
     def connect_fences(self):
         """兼容旧接口：仅重新计算栅栏、玻璃板与铁栏杆的连接状态。"""
@@ -1467,16 +1607,76 @@ class Blocks:
                                merge=merge, reload=reload, name=name, center=center, groups=groups)
 
 
+def _transform_quaternion(rot):
+    if hasattr(rot, 'w'):
+        return (float(rot.x), float(rot.y), float(rot.z), float(rot.w))
+    return rotator_quaternion(rot.pitch, rot.yaw, rot.roll)
+
+
+def _normalize_instance_payloads(mapping, *, center=False):
+    """将自由实例映射 {model_key: packed_dict | [Transform]} 规范化为经 validate_packed 校验的数组字典。"""
+    if not isinstance(mapping, dict):
+        raise TypeError('instance mapping must be a dict')
+    payloads = {}
+    for key, value in mapping.items():
+        if isinstance(value, dict) and 'pos' in value and 'rot' in value:
+            validated = validate_packed(value)
+        elif isinstance(value, (list, tuple)):
+            if not value:
+                validated = validate_packed({
+                    'pos': np.empty((0, 3), dtype=np.float32),
+                    'rot': np.empty((0, 4), dtype=np.float32),
+                    'scale': np.empty((0, 3), dtype=np.float32),
+                })
+            else:
+                validated = validate_packed({
+                    'pos': np.array([[t.translation.x, t.translation.y, t.translation.z]
+                                     for t in value], dtype=np.float32).reshape(-1, 3),
+                    'rot': np.array([_transform_quaternion(t.rotation)
+                                     for t in value], dtype=np.float32).reshape(-1, 4),
+                    'scale': np.array([[t.scale3d.x, t.scale3d.y, t.scale3d.z]
+                                       for t in value], dtype=np.float32).reshape(-1, 3),
+                })
+        else:
+            raise ValueError(f'instance entry for {key!r} must be a packed dict or Transform sequence')
+        if len(validated['pos']):
+            payloads[key] = validated
+    if center and payloads:
+        all_pos = np.concatenate([p['pos'] for p in payloads.values()], axis=0)
+        lo = all_pos.min(axis=0)
+        hi = all_pos.max(axis=0)
+        shift = np.array([(lo[0] + hi[0]) * 0.5, (lo[1] + hi[1]) * 0.5, lo[2]], dtype=np.float32)
+        payloads = {
+            k: {
+                'pos': np.ascontiguousarray(p['pos'] - shift, dtype=np.float32),
+                'rot': p['rot'],
+                'scale': p['scale'],
+            }
+            for k, p in payloads.items()
+        }
+    return payloads
+
+
+def _unique_key_label(base, used):
+    label = str(base) or 'mesh'
+    if label not in used:
+        return label
+    suffix = 2
+    while f'{label}_{suffix}' in used:
+        suffix += 1
+    return f'{label}_{suffix}'
+
+
 def spawn_structure(source='', loc=(0,0,0), rot=(0,0,0), gpu=0, cull=0, merge=0,
                     reload=False, name='', center=False, *, groups=1,
                     repair_trapdoors=False) -> list[unreal.Actor]:
-    """在关卡中生成 MC 结构。source 可为文件路径或 Blocks 实例。
+    """在关卡中生成结构。source 可为文件路径、Blocks 实例，或自由实例映射 {模型名/资产路径/StaticMesh: packed_dict | [Transform]}。
     gpu=0 使用实例化静态网格体 (ISM)，gpu=1 使用 PCG，gpu=2 使用 Niagara 粒子。
+    cull/merge/repair_trapdoors 仅用于文件路径或 Blocks（传入自由实例映射时须保持默认 0/False）。
     cull=1 按同类剔除内部；cull=2 不透明完整块统一遮挡、透明完整块仅遮挡同类；
     cull=3 在 2 的基础上继续剔除包围盒侧面与底面（仅保留顶面）。
     merge=0 不合并，1 合并长条，2 合并平面，3 合并长方体（仅合并完整正方体，在 cull 之后执行）。
     groups 指定 GPU 模式的分组数（单组最多 256 种模型，超出时自动增加分组并发出警告；后续 Actor 自动挂载到首个 Actor 下）。
-    repair_trapdoors=True 时按邻接实心方块修正旧版导出中错乱的开启活板门朝向。
     """
     from time import perf_counter
     started = perf_counter()
@@ -1486,55 +1686,81 @@ def spawn_structure(source='', loc=(0,0,0), rot=(0,0,0), gpu=0, cull=0, merge=0,
         raise ValueError('groups > 1 requires PCG (gpu=1) or Niagara (gpu=2)')
     if gpu not in (0, 1, 2):
         raise ValueError('gpu must be 0, 1 or 2')
-    if isinstance(source, Blocks):
-        filename = name or source.name or 'structure'
-        cells = source.copy_cells()
-    else:
-        if not source:
-            warn('spawn_structure 需要文件路径或 Blocks')
-            return []
-        loaded = _load_structure_data(source, repair_trapdoors=repair_trapdoors)
-        if not loaded:
-            return []
-        filename = name or Path(str(source)).stem
-        cells = loaded
 
-    read_done = perf_counter()
-    origin = _structure_center_offsets(cells) if center else (0, 0, 0)
-    cells = _apply_cull(cells, cull)
-    payload_map = convert_to_packed_arrays(cells, merge=merge, origin=origin)
-    cells = None
-    process_done = perf_counter()
-    if not any(len(p['pos']) for p in payload_map.values()):
+    if isinstance(source, dict):
+        if cull or merge or repair_trapdoors:
+            raise ValueError('cull, merge and repair_trapdoors are only supported for files and Blocks')
+        filename = name or 'structure'
+        read_done = perf_counter()
+        raw_payloads = _normalize_instance_payloads(source, center=center)
+        process_done = perf_counter()
+    else:
+        if isinstance(source, Blocks):
+            filename = name or source.name or 'structure'
+            cells = source.copy_cells()
+        else:
+            if not source:
+                warn('spawn_structure 需要文件路径、Blocks 或自由实例映射')
+                return []
+            loaded = _load_structure_data(source, repair_trapdoors=repair_trapdoors)
+            if not loaded:
+                return []
+            filename = name or Path(str(source)).stem
+            cells = loaded
+
+        read_done = perf_counter()
+        origin = _structure_center_offsets(cells) if center else (0, 0, 0)
+        cells = _apply_cull(cells, cull)
+        raw_payloads = convert_to_packed_arrays(cells, merge=merge, origin=origin)
+        cells = None
+        process_done = perf_counter()
+
+    if not any(len(p['pos']) for p in raw_payloads.values()):
         return []
 
-    inventory = get_all_blocks()
+    inventory = None
     actors = []
     meshes = {}
     available = {}
 
-    for model_name, payload in payload_map.items():
+    for model_key, payload in raw_payloads.items():
         if not len(payload['pos']):
             continue
         try:
-            path = resolve_block_json_path(model_name)
-            if path is None:
-                # 只接受同名或下划线后的后缀，避免 bed 匹配到 bedrock
-                candidate = next((n for n in inventory if n == model_name or n.startswith(f'{model_name}_')), None)
-                path = resolve_block_json_path(candidate) if candidate else None
-            if path is not None:
-                mesh = import_block(path, asset_name=model_name, reload=reload)
+            if not isinstance(model_key, str):
+                mesh = model_key
+                label_key = _unique_key_label(mesh.get_name() if hasattr(mesh, 'get_name') else 'mesh', available)
+            elif model_key.startswith('/'):
+                mesh = unreal.EditorAssetLibrary.load_asset(model_key)
+                if mesh is None:
+                    warn(f'未找到网格资产 {model_key}，已跳过')
+                    continue
+                label_key = _unique_key_label(
+                    mesh.get_name() if hasattr(mesh, 'get_name') else model_key.rsplit('/', 1)[-1],
+                    available,
+                )
             else:
-                warn(f'未找到{model_name}模型')
-                continue
-            if mesh is None:
-                warn(f'导入{model_name}模型失败，已跳过')
-                continue
+                path = resolve_block_json_path(model_key)
+                if path is None:
+                    if inventory is None:
+                        inventory = get_all_blocks()
+                    # 只接受同名或下划线后的后缀，避免 bed 匹配到 bedrock
+                    candidate = next((n for n in inventory if n == model_key or n.startswith(f'{model_key}_')), None)
+                    path = resolve_block_json_path(candidate) if candidate else None
+                if path is not None:
+                    mesh = import_block(path, asset_name=model_key, reload=reload)
+                else:
+                    warn(f'未找到{model_key}模型')
+                    continue
+                if mesh is None:
+                    warn(f'导入{model_key}模型失败，已跳过')
+                    continue
+                label_key = model_key
         except Exception as exc:
-            warn(f'导入{model_name}模型失败，已跳过: {exc}')
+            warn(f'导入{model_key}模型失败，已跳过: {exc}')
             continue
-        meshes[model_name] = mesh
-        available[model_name] = payload
+        meshes[label_key] = mesh
+        available[label_key] = payload
     payload_map = available
     if not payload_map:
         return []
@@ -1644,16 +1870,8 @@ def spawn_structure(source='', loc=(0,0,0), rot=(0,0,0), gpu=0, cull=0, merge=0,
     return actors
 
 
-def _is_packed_structure_data(ue_data) -> bool:
-    """判断是否为 packed 格式 {name: {pos, rot, scale?}}"""
-    if not ue_data:
-        return False
-    sample = next(iter(ue_data.values()))
-    return isinstance(sample, dict) and "pos" in sample and "rot" in sample
-
-
 def import_structure_textures(files, destination=None):
-    """导入线性FP32、无mipmap且不流送的BPT/BRT资产，并写入方块映射。"""
+    """导入线性 FP32、无 mipmap、最近邻且不流送的 BPT/BRT 资产，并写入方块映射。"""
     destination = destination or paths.game + 'mc/structure'
     textures = []
     for key in ('BPT', 'BRT'):
@@ -1661,8 +1879,14 @@ def import_structure_textures(files, destination=None):
         if not imported:
             raise RuntimeError(f'{key} texture import failed')
         texture = imported[0]
-        texture.set_editor_properties(dict(srgb=False,
-            mip_gen_settings=unreal.TextureMipGenSettings.TMGS_NO_MIPMAPS, never_stream=True))
+        texture.set_editor_properties(dict(
+            srgb=False,
+            mip_gen_settings=unreal.TextureMipGenSettings.TMGS_NO_MIPMAPS,
+            address_x=unreal.TextureAddress.TA_CLAMP,
+            address_y=unreal.TextureAddress.TA_CLAMP,
+            never_stream=True,
+            compression_no_alpha=False,
+        ))
         prep_texture(texture, unreal.TextureCompressionSettings.TC_HDR_F32)
         if 'side' in files and (texture.blueprint_get_size_x() != files['side']
                                 or texture.blueprint_get_size_y() != files['side']):
@@ -1674,27 +1898,15 @@ def import_structure_textures(files, destination=None):
     return textures[0], textures[1], files['mapping']
 
 
-def structure_to_tex(ue_data, name='structure', fp32=True):
+def structure_to_tex(ue_data, name='structure'):
     """将结构数据编码为 BPT/BRT 贴图并导入到 UE（支持 Transform 列表或打包数组格式）。"""
     from mineprep.structure_data import write_structure_textures
     if not ue_data:
         unreal.log_warning('ue_data 为空，取消贴图导出。')
         return
-    if _is_packed_structure_data(ue_data):
-        payloads = ue_data
-    else:
-        payloads = {}
-        for model, transforms in ue_data.items():
-            payloads[model] = {
-                'pos': np.array([[t.translation.x, t.translation.y, t.translation.z]
-                                 for t in transforms], dtype=np.float32).reshape(-1, 3),
-                'rot': np.array([encode_rotation(t.rotation.pitch, t.rotation.yaw, t.rotation.roll)
-                                 for t in transforms], dtype=np.float32),
-                'scale': np.array([[t.scale3d.x, t.scale3d.y, t.scale3d.z]
-                                   for t in transforms], dtype=np.float32).reshape(-1, 3),
-            }
-    if not any(len(p['pos']) for p in payloads.values()):
+    payloads = _normalize_instance_payloads(ue_data)
+    if not payloads:
         unreal.log_warning('未发现有效的方块转换数据，取消贴图导出。')
         return
-    files = write_structure_textures(payloads, paths.cache, name, fp32)
+    files = write_structure_textures(payloads, paths.cache, name)
     return import_structure_textures(files)

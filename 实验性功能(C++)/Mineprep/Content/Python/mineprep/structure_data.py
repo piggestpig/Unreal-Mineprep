@@ -3,10 +3,11 @@ import json
 import math
 from pathlib import Path
 import numpy as np
-from mineprep.math_tools import validate_packed
+from mineprep.math_tools import IDENTITY_QUATERNION, MAX_PACKED_SCALE, normalize_quaternions, validate_packed
 
 
-ENCODING_VERSION = 'bpt-brt-f32-3'
+ENCODING_VERSION = 'bpt-brt-f32-4'
+BRT_EXPONENT_BIAS = np.uint32(0x00800000)
 
 
 def decode_varints(raw):
@@ -210,8 +211,65 @@ class CellData:
         return self
 
 
+def pack_brt(rot, scale):
+    """将单位四元数 [N, 4] 与局部缩放 [N, 3] 打包为 RGBA float32 [N, 4]。
+
+    每个通道高 16 位存四元数分量 (half)，低 16 位前 3 通道存缩放基底 (half)，
+    第 4 通道低 16 位存 uint16 三轴 5-bit 大数整数补偿 (0..31)，整体加 0x00800000u 偏置。
+    """
+    q = normalize_quaternions(rot, count=None)
+    s = np.asarray(scale, dtype=np.float32)
+    if s.ndim != 2 or s.shape != (len(q), 3):
+        raise ValueError('scale: needs [N, 3] array matching rot')
+    if not np.isfinite(s).all() or np.any(s <= 0) or np.any(s > MAX_PACKED_SCALE):
+        raise ValueError(f'scale: needs finite values in (0, {int(MAX_PACKED_SCALE)}]')
+    if not len(q):
+        return np.empty((0, 4), dtype=np.float32)
+
+    q_h16 = q.astype(np.float16).view(np.uint16).astype(np.uint32)
+
+    s_clamped = np.minimum(s, np.float32(65504.0))
+    base_h = s_clamped.astype(np.float16)
+    base_u16 = base_h.view(np.uint16).copy()
+    large = s > np.float32(2048.0)
+    over = large & (base_h.astype(np.float32) > s)
+    base_u16[over] -= np.uint16(1)
+    base_f32 = base_u16.view(np.float16).astype(np.float32)
+
+    rem = np.zeros(s.shape, dtype=np.uint32)
+    if np.any(large):
+        rem_large = np.rint(s[large] - base_f32[large]).astype(np.int64)
+        rem[large] = np.clip(rem_large, 0, 31).astype(np.uint32)
+    comp = rem[:, 0] | (rem[:, 1] << np.uint32(5)) | (rem[:, 2] << np.uint32(10))
+
+    low = np.column_stack((base_u16.astype(np.uint32), comp))
+    packed = (low | (q_h16 << np.uint32(16))) + BRT_EXPONENT_BIAS
+    return np.ascontiguousarray(packed.view(np.float32))
+
+
+def unpack_brt(brt, *, bgra=False):
+    """按与 PCG/Niagara HLSL 完全一致的规则解包 BRT 像素，返回 (quat[..., 4], scale[..., 3])。"""
+    arr = np.asarray(brt, dtype=np.float32)
+    if arr.ndim < 1 or arr.shape[-1] != 4:
+        raise ValueError('brt: last dimension must be 4')
+    if bgra:
+        arr = arr[..., [2, 1, 0, 3]]
+    bits = np.ascontiguousarray(arr).view(np.uint32) - BRT_EXPONENT_BIAS
+    q = (bits >> np.uint32(16)).astype(np.uint16).view(np.float16).astype(np.float32)
+    norms = np.linalg.norm(q, axis=-1, keepdims=True)
+    quat = np.divide(q, norms, out=np.zeros_like(q), where=norms != 0)
+    low_xyz = (bits[..., :3] & np.uint32(0xFFFF)).astype(np.uint16).view(np.float16).astype(np.float32)
+    comp = bits[..., 3] & np.uint32(0xFFFF)
+    rem = np.stack((
+        (comp & np.uint32(31)).astype(np.float32),
+        ((comp >> np.uint32(5)) & np.uint32(31)).astype(np.float32),
+        ((comp >> np.uint32(10)) & np.uint32(31)).astype(np.float32),
+    ), axis=-1)
+    return quat, low_xyz + rem
+
+
 def encode_arrays(payloads, max_side=16384):
-    """将各模型的 pos/rot/scale 实例数组编码为正方形 BPT（位置与类型 ID）和 BRT（缩放与旋转）像素矩阵。"""
+    """将各模型的 pos/rot/scale 实例数组编码为正方形 BPT（位置与类型 ID）和 BRT（位打包四元数与缩放）BGRA 像素矩阵。"""
     # 先校验所有模型数据，通过后再分配纹理内存
     payloads = {name: validate_packed(p) for name, p in payloads.items()}
     if len(payloads) > 2**24:
@@ -224,30 +282,32 @@ def encode_arrays(payloads, max_side=16384):
         raise ValueError(f'texture {side}×{side} exceeds max_side={max_side}')
     bpt = np.zeros((side*side, 4), np.float32)
     bpt[:, 3] = -1
-    brt = np.ones((side*side, 4), np.float32)
-    brt[:, 3] = 0
+    identity_brt = pack_brt(
+        np.asarray([IDENTITY_QUATERNION], np.float32),
+        np.ones((1, 3), np.float32),
+    )[0, [2, 1, 0, 3]]
+    brt = np.broadcast_to(identity_brt, (side*side, 4)).copy()
     cursor = 0
     for type_id, payload in enumerate(payloads.values()):
         pos, rot, scale = payload['pos'], payload['rot'], payload['scale']
         n = len(pos)
         dest = slice(cursor, cursor+n)
         bpt[dest, :3], bpt[dest, 3] = pos[:, ::-1]/100, type_id
-        brt[dest, :3], brt[dest, 3] = scale[:, ::-1], rot
+        if n:
+            brt[dest] = pack_brt(rot, scale)[:, [2, 1, 0, 3]]
         cursor += n
     return bpt.reshape(side, side, 4), brt.reshape(side, side, 4)
 
 
-def write_structure_textures(payloads, directory, name='structure', fp32=True,
-                             max_side=16384):
-    """将实例数据写成 {name}_BPT.exr、{name}_BRT.exr 和 {name}_names.json。"""
+def write_structure_textures(payloads, directory, name='structure', max_side=16384):
+    """将实例数据写成 32-bit FLOAT EXR：{name}_BPT.exr、{name}_BRT.exr 和 {name}_names.json。"""
     import cv2
     if not name or Path(name).name != name or '/' in name or '\\' in name:
         raise ValueError('name must be a filename stem')
     bpt, brt = encode_arrays(payloads, max_side)
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=True)
-    options = [cv2.IMWRITE_EXR_TYPE,
-               cv2.IMWRITE_EXR_TYPE_FLOAT if fp32 else cv2.IMWRITE_EXR_TYPE_HALF]
+    options = [cv2.IMWRITE_EXR_TYPE, cv2.IMWRITE_EXR_TYPE_FLOAT]
     paths = {'side': int(bpt.shape[0])}
     for suffix, pixels in (('BPT', bpt), ('BRT', brt)):
         ok, encoded = cv2.imencode('.exr', pixels, options)

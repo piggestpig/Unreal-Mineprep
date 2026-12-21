@@ -332,15 +332,20 @@ class actor(MineprepWorldHandle):
             interp=interp,
         )
 
-    def body_rig(self, *, default_ik=True, layered='auto', rebuild=False, force=False):
+    def body_rig(self, *, default_ik=True, layered='auto', force=False):
         """在当前序列中挂载固定身体母版（CR_MC_Biped / CR_MC_Quadruped），四肢默认启用 IK；有源动画时自动分层叠加。"""
         from mineprep.mob.body_rig import add_body_rig
-        return add_body_rig(self.target, default_ik=default_ik, layered=layered, rebuild=rebuild, force=force)
+        return add_body_rig(self.target, default_ik=default_ik, layered=layered, force=force)
 
-    def ik_rig(self, *, default_ik=True, layered='auto', rebuild=False, force=False):
+    def locomotor_rig(self, *, style=None, terrain=None, generic=False):
+        """移动 target_ctrl 引导生物。generic=True 用分层绑定保留原动画，通用绑定默认开启地形适应。"""
+        from mineprep.mob.locomotor_rig import add_locomotor_rig
+        return add_locomotor_rig(self.target, style=style, terrain=terrain, generic=generic)
+
+    def ik_rig(self, *, default_ik=True, layered='auto', force=False):
         """优先挂载骨骼网格体指定的默认动画 Rig，未指定时自动识别人形/四足挂载固定 IK 母版；支持自动分层与按住 Shift 强制分层。"""
         from mineprep.mob.body_rig import add_ik_rig
-        return add_ik_rig(self.target, default_ik=default_ik, layered=layered, rebuild=rebuild, force=force)
+        return add_ik_rig(self.target, default_ik=default_ik, layered=layered, force=force)
 
     def bake_body_rig(self, *, start, end):
         """将当前序列中 [start, end) 帧身体动画烘焙到固定身体母版的新 Section，保留源轨。"""
@@ -632,15 +637,15 @@ class component(MineprepWorldHandle):
             interp=interp,
         )
 
-    def body_rig(self, *, default_ik=True, layered='auto', rebuild=False, force=False):
+    def body_rig(self, *, default_ik=True, layered='auto', force=False):
         """在当前序列中挂载固定身体母版（CR_MC_Biped / CR_MC_Quadruped），四肢默认启用 IK；有源动画时自动分层叠加。"""
         from mineprep.mob.body_rig import add_body_rig
-        return add_body_rig(self.target, default_ik=default_ik, layered=layered, rebuild=rebuild, force=force)
+        return add_body_rig(self.target, default_ik=default_ik, layered=layered, force=force)
 
-    def ik_rig(self, *, default_ik=True, layered='auto', rebuild=False, force=False):
+    def ik_rig(self, *, default_ik=True, layered='auto', force=False):
         """优先挂载骨骼网格体指定的默认动画 Rig，未指定时自动识别人形/四足挂载固定 IK 母版；支持自动分层与按住 Shift 强制分层。"""
         from mineprep.mob.body_rig import add_ik_rig
-        return add_ik_rig(self.target, default_ik=default_ik, layered=layered, rebuild=rebuild, force=force)
+        return add_ik_rig(self.target, default_ik=default_ik, layered=layered, force=force)
 
     def bake_body_rig(self, *, start, end):
         """将当前序列中 [start, end) 帧身体动画烘焙到固定身体母版的新 Section，保留源轨。"""

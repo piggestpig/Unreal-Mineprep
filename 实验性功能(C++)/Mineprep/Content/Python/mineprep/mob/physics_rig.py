@@ -9,8 +9,9 @@ from contextlib import contextmanager
 from mineprep import sequencer_tools as seq
 from mineprep.rig import Rig, _resolve_skm, describe_skeleton
 from mineprep.utils import warn as _warn, world
-from . import physics_solver as solver
-from .body_solver import VERSION_TAG as BODY_VERSION_TAG, BIPED_LIMBS
+from . import rig_spec
+from .rig_assets import load_control_rig
+from .rig_spec import BODY_VERSION_TAG, BIPED_LIMBS
 from .face.protocol import FACE_RIG_VERSION_TAG
 
 _MESH_TAG = 'Mineprep.PhysicsMesh'
@@ -100,7 +101,7 @@ def describe_physics_rig(target):
     return dict(mesh=component.get_skeletal_mesh_asset().get_path_name(), physics_asset=asset.get_path_name(),
                 anchor=anchor, bodies=bodies, leg_bones=legs, collision_bones=collision,
                 scene_collision=scene_collision, self_collision=self_collision,
-                uncovered=tuple(n for n in reference if n not in bodies), asset_path=solver.PHYSICS_RIG_PATH)
+                uncovered=tuple(n for n in reference if n not in bodies), asset_path=rig_spec.PHYSICS_RIG_PATH)
 
 
 def _role(instance):
@@ -109,7 +110,12 @@ def _role(instance):
         return 'source' if mode == unreal.ControlRigFKRigExecuteMode.REPLACE else 'unknown'
     blueprint = unreal.load_asset(instance.get_class().get_path_name().removesuffix('_C'))
     if blueprint:
-        for role, tag in (('body', BODY_VERSION_TAG), ('physics', solver.VERSION_TAG), ('face', FACE_RIG_VERSION_TAG)):
+        for role, tag in (
+            ('source', 'Mineprep.LocomotorVersion'),
+            ('body', BODY_VERSION_TAG),
+            ('physics', rig_spec.PHYSICS_VERSION_TAG),
+            ('face', FACE_RIG_VERSION_TAG),
+        ):
             if unreal.EditorAssetLibrary.get_metadata_tag(blueprint, tag):
                 return role
     return 'unknown'
@@ -272,12 +278,12 @@ def _root_bone(reference, anchor):
 def add_physics_rig(target, *, physics_asset=None, follow_legs=False, world_collision='auto',
                     scene_collision=None, self_collision=None):
     """Add/reuse the shared physics overlay; existing user animation keys are preserved."""
-    if world_collision not in solver.COLLISION_MODES:
+    if world_collision not in rig_spec.COLLISION_MODES:
         raise ValueError('world_collision 必须为 auto、off 或 static')
     component = _resolve_skm(target)
     sequence = seq._get_active_sequence()
     groups = component_tracks(sequence, component)
-    blueprint = solver.ensure_physics_rig()
+    blueprint = load_control_rig(rig_spec.PHYSICS_RIG_PATH)
     rig = Rig(component, blueprint, layered=False) if groups['physics'] else None
     if rig and physics_asset is None:
         physics_asset = rig.target.get_editor_property('PhysicsAsset')
@@ -357,9 +363,9 @@ def add_physics_rig(target, *, physics_asset=None, follow_legs=False, world_coll
                 section.set_range(sequence.get_playback_start(), sequence.get_playback_end())
                 for channel in section.get_all_channels():
                     name = str(channel.channel_name)
-                    if name in solver.DEFAULTS and not isinstance(solver.DEFAULTS[name], tuple):
+                    if name in rig_spec.PHYSICS_DEFAULTS and not isinstance(rig_spec.PHYSICS_DEFAULTS[name], tuple):
                         value = (bool(follow_legs) if name == 'Follow_Legs' else
-                                 solver.COLLISION_MODES[world_collision] if name == 'Collision_Mode' else solver.DEFAULTS[name])
+                                 rig_spec.COLLISION_MODES[world_collision] if name == 'Collision_Mode' else rig_spec.PHYSICS_DEFAULTS[name])
                         channel.set_default(value)
             order_component_tracks(sequence, component)
         except Exception:
@@ -396,9 +402,9 @@ def apply_physics_impulse(target, impulse, *, time=None, part='all'):
         raise ValueError('impulse 分量必须为有限数值')
     if isinstance(part, str):
         key = part.strip().lower()
-        if key not in solver.IMPULSE_TARGETS:
+        if key not in rig_spec.IMPULSE_TARGETS:
             raise ValueError('part 必须为 all、body、head、pelvis、arms 或 legs')
-        target_id = solver.IMPULSE_TARGETS[key]
+        target_id = rig_spec.IMPULSE_TARGETS[key]
     elif isinstance(part, int) and not isinstance(part, bool) and 0 <= part <= 5:
         target_id = int(part)
     else:

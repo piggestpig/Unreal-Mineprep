@@ -18,6 +18,18 @@ def label(category):
     return i18n(*CATEGORIES[category]) if category in CATEGORIES else category
 
 
+def _join_texts(parts, sep=' · '):
+    """用 ``unreal.Text.format`` 拼接多段文案，保留每段 ``i18n`` 文本的实时语言切换能力。"""
+    items = [p for p in parts if p is not None and p != '']
+    if not items:
+        return ''
+    result = items[0] if isinstance(items[0], unreal.Text) else unreal.Text(str(items[0]))
+    fmt = unreal.Text('{a}' + sep + '{b}')
+    for part in items[1:]:
+        result = fmt.format(a=result, b=part)
+    return result
+
+
 def picture(parent, size):
     node = parent.image(size=size, color=unreal.LinearColor(1, 1, 1, 0), padding=1, align=(2, 2))
     node.hide(unreal.SlateVisibility.SELF_HIT_TEST_INVISIBLE)
@@ -51,9 +63,16 @@ class VanillaMobLoader(mineprep.Mod):
         if saved_extrude == 'none':
             saved_extrude = 'off'
         self.extrude_mode = saved_extrude if saved_extrude in ('off', 'all', 'head', 'body') else 'off'
+        self.place_as_npc = bool(settings.get('place_as_npc', False))
+        saved_npc_style = str(settings.get('npc_style', 'default'))
+        self.npc_style = saved_npc_style if saved_npc_style in ('default', 'vanilla', 'trailer', 'mocap') else 'default'
         self.options.SavePath = settings.get('save_path') or composition.DEFAULT_SAVE_PATH
         self.options.PreferJava = settings.get('prefer_java', True)
-        self.options.TrySplitHead = settings.get('try_split_head', self.face_mode in ('2d', '3d'))
+        self._split_head = {
+            False: settings.get('try_split_head', self.face_mode in ('2d', '3d')),
+            True: settings.get('npc_split_head', False),
+        }
+        self.options.TrySplitHead = self._split_head[self.place_as_npc]
         self.options.Bevel = float(settings.get('bevel', 0.0))
         from mineprep.mob.face import DEFAULT_FACE_OPTIONS, hex_to_linear_rgba
         self.options.CustomFaceParams = bool(settings.get('custom_face_params', False))
@@ -144,7 +163,26 @@ class VanillaMobLoader(mineprep.Mod):
         self.clear_button = searchrow.button(i18n('清除', 'Clear'), size=12, on_clicked=lambda: self.search.set_text(''))
 
         body = root.row(fill=1, align=(0, 0), padding=0)
-        self.categories = body.sizebox(150, align=(0, 0), padding=(0, 4)).scrollbox(align=(0, 0)).col()
+        left_col = body.sizebox(150, align=(0, 0), padding=(0, 4)).col(align=(0, 0), padding=0)
+        self.categories = left_col.scrollbox(fill=1, align=(0, 0)).col()
+        npc_box = left_col.col(align=(0, 0), padding=(4, 6))
+        self.npc_checkbox = npc_box.checkbox(
+            i18n('放置NPC', 'Place NPC'),
+            size=12,
+            on_check_state_changed=self._npc_mode_changed,
+        )
+        self.npc_checkbox.set_is_checked(self.place_as_npc)
+        self.npc_style_combo = npc_box.combo(
+            {
+                'default': i18n('默认风格', 'Default Style'),
+                'vanilla': i18n('原版风格', 'Vanilla Style'),
+                'trailer': i18n('宣传片风格', 'Trailer Style'),
+                'mocap': i18n('动捕风格', 'Mocap Style'),
+            },
+            selected=self.npc_style,
+            padding=(0, 4),
+            on_selection_changed=self._npc_style_changed,
+        )
 
         self.main_splitter = body.splitter(
             ratio=self.main_split_ratio,
@@ -214,7 +252,8 @@ class VanillaMobLoader(mineprep.Mod):
             fill=1,
             on_selection_changed=self._extrude_mode_changed,
         )
-        self.load_button = right_bottom.button(i18n('放置生物', 'Place Mob'), size=12, on_clicked=self.load_entity)
+        self.load_button = right_bottom.button('', size=12, on_clicked=self.load_entity)
+        self._load_button_label = self.load_button.text(i18n('放置生物', 'Place Mob'), size=12, align=2, padding=2)
         self.load_button.set_is_enabled(False)
         self.reload_button = right_bottom.button(i18n('重新导入生物', 'Reimport Mob'), size=12,
                                                  on_clicked=self.reload_entity)
@@ -225,6 +264,7 @@ class VanillaMobLoader(mineprep.Mod):
 
         self._build_categories()
         self._build_grid(rebuild=True)
+        self._refresh_npc_state()
 
     def _build_categories(self):
         self.categories.clear_children()
@@ -340,9 +380,11 @@ class VanillaMobLoader(mineprep.Mod):
         if not save_settings(previous.get('category', self.category), previous.get('selected', self.selected_keys),
                              save_path=self.options.SavePath, save_name=self.options.SaveName,
                              expansion=self.options.LayerExpansion, random_scale=self.options.RandomScale,
-                             prefer_java=self.options.PreferJava, try_split_head=self.options.TrySplitHead,
+                             prefer_java=self.options.PreferJava, try_split_head=self._split_head[False],
+                             npc_split_head=self._split_head[True],
                              bevel=float(self.options.Bevel),
                              face_mode=self.face_mode, bend_mode=self.bend_mode, extrude_mode=self.extrude_mode,
+                             place_as_npc=bool(self.place_as_npc), npc_style=self.npc_style,
                              custom_face_params=bool(self.options.CustomFaceParams),
                              eye_depth=self.options.EyeDepth, mouth_depth=self.options.MouthDepth,
                              use_teeth=bool(self.options.UseTeeth),
@@ -377,6 +419,7 @@ class VanillaMobLoader(mineprep.Mod):
         self.face_mode = new_mode
         if entries and (not self.options.SaveName or self.options.SaveName in auto_candidates):
             self.options.SaveName = composition.automatic_name(entries, new_mode, self.bend_mode, self.options.Bevel, self.extrude_mode)
+        self._refresh_selection_status()
         self._save()
 
     def _bend_mode_changed(self, key, _reason=None):
@@ -386,6 +429,7 @@ class VanillaMobLoader(mineprep.Mod):
         self.bend_mode = new_mode
         if entries and (not self.options.SaveName or self.options.SaveName in auto_candidates):
             self.options.SaveName = composition.automatic_name(entries, self.face_mode, new_mode, self.options.Bevel, self.extrude_mode)
+        self._refresh_selection_status()
         self._save()
 
     def _extrude_mode_changed(self, key, _reason=None):
@@ -395,7 +439,107 @@ class VanillaMobLoader(mineprep.Mod):
         self.extrude_mode = new_mode
         if entries and (not self.options.SaveName or self.options.SaveName in auto_candidates):
             self.options.SaveName = composition.automatic_name(entries, self.face_mode, self.bend_mode, self.options.Bevel, new_mode)
+        self._refresh_selection_status()
         self._save()
+
+    def _npc_mode_changed(self, checked):
+        self.place_as_npc = bool(checked)
+        self.options.TrySplitHead = self._split_head[self.place_as_npc]
+        self._refresh_npc_state()
+        self._refresh_selection_status()
+        self._save()
+
+    def _npc_style_changed(self, key, _reason=None):
+        if _reason == unreal.SelectInfo.DIRECT:
+            return
+        val = str(key)
+        self.npc_style = val if val in ('default', 'vanilla', 'trailer', 'mocap') else 'default'
+        self._save()
+
+    def _npc_support(self):
+        from mineprep.mob import npc as npc_mod
+        return npc_mod.check_catalog_npc_support(
+            self.selected_entries(),
+            prefer_java=bool(self.options.PreferJava),
+            java_root=mineprep.paths.glb or '',
+        )
+
+    def _refresh_npc_state(self):
+        if not getattr(self, 'npc_style_combo', None):
+            return
+        self.npc_style_combo.hide(not self.place_as_npc)
+        self._load_button_label.set_text(
+            i18n('放置NPC', 'Place NPC') if self.place_as_npc else i18n('放置生物', 'Place Mob')
+        )
+        entry = self.catalog.by_key.get(self.selected) if self.catalog else None
+        base_enabled = bool(entry) and not self.refreshing
+        if not self.place_as_npc:
+            self.load_button.set_is_enabled(base_enabled)
+            return
+        from mineprep.mob import npc as npc_mod
+        ok, info, _anim_path = self._npc_support()
+        self.load_button.set_is_enabled(base_enabled and ok)
+        combo = self.npc_style_combo
+        combo.hide(not ok)
+        if ok:
+            styles = npc_mod.packaged_styles(info)
+            if styles != getattr(self, '_shown_styles', None):
+                combo.clear_options()
+                for key in styles:
+                    combo.add_option(key)
+                self._shown_styles = styles
+            combo.set_selected_option(self.npc_style if self.npc_style in styles else 'default')
+
+    def _refresh_selection_status(self):
+        if self.refreshing or self.closed:
+            return
+        entries = self.selected_entries()
+        if not entries or not self.catalog:
+            self._status = ''
+            self._update_status()
+            return
+        parts = [_join_texts([names.text(e.name) for e in entries], ' + ')]
+        try:
+            face_opts = {'eye_depth': float(self.options.EyeDepth)} if self.options.CustomFaceParams else None
+            status, asset_name, _asset_path = api.inspect_build_asset_status(
+                self.catalog,
+                [e.key for e in entries],
+                save_path=self.options.SavePath,
+                name=self.options.SaveName,
+                prefer_java=bool(self.options.PreferJava),
+                try_split_head=self.options.TrySplitHead,
+                face=self.face_mode,
+                face_options=face_opts,
+                bend=self.bend_mode,
+                bevel=float(self.options.Bevel),
+                extrude=self.extrude_mode,
+            )
+            if status == 'builtin':
+                parts.append(i18n('复用内置库 ({name})', 'Reuse built-in ({name})').format(name=asset_name))
+            elif status == 'existing':
+                parts.append(i18n('复用已有 ({name})', 'Reuse existing ({name})').format(name=asset_name))
+            elif status == 'conflict':
+                parts.append(i18n('同名冲突，请改名或重新导入', 'Name conflict; rename or reimport'))
+            elif status == 'import':
+                parts.append(i18n('将导入新模型 ({name})', 'Will import ({name})').format(name=asset_name))
+        except Exception:
+            pass
+        if self.place_as_npc:
+            ok, info, _anim_path = self._npc_support()
+            if ok:
+                parts.append(i18n('NPC动作：{name}', 'NPC Anim: {name}').format(name=info))
+            else:
+                reasons = {
+                    'multi_select': i18n('仅支持单个生物', 'Single mob only'),
+                    'non_mob': i18n('非生物', 'Not a mob'),
+                    'need_java_rig': i18n('需开启层级骨架', 'Needs Java rig'),
+                    'missing_glb': i18n('缺少本地 Java GLB', 'Local Java GLB missing'),
+                    'missing_anim': i18n('暂无动画', 'No anim'),
+                }
+                reason = reasons.get(info, i18n('不可用', 'Unavailable'))
+                parts.append(i18n('不可放NPC：{reason}', 'NPC unavailable: {reason}').format(reason=reason))
+        self._status = _join_texts(parts)
+        self._update_status()
 
     def select(self, key):
         state = unreal.InputLibrary.get_modifier_keys_state()
@@ -454,6 +598,8 @@ class VanillaMobLoader(mineprep.Mod):
         enabled = bool(entry) and not self.refreshing
         self.load_button.set_is_enabled(enabled)
         self.reload_button.set_is_enabled(enabled)
+        self._refresh_npc_state()
+        self._refresh_selection_status()
         self.details_scroll.set_scroll_offset(0)
         self._detail_empty.hide(bool(entry))
         self._detail_body.hide(not entry)
@@ -467,7 +613,7 @@ class VanillaMobLoader(mineprep.Mod):
         if tex:
             self._fit_image(self._detail_image, tex, 170)
         entries = self.selected_entries()
-        self._detail_name.set_text(" + ".join(str(names.text(e.name)) for e in entries))
+        self._detail_name.set_text(_join_texts([names.text(e.name) for e in entries], ' + '))
         values = {
             'id': entry.id,
             'category': label(entry.category),
@@ -490,6 +636,8 @@ class VanillaMobLoader(mineprep.Mod):
             self._detail_fields[key].hide(not bool(value))
 
     def _options_changed(self, name):
+        if str(name) == 'TrySplitHead':
+            self._split_head[self.place_as_npc] = bool(self.options.TrySplitHead)
         if str(name) == 'ShowDetails' and getattr(self, '_detail_info', None):
             self._detail_info.hide(not self.options.ShowDetails)
         if str(name) == 'Bevel':
@@ -499,6 +647,10 @@ class VanillaMobLoader(mineprep.Mod):
                 self.options.SaveName = composition.automatic_name(
                     entries, self.face_mode, self.bend_mode, self.options.Bevel, self.extrude_mode
                 )
+        if str(name) == 'PreferJava':
+            self._refresh_npc_state()
+        if str(name) in ('PreferJava', 'TrySplitHead', 'Bevel', 'SavePath', 'SaveName', 'CustomFaceParams'):
+            self._refresh_selection_status()
         self._save()
 
     def reload_entity(self):
@@ -518,6 +670,22 @@ class VanillaMobLoader(mineprep.Mod):
         self.reload_button.set_is_enabled(False)
         try:
             entries = self.selected_entries()
+            npc_mode = bool(self.place_as_npc) and not reload
+            npc_style = str(self.npc_style_combo.get_selected_option())
+            npc_anim_set_path = None
+            if npc_mode:
+                ok, reason, npc_anim_set_path = self._npc_support()
+                if not ok:
+                    reason_text = {
+                        'multi_select': i18n('暂不支持多选组合放置 NPC', 'Multi-select cannot be placed as NPC'),
+                        'non_mob': i18n('非生物实体不支持作为 NPC 放置', 'Non-mob entities cannot be placed as NPC'),
+                        'need_java_rig': i18n('放置 NPC 需要开启「优先使用层级」', 'Enable Prefer Java rig to place NPC'),
+                        'missing_glb': i18n('缺少本地 Java GLB', 'Local Java GLB missing'),
+                        'missing_anim': i18n('该生物暂无可用 NPC 动画', 'No packaged NPC animation for this mob'),
+                    }.get(reason, i18n('当前所选模型无法作为 NPC 放置', 'Selection cannot be placed as NPC'))
+                    self._status = str(reason_text)
+                    self._finish_build()
+                    return
             folder, name = composition.destination(self.options.SavePath, self.options.SaveName)
             self.options.SaveName = name
             self._save()
@@ -553,28 +721,47 @@ class VanillaMobLoader(mineprep.Mod):
                         return
                     result = job.result
                     if not reload:
-                        importer.place(result['mesh'], scale, placement, head_mesh=result['head_mesh'])
-                    source = 'Java GLB' if result['source'] == 'java_glb' else 'CEM'
+                        if npc_mode:
+                            api.place_built_npc(
+                                result, placement=placement, scale=scale,
+                                anim_set=npc_anim_set_path, style=npc_style,
+                            )
+                        else:
+                            importer.place(result['mesh'], scale, placement, head_mesh=result['head_mesh'])
+                    source_parts = [
+                        i18n('内置生物库', 'Built-in Library')
+                        if result.get('reused_builtin')
+                        else ('Java GLB' if result['source'] == 'java_glb' else 'CEM')
+                    ]
+                    if npc_mode:
+                        source_parts.append('NPC')
                     if result.get('rig_profile'):
-                        source += ' / FK'
+                        source_parts.append('FK')
                     if result.get('bend_mode') and result['bend_mode'] != 'none':
-                        source += f" / {result['bend_mode'].capitalize()}"
+                        source_parts.append(result['bend_mode'].capitalize())
                     if result.get('face_mode') and result['face_mode'] != 'none':
-                        source += f" / {result['face_mode'].upper()}"
+                        source_parts.append(result['face_mode'].upper())
                     if result.get('bevel', 0.0) > 0.0:
-                        source += f" / Bevel {result['bevel']:g}"
+                        source_parts.append(f"Bevel {result['bevel']:g}")
                     ext_mode = result.get('extrude_mode')
                     if ext_mode and ext_mode != 'none':
                         ext_label = {'all': 'Extrude', 'head': 'ExtrudeHead', 'body': 'ExtrudeBody'}.get(ext_mode, ext_mode)
-                        source += f" / {ext_label}"
+                        source_parts.append(ext_label)
                     if result['head_mesh'] is not None:
-                        source += ' / ' + str(i18n('头身分离', 'Split head'))
-                    self._status = (str(i18n('已更新：', 'Updated: ') if reload else i18n('已放置：', 'Placed: '))
-                                    + f"{result['name']} ({name}) · " + source)
+                        source_parts.append(i18n('头身分离', 'Split head'))
+                    shown_asset = result['mesh'].get_name() if result.get('reused_builtin') else name
+                    shown_name = _join_texts([names.text(e.name) for e in entries], ' + ')
+                    prefix = (
+                        i18n('已更新：{name} ({asset})', 'Updated: {name} ({asset})')
+                        if reload
+                        else i18n('已放置：{name} ({asset})', 'Placed: {name} ({asset})')
+                    ).format(name=shown_name, asset=shown_asset)
+                    status_parts = [prefix, _join_texts(source_parts, ' / ')]
                     if result['warnings']:
-                        self._status += ' · ' + '; '.join(result['warnings'])
+                        status_parts.append('; '.join(result['warnings']))
+                    self._status = _join_texts(status_parts)
                 except Exception as exc:
-                    self._status = str(i18n('加载失败：', 'Import failed: ')) + str(exc)[:220]
+                    self._status = i18n('加载失败：{err}', 'Import failed: {err}').format(err=str(exc)[:220])
                     mineprep.warn('VanillaMobLoader', exc)
                 finally:
                     self._finish_build()
@@ -611,6 +798,7 @@ class VanillaMobLoader(mineprep.Mod):
             self.refresh_button.set_is_enabled(True)
             self.load_button.set_is_enabled(bool(self.selected))
             self.reload_button.set_is_enabled(bool(self.selected))
+            self._refresh_npc_state()
             self._update_status()
 
     def _wait_batch(self, futures):
@@ -700,15 +888,16 @@ class VanillaMobLoader(mineprep.Mod):
                 self._update_status()
 
     def _update_status(self):
-        messages = [self._status] if self._status else []
+        messages = [self._status] if (self._status is not None and self._status != '') else []
         if self._missing:
-            messages.append(str(i18n('部分缩略图不可用', 'Some thumbnails unavailable')))
-        text = ' · '.join(messages)
-        if text == self._status_text:
+            messages.append(i18n('部分缩略图不可用', 'Some thumbnails unavailable'))
+        text = _join_texts(messages)
+        key = (id(self._status), bool(self._missing), str(text))
+        if key == self._status_text:
             return
         self.status.set_text(text)
         self.status.hide(not messages)
-        self._status_text = text
+        self._status_text = key
 
     def _apply_png(self, ident, raw):
         if not raw:

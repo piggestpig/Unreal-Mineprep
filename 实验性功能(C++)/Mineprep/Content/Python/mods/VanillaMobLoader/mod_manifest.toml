@@ -1,0 +1,10 @@
+schema_version = 2
+Name = ["MC原版生物加载器", "Vanilla Mob Loader"]
+Description = ["浏览、导入并放置 Minecraft 原版生物模型", "Browse, import, and place vanilla Minecraft mobs"]
+Version = "2.2"
+CreatedBy = "Pig"
+Credits = "[CEM Template Loader](https://ewanhowell.com/plugins/cem-template-loader/)"
+EnabledByDefault = true
+ReloadWithMineprep = true
+Priority = 1
+Injections = ["spawn_hooks.py"]

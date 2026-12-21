@@ -61,6 +61,14 @@ _GAZE_ARROWS = {
     'look_down': '↓ ',
 }
 
+_LOCOMOTOR_PROFILE_LABELS = {
+    'biped': i18n('已识别为两足生物', 'Detected: Biped'),
+    'quadruped': i18n('已识别为四足生物', 'Detected: Quadruped'),
+    'spider': i18n('已识别为蜘蛛（八足）', 'Detected: Spider'),
+    'sniffer': i18n('已识别为嗅探兽（六足）', 'Detected: Sniffer'),
+    'generic': i18n('已识别为通用分层', 'Detected: Generic (Layered)'),
+}
+
 
 def _fmt_text(pattern: str, **kwargs):
     """Build a culture-reactive unreal.Text while staying safe under offline Lazy stubs."""
@@ -224,6 +232,12 @@ class MCAnimConverter(mineprep.Mod):
         self.search_query = ''
         self.skeleton_mode = 'auto'
         self.body_limb = 'left_leg'
+        self.locomotor_mode = 'auto'
+        self.locomotor_style = 'mojang'
+        self.locomotor_terrain = False
+        self._locomotor_auto_profile = None
+        self._locomotor_last_actor = None
+        self._syncing_locomotor_ui = False
         self.face_reset_mode = 'auto'
 
         self.entries = []
@@ -563,6 +577,51 @@ class MCAnimConverter(mineprep.Mod):
         self.body_mode_row.button('IK', size=10, padding=(2, 0, 0, 0),
                                   on_clicked=lambda: self._body_action('ik'))
 
+        # --- Locomotor Rig Card ---
+        loc_card = col.border(color=_color(_CARD_RGBA), padding=(0, 0, 0, 6))
+        loc = loc_card.col(padding=(8, 6))
+        loc.text(i18n('运动绑定', 'Locomotor Rig'), size=12, padding=(0, 0, 0, 2))
+        self.locomotor_info = loc.text('', size=9, wrap=True, padding=(0, 0, 0, 4))
+        lopt = loc.row(padding=(0, 2, 0, 4))
+        lopt.text(i18n('模式', 'Mode'), size=10, align=(1, 2), padding=(0, 0, 4, 0))
+        self.locomotor_mode_picker = lopt.combo({
+            'auto': i18n('自动', 'Auto'),
+            'generic': i18n('通用分层', 'Generic'),
+        }, selected=self.locomotor_mode, fill=1, padding=(0, 0, 6, 0),
+            on_selection_changed=self._on_locomotor_mode_changed)
+        self.locomotor_mode_picker.set_tool_tip_text(i18n(
+            '自动按骨架选择两足/四足/蜘蛛/嗅探兽/通用绑定；通用分层可叠加在已有动画上。',
+            'Auto picks Biped/Quadruped/Spider/Sniffer/Generic by skeleton; Generic layers onto existing animation.',
+        ))
+        self.locomotor_style_box = lopt.row(fill=1, padding=(0, 0, 6, 0))
+        self.locomotor_style_box.text(i18n('风格', 'Style'), size=10, align=(1, 2), padding=(0, 0, 4, 0))
+        self.locomotor_style_picker = self.locomotor_style_box.combo({
+            'mojang': i18n('宣传片', 'Mojang'),
+            'vanilla': i18n('原版', 'Vanilla'),
+        }, selected=self.locomotor_style, fill=1,
+            on_selection_changed=self._on_locomotor_style_changed)
+        self.locomotor_terrain_box = lopt.checkbox(
+            i18n('地形适应', 'Terrain'), size=10, align=(1, 2), padding=(2, 0, 0, 0),
+            on_check_state_changed=self._on_locomotor_terrain_changed,
+        )
+        lrow = loc.row(padding=(0, 2))
+        add_loc_btn = lrow.button(
+            i18n('挂载运动绑定', 'Add Locomotor'), size=10, fill=1, padding=(0, 0, 3, 0),
+            on_clicked=lambda: self._locomotor_action('add'),
+        )
+        add_loc_btn.set_tool_tip_text(i18n(
+            '挂载或更新运动绑定，在 Sequencer 中移动 target_ctrl 即可驱动移动；蓝图按钮按住 Shift 也可强制通用分层。',
+            'Mount or update Locomotor rig and move target_ctrl in Sequencer; holding Shift on the Blueprint button also forces Generic layered mode.',
+        ))
+        bake_loc_btn = lrow.button(
+            i18n('烘焙运动', 'Bake Motion'), size=10, fill=1, padding=(3, 0, 0, 0),
+            on_clicked=lambda: self._locomotor_action('bake'),
+        )
+        bake_loc_btn.set_tool_tip_text(i18n(
+            '烘焙所选区间（未选择区间时烘焙整个播放范围）；通用分层会自动记录已烘焙区间，可在动画细节面板勾选「锁定序列时间」按帧复现预览。',
+            'Bakes the selected range (or full playback range if none is selected); Generic layered mode automatically tracks baked intervals, and SequenceTime in AnimDetails enables repeatable playback.',
+        ))
+
         # --- Face Rig Card ---
         face_card = col.border(color=_color(_CARD_RGBA), padding=(0, 0, 0, 6))
         face = face_card.col(padding=(8, 6))
@@ -719,6 +778,8 @@ class MCAnimConverter(mineprep.Mod):
         self._rebuild_preset_loc()
         self.update_clips()
         self._refresh_face_inspector()
+        self._refresh_body_limbs()
+        self._refresh_rig_status()
         self._set_status(i18n('已刷新本地动作库与表情预设', 'Refreshed clip library and facial presets'))
 
     # ------------------------------------------------------------------
@@ -1045,7 +1106,7 @@ class MCAnimConverter(mineprep.Mod):
             try:
                 available = [name for name, spec in mineprep.describe_body_rig(target)['limbs'].items()
                              if spec['mode'] in ('ik', 'ik_1bone', 'ik_2bone')]
-            except ValueError:
+            except (ValueError, RuntimeError):
                 pass
         self.body_mode_row.hide(not available)
         if available:
@@ -1058,6 +1119,7 @@ class MCAnimConverter(mineprep.Mod):
             self.body_limb = selected
 
     def _refresh_rig_status(self):
+        self._refresh_locomotor_status()
         if not _alive(getattr(self, 'face_rig_info', None)):
             return
         target = self.props.Actor
@@ -1084,6 +1146,125 @@ class MCAnimConverter(mineprep.Mod):
                 self.physics_props.SelfCollision = bool(info.get('self_collision', True))
             except Exception:
                 pass
+
+    def _effective_locomotor_is_generic(self) -> bool:
+        return self.locomotor_mode == 'generic' or self._locomotor_auto_profile == 'generic'
+
+    def _sync_locomotor_controls(self):
+        self._syncing_locomotor_ui = True
+        try:
+            if _alive(getattr(self, 'locomotor_mode_picker', None)):
+                self.locomotor_mode_picker.target.set_selected_option(unreal.Name(self.locomotor_mode))
+            if _alive(getattr(self, 'locomotor_style_picker', None)):
+                self.locomotor_style_picker.target.set_selected_option(unreal.Name(self.locomotor_style))
+            if _alive(getattr(self, 'locomotor_style_box', None)):
+                self.locomotor_style_box.hide(self._effective_locomotor_is_generic())
+            if _alive(getattr(self, 'locomotor_terrain_box', None)):
+                self.locomotor_terrain_box.target.set_is_checked(bool(self.locomotor_terrain))
+        finally:
+            self._syncing_locomotor_ui = False
+
+    def _on_locomotor_mode_changed(self, value, *_):
+        if self._syncing_locomotor_ui:
+            return
+        self.locomotor_mode = str(value or 'auto')
+        is_generic = self._effective_locomotor_is_generic()
+        if _alive(getattr(self, 'locomotor_style_box', None)):
+            self.locomotor_style_box.hide(is_generic)
+        # Update terrain checkbox to the new mode's recommendation when no locomotor is active yet.
+        has_active = False
+        target = self.props.Actor
+        if util.is_skm_actor(target):
+            try:
+                has_active = bool(mineprep.describe_locomotor_rig(target).get('active'))
+            except Exception:
+                pass
+        if not has_active:
+            self.locomotor_terrain = bool(is_generic)
+            if _alive(getattr(self, 'locomotor_terrain_box', None)):
+                self._syncing_locomotor_ui = True
+                try:
+                    self.locomotor_terrain_box.target.set_is_checked(self.locomotor_terrain)
+                finally:
+                    self._syncing_locomotor_ui = False
+
+    def _on_locomotor_style_changed(self, value, *_):
+        if self._syncing_locomotor_ui:
+            return
+        self.locomotor_style = str(value or 'mojang')
+
+    def _on_locomotor_terrain_changed(self, checked):
+        if self._syncing_locomotor_ui:
+            return
+        self.locomotor_terrain = bool(checked)
+
+    def _refresh_locomotor_status(self):
+        if not _alive(getattr(self, 'locomotor_info', None)):
+            return
+        target = self.props.Actor
+        actor_key = target.get_path_name() if util.is_skm_actor(target) else None
+        actor_changed = actor_key != self._locomotor_last_actor
+        self._locomotor_last_actor = actor_key
+        if not actor_key:
+            self._locomotor_auto_profile = None
+            self.locomotor_info.set_text(i18n('请先选择骨骼网格体生物', 'Select a SkeletalMesh mob first'))
+            self._sync_locomotor_controls()
+            return
+        try:
+            info = mineprep.describe_locomotor_rig(target)
+        except Exception as exc:
+            self._locomotor_auto_profile = None
+            self.locomotor_info.set_text(str(exc))
+            self._sync_locomotor_controls()
+            return
+
+        profile = info['profile']
+        self._locomotor_auto_profile = profile
+        profile_label = _LOCOMOTOR_PROFILE_LABELS.get(profile, profile)
+        parts = [profile_label]
+        if profile == 'generic' and info.get('generic_preset'):
+            parts.append(str(info['generic_preset']))
+        active = info.get('active')
+        if active:
+            parts.append(_fmt_text('{label}: {name}', label=i18n('已挂载', 'Active'), name=active['display_name']))
+            self.locomotor_mode = 'generic' if (active['layered'] and profile != 'generic') else 'auto'
+            self.locomotor_style = active['style']
+            self.locomotor_terrain = bool(active['terrain'])
+        elif actor_changed:
+            self.locomotor_mode = 'auto'
+            self.locomotor_terrain = bool(info['default_terrain'])
+        self.locomotor_info.set_text(_join_text(' · ', *parts))
+        self._sync_locomotor_controls()
+
+    def _locomotor_action(self, action):
+        if self._runner is not None and not self._runner.done:
+            self._set_status(i18n('已有转换任务正在执行，请稍候…', 'Another task is still running…'))
+            return None
+        try:
+            target = util.resolve_actor(self.props)
+            if action == 'add':
+                is_generic = self.locomotor_mode == 'generic'
+                eff_generic = is_generic or self._locomotor_auto_profile == 'generic'
+                rig = mineprep.add_locomotor_rig(
+                    target,
+                    style=None if eff_generic else self.locomotor_style,
+                    terrain=bool(self.locomotor_terrain),
+                    generic=is_generic,
+                )
+                self._refresh_locomotor_status()
+                self._set_status(i18n('运动绑定已更新', 'Locomotor rig updated'))
+                return rig
+            start, end = self._resolve_bake_range()
+            rig = mineprep.bake_locomotor(target, start=start, end=end)
+            self._refresh_locomotor_status()
+            if isinstance(rig.target, unreal.FKControlRig):
+                self._set_status(i18n('运动绑定已烘焙到 FK 绑定', 'Locomotor baked to FK Rig'))
+            else:
+                self._set_status(i18n('运动绑定已烘焙到身体绑定', 'Locomotor baked to Body Rig'))
+            return rig
+        except Exception as exc:
+            self._report_error(i18n('运动绑定操作失败', 'Locomotor rig operation failed'), exc)
+            return None
 
     @staticmethod
     def _has_physics_track(target):
@@ -1149,7 +1330,7 @@ class MCAnimConverter(mineprep.Mod):
             return None
         try:
             target = util.resolve_actor(self.props)
-            from mineprep.mob.physics_solver import COLLISION_MODES, IMPULSE_TARGETS
+            from mineprep.mob.rig_spec import COLLISION_MODES, IMPULSE_TARGETS
             scalar_names = (
                 'Physics_Alpha', 'Ragdoll', 'Follow_Amount', 'Follow_Legs',
                 'Follow_Strength', 'Damping', 'Gravity_Scale', 'Recovery_Time', 'Recover_In_Place',

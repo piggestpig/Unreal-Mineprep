@@ -34,6 +34,7 @@ _EXPORTS = {
         "prepare_scene", "prepare_assets",
     ),
     "material_tools": (
+        "update_texture", "tex_to_array",
         "tex_to_color", "color_to_tex", "ColorList", "register_biome_tex", "clear_biome_tex",
         "tex_source_files", "export_tex_cache", "import_data_tex",
     ),
@@ -47,8 +48,13 @@ _EXPORTS = {
         "convert_to_unreal_transforms", "convert_to_packed_arrays", "add_packed_instances",
         "spawn_structure",
     ),
+    "motion": (
+        "SparseMotion", "LayerTrack", "squash_scale",
+        "import_motion_dds", "save_motion_texture",
+        "SPARSE_MOTION_HLSL", "lowpoly_motion_vertex_shader",
+    ),
     "math_tools": (
-        "boxes_to_packed", "encode_rotation", "decode_rotation", "wave", "unwrap_angles",
+        "boxes_to_packed", "rotator_quaternion", "quaternion_to_rotator", "wave", "unwrap_angles",
     ),
     "blockstates": (
         "rotate_state", "mirror_state",
@@ -63,15 +69,11 @@ _EXPORTS = {
         "describe_body_rig", "add_body_rig", "add_ik_rig", "switch_body_ik_fk", "bake_body_to_rig",
         "BIPED_RIG_PATH", "QUADRUPED_RIG_PATH",
     ),
-    "mob.body_solver": (
-        "ensure_body_rig",
-    ),
+    "mob.rig_spec": ("LOCOMOTOR_RIG_PATH", "PHYSICS_RIG_PATH"),
+    "mob.locomotor_rig": ("describe_locomotor_rig", "add_locomotor_rig", "bake_locomotor"),
     "mob.physics_rig": (
         "describe_physics_rig", "add_physics_rig", "reset_physics", "apply_physics_impulse",
         "bake_physics", "bake_physics_to_fk",
-    ),
-    "mob.physics_solver": (
-        "ensure_physics_rig", "PHYSICS_RIG_PATH",
     ),
     "sequencer_tools": (
         "keyframe", "orbit", "spline",
@@ -102,8 +104,7 @@ _EXPORTS = {
     ),
     "mob.face": (
         "add_face_rig", "bake_face_to_rig", "describe_actor_capabilities", "setup_face_skeleton",
-        "ensure_face2d_material", "ensure_face3d_material", "ensure_face3d_post_process_abp",
-        "ensure_face3d_solver_rig", "ensure_face_control_rig", "create_face2d_material",
+        "create_face2d_material",
         "create_face3d_material",
     ),
 }
@@ -113,7 +114,7 @@ __all__ = [*_PUBLIC_MODULE, "mcvars", "unreal"]
 
 
 def __getattr__(name):
-    if name in _EXPORTS or name in ("face", "inventory", "mixin", "mob", "structure_data"):
+    if name in _EXPORTS or name in ("face", "inventory", "mixin", "mob", "motion_data", "structure_data"):
         return import_module("." + name, __name__)
     if name == "unreal":
         from .utils import unreal

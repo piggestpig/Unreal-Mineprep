@@ -1,5 +1,9 @@
 {
   "VanillaMobLoader": {
+    "缺少本地 Java GLB": {
+      "zh": "缺少本地 Java GLB",
+      "en": "Local Java GLB missing"
+    },
     "准备 {name} · {source}": {
       "zh": "准备 {name} · {source}",
       "en": "Preparing {name} · {source}",
@@ -692,6 +696,106 @@
       "zh": "仅身体",
       "en": "Body Only",
       "zh-Hant": "僅身體"
+    },
+    "放置NPC": {
+      "zh": "放置NPC",
+      "en": "Place NPC"
+    },
+    "默认风格": {
+      "zh": "默认风格",
+      "en": "Default Style"
+    },
+    "原版风格": {
+      "zh": "原版风格",
+      "en": "Vanilla Style"
+    },
+    "宣传片风格": {
+      "zh": "宣传片风格",
+      "en": "Trailer Style"
+    },
+    "动捕风格": {
+      "zh": "动捕风格",
+      "en": "Mocap Style"
+    },
+    "动作：{name}": {
+      "zh": "动作：{name}",
+      "en": "Anim: {name}"
+    },
+    "仅支持单个生物": {
+      "zh": "仅支持单个生物",
+      "en": "Single mob only"
+    },
+    "非生物不可放NPC": {
+      "zh": "非生物不可放NPC",
+      "en": "Not a mob"
+    },
+    "需开启层级骨架": {
+      "zh": "需开启层级骨架",
+      "en": "Needs Java rig"
+    },
+    "暂无NPC动画": {
+      "zh": "暂无NPC动画",
+      "en": "No NPC anim"
+    },
+    "不可作为NPC": {
+      "zh": "不可作为NPC",
+      "en": "NPC unavailable"
+    },
+    "复用内置生物库 · {name}": {
+      "zh": "复用内置生物库 · {name}",
+      "en": "Reusing built-in library · {name}"
+    },
+    "内置生物库": {
+      "zh": "内置生物库",
+      "en": "Built-in Library"
+    },
+    "资产：复用内置库 ({name})": {
+      "zh": "资产：复用内置库 ({name})",
+      "en": "Asset: Built-in ({name})"
+    },
+    "资产：将导入新模型 ({name})": {
+      "zh": "资产：将导入新模型 ({name})",
+      "en": "Asset: Will import ({name})"
+    },
+    "复用内置库 ({name})": {
+      "zh": "复用内置库 ({name})",
+      "en": "Reuse built-in ({name})"
+    },
+    "NPC动作：{name}": {
+      "zh": "NPC动作：{name}",
+      "en": "NPC Anim: {name}"
+    },
+    "非生物": {
+      "zh": "非生物",
+      "en": "Not a mob"
+    },
+    "暂无动画": {
+      "zh": "暂无动画",
+      "en": "No anim"
+    },
+    "不可用": {
+      "zh": "不可用",
+      "en": "Unavailable"
+    },
+    "不可放NPC：{reason}": {
+      "zh": "不可放NPC：{reason}",
+      "en": "NPC unavailable: {reason}"
+    },
+    "将导入新模型 ({name})": {
+      "zh": "将导入新模型 ({name})",
+      "en": "Will import ({name})"
+    },
+    "已放置：{name} ({asset})": {
+      "zh": "已放置：{name} ({asset})",
+      "en": "Placed: {name} ({asset})"
+    },
+    "mod_info.Name": {
+      "zh": "MC原版生物加载器",
+      "en": "Vanilla Mob Loader"
+    },
+    "mod_info.Description": {
+      "zh": "浏览、导入并放置 Minecraft 原版生物模型",
+      "en": "Browse, import, and place vanilla Minecraft mobs"
     }
   }
 }

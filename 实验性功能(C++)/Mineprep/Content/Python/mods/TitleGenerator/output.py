@@ -47,10 +47,15 @@ def prepare(glyphs, mode):
         ids.append(lookup[key])
     ids = np.asarray(ids)
     pivots = np.asarray([g['pivot'] for g in glyphs], np.float32)
+    identity_rot = np.array([0.0, 0.0, 0.0, 1.0], np.float32)
     payloads = {}
     for i in range(len(models)):
         pos = pivots[ids == i]
-        payloads[str(i)] = dict(pos=pos, rot=np.zeros(len(pos), np.float32), scale=np.ones((len(pos), 3), np.float32))
+        payloads[str(i)] = dict(
+            pos=pos,
+            rot=np.broadcast_to(identity_rot, (len(pos), 4)).copy(),
+            scale=np.ones((len(pos), 3), np.float32),
+        )
     groups = ()
     if mode in ('pcg', 'niagara'):
         names = tuple(payloads)

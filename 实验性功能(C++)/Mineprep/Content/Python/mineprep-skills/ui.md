@@ -4,6 +4,19 @@ Source: `mineprep/widgets.py`. Export: `mineprep.Layout`, `mineprep.PropertyGrou
 
 When you need to see how a UI looks, check the reference screenshots in `mods/Showcase/image/`.
 
+## Video and 3D preview
+
+Use in a live panel. Keep handles on the Mod. Call `close()` on each before redraw and in `destruct()`. Use `close()` and recreate on expansion for an idle collapsed preview. Neither control requires a project asset for the player or a level Actor.
+
+```python
+self.movie = self.layout.video(path, size=480, autoplay=True, loop=True, controls=True)
+self.view = self.layout.viewport(mesh, size=(480, 260), animation=clip)
+```
+
+- `video` accepts a local file or MediaSource, plays silently, and fits scalar size to the decoded aspect ratio. Explicit (width, height) fixes the display size. Opening is asynchronous. Use `play()`, `pause()`, `seek(seconds)`, `open(source)`, `time`, `duration`, `playing`, `error`, `player` and `texture`. Codecs and seeking depend on the UE media backend.
+- `viewport` wraps experimental UViewport. It accepts a StaticMesh or SkeletalMesh (asset or path), optional AnimSequence, `orbit=True`, `lighting=False`, and linear RGB `background`. Drag to orbit and double click to refocus. Forward wheel deltas to `view.zoom(delta)` when `view.border.target.is_hovered()`. Use `set_mesh(mesh, animation=clip)`, `spawn(mesh)`, `focus(actor)`, `clear()`, `actor`, `component` and `target`. Use the preview world's spawn method, never the level actor subsystem.
+- Slate widget screenshots work with playing MediaTextures and live UViewports. Check that the entire target rectangle fits inside the window before calling `widget_screenshot`. A widget in the visible Slate tree can still extend beyond the backbuffer, especially inside a ScrollBox. Capture a fully visible child or use OS window capture if the bounds are uncertain.
+
 ## Delivery: `ui` vs `Layout` vs Mod
 
 | Form | When |

@@ -50,8 +50,14 @@ def ls_name(base):
 def body_skm(actor):
     if not isinstance(actor, unreal.Actor):
         return None
+    try:
+        if not unreal.SystemLibrary.is_valid(actor):
+            return None
+    except Exception:
+        pass
     if isinstance(actor, unreal.SkeletalMeshActor):
-        return actor.skeletal_mesh_component
+        skm = actor.skeletal_mesh_component
+        return skm if skm and unreal.SystemLibrary.is_valid(skm) else None
     return actor.get_component_by_class(unreal.SkeletalMeshComponent)
 
 

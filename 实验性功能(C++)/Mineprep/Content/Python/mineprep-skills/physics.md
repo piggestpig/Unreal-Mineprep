@@ -1,6 +1,6 @@
 # Creature physics overlay
 
-Implementation: `mineprep/mob/physics_solver.py` builds `/Game/Mineprep/生物模型rigs/Rig/CR_MC_PhysicsOverlay`; `mineprep/mob/physics_rig.py` mounts, controls, and bakes it. Per-frame simulation runs in native `ControlRigPhysics` (requires an existing `PhysicsAsset`; original mesh/PA assets are never rewritten).
+`mineprep.mob.physics_rig` loads `CR_MC_PhysicsOverlay`. Native `ControlRigPhysics` requires a PhysicsAsset. Mounting preserves the original mesh and PhysicsAsset.
 
 ## Controls
 
@@ -28,7 +28,6 @@ Bool and integer controls use discrete keys; animate via `Rig.key()`, `apply_phy
 - `add_physics_rig(target, *, physics_asset=None, follow_legs=False, world_collision='auto', scene_collision=None, self_collision=None)` → `Rig`: preserves existing keys on repeat mount; passing `scene_collision` / `self_collision` updates construction settings in place. Changing the underlying mesh or passing a different explicit `physics_asset` requires remounting.
 - `apply_physics_impulse(target, impulse, *, time=None, part='all')`: keys `Impulse`, `Impulse_Target` (`'all'|'body'|'head'|'pelvis'|'arms'|'legs'` or `0..5`), and an incremented discrete `Impulse_Trigger` at `time` (or playhead). Works in Follow mode and on the same frame `Ragdoll` turns on.
 - `reset_physics(target)`: resets simulation to current input animation without removing keys.
-- `ensure_physics_rig(rebuild=True)`: explicitly rebuilds the master asset (ordinary mounting never overwrites it).
 
 **Stacking & collision rules**:
 - Supported order: source animation → body Rig → physics Rig → face Rig → mesh post-process. Layered/additive rigs evaluate after Absolute rigs; split `Head` components keep their socket attachment.

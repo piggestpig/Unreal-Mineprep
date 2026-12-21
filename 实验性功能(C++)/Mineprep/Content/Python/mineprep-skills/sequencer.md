@@ -148,6 +148,55 @@ r.clear('waist.Location')                         # clear one control/channel, o
 - **Name resolution**: matches full path, leaf name, or `parent.Channel` (e.g. `gaze_ctrl.Pupil_Scale`), case-insensitively, stripping `_CONTROL` / `_CURVE_CONTROL`.
 - **Stacking & utilities**: `r.priority` gets/sets evaluation order (in UE 5.8, **smaller** priority evaluates **later / on top**; default `100`, e.g. Body `100` → Face `99`). Also available: `r.sections()`, `Rig.bake_from_anim(...)`, `r.set_space(...)` / `r.bake_space(...)`, `r.constrain_to(...)` / `r.bake_constraint(...)`.
 
+### Locomotor walks
+
+Open a Level Sequence, keep the actor transform fixed and key `target_ctrl` in rig space. Choose the rig by the source animation:
+
+| Goal | Mount | Bake |
+| --- | --- | --- |
+| Generate a gait on an empty body track | `mineprep.add_locomotor_rig(actor)` selects biped, quadruped, spider or sniffer by skeleton | Convert Spawnables to Possessables first |
+| Move over an existing clip or move any mesh with a `root` bone | Pass `generic=True` or hold Shift on the Blueprint button. Other supported meshes default to Generic. | Generic supports both Spawnables and Possessables |
+
+```python
+info = mineprep.describe_locomotor_rig(actor)  # profile, preset and active track
+rig = mineprep.add_locomotor_rig(actor, style='mojang', terrain=True)
+rig.keyframes('target_ctrl', [0, 12, 90], [
+    unreal.Vector(0, 0, 0), unreal.Vector(0, 0, 0), unreal.Vector(350, 90, 0)
+], interp='linear')
+```
+
+Reattaching preserves keyed channels. Leave time to catch up after the last target key. For terrain, start at ground level on surfaces blocking Visibility. Disable `AutoFacing` to key yaw manually.
+
+#### Generic movement over a looping animation
+
+Generic offsets the incoming root and preserves child animation. Actor location and collision stay fixed. With no source track, the first mount copies a playing, looping AnimSequence from the component to a playback-length section. Edit that section to change the loop.
+
+- Keep viewport realtime on. Even when paused, dragging the ring or seeking in either direction changes the destination and the creature follows. The base clip still follows Sequencer. Enable `SequenceTime` for repeatable forward playback from the start.
+- Key XYZ. `Speed` is in cm/s, `TurnSpeed` in degrees/s. `Smoothing` sets acceleration time and approach half-life in seconds.
+- Terrain defaults on. `Ramp` blends steps into a slope. `MaxPitch=0` keeps the body upright. `HoverHeight` sets clearance in cm and `HeightTolerance` lets flyers ignore small height changes. Target Z adds lift. Use `terrain=False` for free flight.
+- `Sway` controls moving roll. `Float` controls vertical bob even at rest. Adjust `Frequency` and `Phase` for variation.
+
+#### Generated walks
+
+Key XY. Choose `style='mojang'` or `'vanilla'`, or animate `Lively` between 0 (vanilla) and 1 (expressive). Adjust `Speed`, `Stride` and `Lift`. Enable `Terrain` for steps and stairs. Steep edges can cause sliding or clipping. There is no pathfinding or foot locking.
+
+- Bipeds have `Swing`, `Reach`, `Bob`, `Sway` and landing `Cushion`.
+- Quadrupeds use four rigid single-bone legs. Mount through the API to fit the feet to mesh bounds. `Nod` controls head movement.
+- Spiders and cave spiders use virtual foot tips. Sniffers use three leg pairs and a beak probe. Both assume vanilla proportions.
+
+#### Bake a range
+
+After mounting Generic, allow one editor tick before baking. In a later call:
+
+```python
+baked = mineprep.bake_locomotor(actor, start=24, end=90)
+```
+
+Motion baking simulates from the section start (playback start if unbounded) and writes only `[start, end)`. Biped and quadruped body rigs receive editable keys. Other meshes use FKControlRig. Bake before rendering or scrubbing for exact poses.
+
+- Generic temporarily uses sequence time. `BakedMotion` prevents double root offsets in baked sections. Re-baking repairs orphaned mask intervals after a section is deleted.
+- To edit the underlying body clip while keeping Generic pursuit live, use `mineprep.bake_body_to_rig` instead.
+
 ### Facial, Body IK & Physics Rigs (`mineprep.mob.*`)
 
 With a Level Sequence open, pass an Actor or its main `SkeletalMeshComponent` (or use handle shortcuts `actor.face_rig()`, `actor.bake_face_rig()`, `actor.ik_rig()`, `actor.body_rig()`, `actor.bake_body_rig(...)`, `actor.switch_ik_fk(...)`):
@@ -158,7 +207,7 @@ caps = mineprep.describe_actor_capabilities(actor)
 face = mineprep.add_face_rig(actor)                 # mounts layered=False on top; auto-configures species defaults
 mineprep.bake_face_to_rig(actor, start=0, end=120)  # bakes face_* curves without disabling body anim tracks
 
-# 2. Body IK/FK rig (uses mesh DefaultAnimatingRig first, else CR_MC_Biped / CR_MC_Quadruped v9)
+# 2. Body IK/FK rig (uses mesh DefaultAnimatingRig first, else CR_MC_Biped / CR_MC_Quadruped)
 body_caps = mineprep.describe_body_rig(actor)
 # layered='auto' (default): Layered when source animation exists, Absolute on an empty shot; pass layered=True to force/upgrade Layered:
 body = mineprep.add_ik_rig(actor)                   # or add_body_rig(actor, layered='auto')
@@ -176,7 +225,7 @@ result = mineprep.bake_physics(actor, '/Game/Animations/AN_Physics', start=24, e
 # fk_rig = mineprep.bake_physics_to_fk(actor, start=24, end=120)
 ```
 
-- **Facial rig**: `CR_MC_Face` drives up to 17 canonical `face_*` curves. The orange `Mouth_Position` (`mouth_ctrl`) moves the mouth horizontally and vertically. The pink `Mouth_Shape` (`mouth_expr_ctrl`) controls width (X) and opening (Y). Key `mouth_expr_ctrl.Mouth_Smile` for both corners and `mouth_expr_ctrl.Mouth_Round` for the square-to-rounded opening. New 3D tracks default to rounded openings. New 2D tracks and clips without a roundness curve use square openings. Emotion presets preserve mouth height and roundness unless explicitly set or reset with the full-face scope.
-- **Existing assets**: `CR_MC_Face` is unified on the new mouth layout (re-mount face tracks on older sequences that keyed the previous axes). Reimport existing 3D face geometry to get the new mouth morphs, teeth curtain, and eyebrow normal split. In projects with older generated master assets, update them explicitly with `mineprep.face.ensure_face2d_material(rebuild=True)`, `mineprep.face.ensure_face3d_material(rebuild=True)`, `mineprep.face.ensure_face3d_post_process_abp(rebuild=True)`, and `mineprep.face.ensure_face_control_rig(rebuild=True)`. Mounting a face rig on an older 2D mouth using the updated master registers the two material curves on its Skeleton; save the modified Skeleton to persist the upgrade.
-- **Body rig**: `CR_MC_Biped` / `CR_MC_Quadruped` v9 support both 1-bone rigid limbs (`ik_1bone`) and 2-bone bendable limbs (`ik_2bone`) with unified `<limb>_ik`, `<limb>_use_ik` (default `True`), leg `<limb>_foot_roll`, `<limb>_pole` (on 2-bone limbs), live shoulder/hip translation preservation, and full Backwards Solve (`InverseExecution`) for layered editing over existing animation tracks. Call `mineprep.ensure_body_rig('biped'|'quadruped', rebuild=True)` to rebuild masters explicitly.
-- **Supported stacking order**: source animation → body Rig → physics Rig → face Rig → mesh post-process.
+- **Face** — `Mouth_Position` moves the mouth. `Mouth_Shape` controls width (X) and opening (Y). Key `mouth_expr_ctrl.Mouth_Smile` and `mouth_expr_ctrl.Mouth_Round` for smile and roundness. Openings default to round in 3D and square in 2D. Old sequences using previous axes need remounting. Reimport older 3D geometry for new morphs. Save older 2D skeletons after mounting to persist newly registered curves.
+- **Body** — `add_ik_rig` prefers the mesh's default rig. `add_body_rig` selects the shared biped or quadruped rig. Layer over existing clips for edits, or bake to absolute keys.
+- **Stacking** — Source → body → physics → face → mesh post-process. See [physics](physics.md) for collision and baking constraints.
+- **Maintainers** — [Rebuild shared masters](../mineprep/dev/rigs/README.md) only when updating shipped assets.

@@ -27,6 +27,7 @@ Use with [../structure.md](../structure.md); [../api.md](../api.md) contains an 
 | Rotated or merged blocks shift half a cell | Used a bottom-pivot mesh or added compensation after packing | Use cell-center meshes (`[-50,50]³` for full cubes) and packed centers directly |
 | Slabs or flower halves no longer line up | Centered each model by its actual bounds | All block geometry shares the fixed JSON `(8,8,8)` cell origin |
 | Structure not centered on `loc` | `center=False` is the default for both files and `Blocks` | Pass `center=True` to anchor the structure's original grid bounds at their bottom-center |
-| Local scales are swapped on a horizontal log | Treated MC world extents as model-local scale | Use `boxes_to_packed`; for MC X log length 4, code 20 yields local scale `(1,1,4)` |
+| Local scales are swapped on a horizontal log | Treated MC world extents as model-local scale | Use `boxes_to_packed`; for MC X log length 4, `rot=(0,90,90)` yields local scale `(1,1,4)` |
+| GPU PCG/Niagara rotations or scales scramble | BRT saved as `TC_HDR` (16F), bilinear-filtered, or read with legacy rotation codes | BRT v4 (`bpt-brt-f32-4`) requires `TC_HDR_F32`, `TF_NEAREST`, `TA_CLAMP`, no mipmaps, and `asuint(BRT) - 0x00800000u` unpacking |
 
 uvlock Alpha on shared verts with the top face: `create_color_seam=True` — [mesh.md](mesh.md) / [../structure.md](../structure.md#uvlock).

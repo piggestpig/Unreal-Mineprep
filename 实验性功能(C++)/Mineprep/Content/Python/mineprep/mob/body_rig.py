@@ -1,6 +1,7 @@
 """Body controls and scoped Sequencer baking for Mineprep creatures (fixed `CR_MC_Biped` & `CR_MC_Quadruped`)."""
 from __future__ import annotations
 
+from contextlib import contextmanager, nullcontext
 import uuid
 
 try:
@@ -8,17 +9,18 @@ try:
 except ModuleNotFoundError:
     unreal = None
 
-from . import body_solver as solver
+from . import rig_spec
+from .rig_assets import load_control_rig
 from .face.protocol import FACE_RIG_VERSION_TAG
 from mineprep import sequencer_tools as seq
 from mineprep.rig import Rig, _resolve_skm, describe_skeleton
 from mineprep.utils import world
 
-BIPED_RIG_PATH = solver.BIPED_RIG_PATH
-QUADRUPED_RIG_PATH = solver.QUADRUPED_RIG_PATH
+BIPED_RIG_PATH = rig_spec.BIPED_RIG_PATH
+QUADRUPED_RIG_PATH = rig_spec.QUADRUPED_RIG_PATH
 
-_BIPED_LIMB_MAP = {spec['name']: spec for spec in solver.BIPED_LIMBS}
-_QUADRUPED_LIMB_MAP = {spec['name']: spec for spec in solver.QUADRUPED_LIMBS}
+_BIPED_LIMB_MAP = {spec['name']: spec for spec in rig_spec.BIPED_LIMBS}
+_QUADRUPED_LIMB_MAP = {spec['name']: spec for spec in rig_spec.QUADRUPED_LIMBS}
 _BODY_BONES = (
     'root', 'pelvis', 'body', 'upper_body', 'neck', 'head_parts', 'head',
     'arms', 'tail', 'tail1', 'tail2', 'real_tail',
@@ -89,7 +91,7 @@ def _describe(target):
 
     bones = {name: True for name in reference if name in driven}
     profile = 'quadruped' if quadruped else 'biped'
-    path = solver.rig_path_for(profile)
+    path = rig_spec.rig_path_for(profile)
     return component, reference, bones, limbs, profile, path
 
 
@@ -174,6 +176,13 @@ def _tracks(sequence, component, asset_path, start, end):
             if (isinstance(blueprint, unreal.ControlRigBlueprint)
                     and unreal.EditorAssetLibrary.get_metadata_tag(blueprint, 'Mineprep.PhysicsRigVersion')):
                 continue
+            if (isinstance(blueprint, unreal.ControlRigBlueprint)
+                    and (unreal.EditorAssetLibrary.get_metadata_tag(blueprint, 'Mineprep.LocomotorVersion')
+                         or unreal.EditorAssetLibrary.get_metadata_tag(blueprint, rig_spec.BODY_VERSION_TAG))):
+                if binding_proxy == owner_binding:
+                    raise ValueError(f'请将源 Control Rig 绑定到主身体组件: {track.get_display_name()}')
+                source.append(track)
+                continue
             if (isinstance(instance, unreal.FKControlRig)
                     and library.get_fk_control_rig_apply_mode(instance) == unreal.ControlRigFKRigExecuteMode.REPLACE):
                 if binding_proxy == owner_binding:
@@ -213,9 +222,9 @@ def _resolve_layered(layered, *, has_source: bool, force: bool = False, check_sh
     return (bool(has_source) and not force), False
 
 
-def _mount(data, *, rebuild: bool = False, layered: bool | None = False, track=None):
+def _mount(data, *, layered: bool | None = False, track=None):
     component, _, _, _, profile, path = data
-    asset = solver.ensure_body_rig(profile, destination=path, rebuild=rebuild)
+    asset = load_control_rig(path)
     return Rig(component, asset, layered=layered, track=track)
 
 
@@ -239,11 +248,18 @@ def _apply_section_defaults(section, profile: str, reference: dict, limbs: dict,
     for name, spec in limbs.items():
         if not _is_ik_mode(spec['mode']):
             continue
-        _set_section_channel_default(section, solver.mode_control(name), bool(default_ik))
+        _set_section_channel_default(section, rig_spec.mode_control(name), bool(default_ik))
 
 
 def _priorities(rig, source, faces):
-    if _asset_of(rig.target).split('.')[0] in (BIPED_RIG_PATH, QUADRUPED_RIG_PATH):
+    asset_pkg = _asset_of(rig.target).split('.')[0]
+    blueprint = unreal.load_asset(asset_pkg) if not isinstance(rig.target, unreal.FKControlRig) else None
+    is_locomotor = (
+        isinstance(blueprint, unreal.ControlRigBlueprint)
+        and bool(unreal.EditorAssetLibrary.get_metadata_tag(blueprint, 'Mineprep.LocomotorVersion'))
+    )
+    if asset_pkg in (BIPED_RIG_PATH, QUADRUPED_RIG_PATH) or (
+            is_locomotor and not unreal.ControlRigSequencerLibrary.is_layered_control_rig(rig.target)):
         from .physics_rig import order_component_tracks
         order_component_tracks(rig.sequence, rig.skm)
         return
@@ -289,7 +305,6 @@ def add_body_rig(
     *,
     default_ik: bool = True,
     layered: bool | str = 'auto',
-    rebuild: bool = False,
     force: bool = False,
     _check_shift: bool = False,
 ):
@@ -311,21 +326,21 @@ def add_body_rig(
         layered, has_source=bool(source), force=force, check_shift=_check_shift,
     )
     if track is not None:
-        rig = _mount(data, rebuild=rebuild, layered=None, track=track)
+        rig = _mount(data, layered=None, track=track)
         lib = unreal.ControlRigSequencerLibrary
         if not lib.is_layered_control_rig(rig.target):
             if explicit_layered:
                 with unreal.ScopedEditorTransaction('Switch Mineprep Body Rig To Layered'):
                     lib.set_control_rig_layered_mode(track, True)
                     seq._refresh_sequencer()
-                rig = _mount(data, rebuild=False, layered=None, track=track)
+                rig = _mount(data, layered=None, track=track)
             elif source and layered == 'auto':
                 _warn('当前已有绝对模式身体绑定，自动模式保持原样；如需切换为分层模式请传 layered=True 或按住 Shift 点击')
         return rig
     if source and not want_layered and not force:
         raise ValueError('身体已有源动画。请使用分层模式 layered=True、选择区间烘焙，或传 force=True 强制替换挂载')
     with unreal.ScopedEditorTransaction('Add Mineprep Body Rig'):
-        rig = _mount(data, rebuild=rebuild, layered=want_layered)
+        rig = _mount(data, layered=want_layered)
         sections = rig.sections()
         if sections:
             _apply_section_defaults(sections[0], profile, reference, limbs, default_ik=default_ik)
@@ -339,7 +354,6 @@ def add_ik_rig(
     *,
     default_ik: bool = True,
     layered: bool | str = 'auto',
-    rebuild: bool = False,
     force: bool = False,
 ):
     """Unified Blueprint-button & script entry for IK/body rig attachment (mirrors `add_face_rig`).
@@ -403,7 +417,7 @@ def add_ik_rig(
 
     try:
         return add_body_rig(
-            component, default_ik=default_ik, layered=layered, rebuild=rebuild, force=force, _check_shift=check_shift,
+            component, default_ik=default_ik, layered=layered, force=force, _check_shift=check_shift,
         )
     except ValueError as exc:
         _warn(str(exc))
@@ -444,7 +458,7 @@ def _virtual_tip_rest_local(reference: dict, upper: str, kind: str) -> unreal.Ve
 
 def _snap_ik(rig, reference, limb, spec, pose):
     hierarchy = rig.target.get_hierarchy()
-    ik_name = solver.ik_control(limb)
+    ik_name = rig_spec.ik_control(limb)
     values = {}
 
     if spec['mode'] == 'ik_1bone':
@@ -454,7 +468,7 @@ def _snap_ik(rig, reference, limb, spec, pose):
         goal_global = unreal.Transform(location=tip_world, rotation=pose[upper].rotation.rotator())
         values[ik_name] = _control_local_from_global(hierarchy, ik_name, goal_global)
         if spec['foot_roll']:
-            values[solver.roll_control(limb)] = 0.0
+            values[rig_spec.roll_control(limb)] = 0.0
         return values
 
     # Recover the physical hinge axis, retaining the binding elbow's lateral
@@ -493,14 +507,14 @@ def _snap_ik(rig, reference, limb, spec, pose):
 
     goal_global = unreal.Transform(location=c, rotation=pose[lower].rotation.rotator())
     pole_pos = a + direction * (total_len * 0.75)
-    pole_name = solver.pole_control(limb)
+    pole_name = rig_spec.pole_control(limb)
     pole_offset = hierarchy.get_global_control_offset_transform(_key('CONTROL', pole_name))
     pole_global = unreal.Transform(location=pole_pos, rotation=pole_offset.rotation.rotator())
 
     values[ik_name] = _control_local_from_global(hierarchy, ik_name, goal_global)
     values[pole_name] = _control_local_from_global(hierarchy, pole_name, pole_global)
     if spec['foot_roll']:
-        values[solver.roll_control(limb)] = 0.0
+        values[rig_spec.roll_control(limb)] = 0.0
     return values
 
 
@@ -534,7 +548,7 @@ def switch_body_ik_fk(target, limb, *, mode, frame=None):
         raise ValueError('切换帧需要一个启用的身体绑定 Section')
     rig = _mount(data, layered=None, track=track)
     rig.section = sections[0]
-    flag = solver.mode_control(limb)
+    flag = rig_spec.mode_control(limb)
     editor = unreal.LevelSequenceEditorBlueprintLibrary
     ticks = _ticks()
     previous = editor.get_local_position(ticks)
@@ -552,7 +566,7 @@ def switch_body_ik_fk(target, limb, *, mode, frame=None):
         else:
             fk_bones = spec['bones'][:2] if spec['mode'] == 'ik_2bone' else (upper,)
             values = {
-                solver.fk_control(name): _euler(
+                rig_spec.fk_control(name): _euler(
                     pose[name].make_relative(pose[reference[name]['parent']]).make_relative(reference[name]['local'])
                 )
                 for name in fk_bones
@@ -570,10 +584,113 @@ def switch_body_ik_fk(target, limb, *, mode, frame=None):
         seq._refresh_sequencer()
 
 
-def _record(sequence, binding, animation, start, end):
+@contextmanager
+def _suspend_layered_locomotor(sequence, component):
+    """Temporarily mute layered locomotor tracks (e.g. Generic) while sampling base body poses."""
+    bindings = [seq._find_binding_for_object(sequence, obj) for obj in (component, component.get_owner())]
+    bound = {t.get_path_name() for b in bindings if b for t in b.get_tracks()}
+    lib = unreal.ControlRigSequencerLibrary
+    sections = []
+    for proxy in lib.get_control_rigs(sequence):
+        track, instance = proxy.track, proxy.control_rig
+        if not track or not instance or track.get_path_name() not in bound:
+            continue
+        if not lib.is_layered_control_rig(instance):
+            continue
+        blueprint = (unreal.load_asset(_asset_of(instance).split('.')[0])
+                     if not isinstance(instance, unreal.FKControlRig) else None)
+        if (isinstance(blueprint, unreal.ControlRigBlueprint)
+                and unreal.EditorAssetLibrary.get_metadata_tag(blueprint, 'Mineprep.LocomotorVersion')):
+            sections.extend(s for s in track.get_sections() if s.is_active())
+    try:
+        if sections:
+            for section in sections:
+                section.set_is_active(False)
+            seq._refresh_sequencer()
+        yield
+    finally:
+        if sections:
+            for section in sections:
+                section.set_is_active(True)
+            seq._refresh_sequencer()
+
+
+def _require_possessable(sequence, binding):
+    if not binding or not sequence.locate_bound_objects(binding, world()):
+        raise ValueError('专属运动绑定需要场景角色。请在 Sequencer 中右键角色，将 Spawnable 转为 Possessable 后再烘焙。')
+
+
+def _record_frames(sequence, binding, component, reference, start, end, *, preroll=None, probe_frame=None,
+                   reference_gaps=()):
+    """Sequential sampler for Spawnables and history-dependent motion layers."""
+    editor = unreal.LevelSequenceEditorBlueprintLibrary
+    binding_id = sequence.get_binding_id(binding)
+    bone_names = list(reference.keys())
+    tracks = {name: [] for name in bone_names}
+
+    def seek(frame, method):
+        editor.set_local_position(unreal.MovieSceneSequencePlaybackParams(
+            frame=unreal.FrameTime(unreal.FrameNumber(frame)),
+            update_method=method,
+        ))
+        editor.force_update()
+
+    first = start if preroll is None else preroll
+    if preroll is not None:
+        probe = probe_frame if probe_frame is not None else (first + 1 if first + 1 < end else None)
+        if probe is not None and probe > first:
+            # Force a locked-clock rewind even when the cursor is already at `first` or baking 1 frame.
+            seek(probe, unreal.UpdatePositionMethod.JUMP)
+    for frame in range(first, end):
+        seek(frame, unreal.UpdatePositionMethod.JUMP if frame == first else unreal.UpdatePositionMethod.PLAY)
+        if frame < start:
+            continue
+        # Only the scratch reference clip needs another flush. On a real clip
+        # a second evaluation can replace the layered root with the source pose.
+        if any(lo <= frame < hi for lo, hi in reference_gaps):
+            editor.force_update()
+        bound = editor.get_bound_objects(binding_id)
+        skm = next((obj for obj in (bound or ()) if isinstance(obj, unreal.SkeletalMeshComponent)), component)
+        if skm is None or not unreal.SystemLibrary.is_valid(skm):
+            raise RuntimeError(f'无法在第 {frame} 帧解析骨骼网格体组件')
+        comp_pose = {
+            name: skm.get_socket_transform(name, unreal.RelativeTransformSpace.RTS_COMPONENT)
+            for name in bone_names
+        }
+        for name in bone_names:
+            parent = reference[name]['parent']
+            local_t = comp_pose[name] if not parent or parent not in comp_pose else comp_pose[name].make_relative(comp_pose[parent])
+            tracks[name].append(local_t)
+
+    count = end - start
+    if count == 1:
+        for name in bone_names:
+            tracks[name].append(tracks[name][0])
+        nframes = 1
+    else:
+        nframes = count - 1
+    return tracks, nframes
+
+
+def _release_recording(path, motion):
+    if motion is not None and motion.used_reference:
+        # Deleting while Sequencer still holds this frame's evaluation state closes the editor.
+        from mineprep import delay
+
+        @delay(0.35)
+        def release():
+            unreal.EditorAssetLibrary.delete_asset(path)
+
+        release()
+    else:
+        unreal.EditorAssetLibrary.delete_asset(path)
+
+
+def _record(sequence, binding, animation, start, end, *, component=None, reference=None, motion=None, export_start=None):
     editor = unreal.LevelSequenceEditorBlueprintLibrary
     ticks = _ticks()
     previous = editor.get_local_position(ticks)
+    actual_start = start if export_start is None else min(int(export_start), int(start))
     options = unreal.AnimSeqExportOption()
     options.export_transforms = True
     options.export_morph_targets = False
@@ -584,35 +701,55 @@ def _record(sequence, binding, animation, start, end):
     options.transact_recording = False
     options.use_custom_time_range = True
     options.custom_display_rate = sequence.get_display_rate()
-    options.custom_start_frame = unreal.FrameNumber(start)
+    options.custom_start_frame = unreal.FrameNumber(actual_start)
     options.custom_end_frame = unreal.FrameNumber(end)
     try:
-        if not unreal.SequencerTools.export_anim_sequence(world(), sequence, animation, options, binding, False):
+        if motion is None and sequence.locate_bound_objects(binding, world()):
+            if not unreal.SequencerTools.export_anim_sequence(world(), sequence, animation, options, binding, False):
+                raise RuntimeError('无法从 Sequencer 采样身体姿势')
+            return start - actual_start
+        elif reference is not None:
+            if motion is None and export_start is not None:
+                _require_possessable(sequence, binding)
+            from mineprep.animation import write_anim_tracks
+            base = (motion.sampling_base(sequence, binding, component, animation, reference, end)
+                    if motion is not None else nullcontext())
+            with base:
+                tracks, nframes = _record_frames(
+                    sequence, binding, component, reference, start, end,
+                    preroll=motion.first if motion is not None else None,
+                    probe_frame=motion.probe_frame if motion is not None else None,
+                    reference_gaps=motion.reference_gaps if motion is not None else (),
+                )
+            write_anim_tracks(animation, reference, tracks, nframes, save=False)
+            return 0
+        else:
             raise RuntimeError('无法从 Sequencer 采样身体姿势')
     finally:
         editor.set_local_position(previous, ticks)
         seq._refresh_sequencer()
 
 
-def _load_section(rig, section, animation, start, end, bones):
+def _load_section(rig, section, animation, start, end, bones, *, source_offset=0):
     lib = unreal.ControlRigSequencerLibrary
     frame = unreal.FrameNumber
     ticks = _ticks()
     tick = lambda index: rig._key_tick(frame(index))
     count = end - start
-    if int(unreal.AnimationLibrary.get_num_keys(animation)) < count:
+    src_start = int(source_offset)
+    if int(unreal.AnimationLibrary.get_num_keys(animation)) < src_start + count:
         raise RuntimeError('源动画采样未覆盖所选区间')
     offset = tick(start) - tick(rig.sequence.get_playback_start())
     section.set_start_frame_bounded(False)
     section.set_end_frame_bounded(False)
     if not lib.load_anim_sequence_into_control_rig_section_with_range(
-        section, animation, rig.skm, frame(offset), True, frame(0), frame(count - 1),
+        section, animation, rig.skm, frame(offset), True, frame(src_start), frame(src_start + count - 1),
         time_unit=ticks, key_reduce=False, interpolation=unreal.MovieSceneKeyInterpolation.LINEAR,
     ):
         raise RuntimeError('无法将采样结果反解到身体绑定')
 
     timestamps = [tick(i) for i in range(start, end)]
-    prefixes = tuple(solver.fk_control(n) + '.' for n, driven in bones.items() if driven)
+    prefixes = tuple(rig_spec.fk_control(n) + '.' for n, driven in bones.items() if driven)
     for channel in section.get_all_channels():
         keys = list(channel.get_keys())
         if not str(channel.channel_name).startswith(prefixes):
@@ -624,11 +761,14 @@ def _load_section(rig, section, animation, start, end, bones):
         for key, time in zip(keys, timestamps, strict=True):
             if key.get_time(time_unit=ticks).frame_number.value != time:
                 key.set_time(frame(time), time_unit=ticks)
-    section.set_range(start, end)
 
 
 def bake_body_to_rig(target, *, start, end):
     """Bake [start, end) display frames to a new FK section on the fixed master Rig, preserving source tracks."""
+    return _bake_body_to_rig(target, start=start, end=end)
+
+
+def _bake_body_to_rig(target, *, start, end, motion=None, export_start=None):
     data = _describe(target)
     component, reference, bones, limbs, profile, path = data
     sequence = seq._get_active_sequence()
@@ -638,8 +778,15 @@ def bake_body_to_rig(target, *, start, end):
     binding, track, source, faces = _tracks(sequence, component, path, start, end)
     if track is not None and _active_sections(track, _boundary_tick(sequence, start), _boundary_tick(sequence, end)):
         raise ValueError('身体绑定已有重叠 Section。请先关闭它或选择其他区间')
-    if not binding or not source:
+    if not binding or (not source and motion is None):
         raise ValueError('所选区间内没有可烘焙的身体动画')
+    if motion is None and export_start is None:
+        from .locomotor_rig import _active_locomotors, _dedicated_export_start
+        for loc in _active_locomotors(sequence, component, start, end):
+            if not loc['layered']:
+                _require_possessable(sequence, binding)
+                export_start = _dedicated_export_start(sequence, loc['sections'], start)
+                break
     baked_fk_source = next(
         (t for t in source
          if isinstance(t, unreal.MovieSceneControlRigParameterTrack)
@@ -669,15 +816,22 @@ def bake_body_to_rig(target, *, start, end):
     if animation is None:
         raise RuntimeError('无法创建临时身体采样资产')
     try:
-        with suspend_physics(sequence, component):
-            _record(sequence, binding, animation, start, end)
+        layer = _suspend_layered_locomotor(sequence, component) if motion is None else nullcontext()
+        with suspend_physics(sequence, component), layer:
+            source_offset = _record(
+                sequence, binding, animation, start, end,
+                component=component, reference=reference, motion=motion, export_start=export_start,
+            )
         with unreal.ScopedEditorTransaction('Bake Mineprep Body Rig'):
             rig = _mount(data, layered=None if track is not None else False, track=track)
             section = rig.track.add_section() if track is not None else rig.sections()[0]
             try:
                 section.set_blend_type(unreal.MovieSceneBlendType.ABSOLUTE)
-                _load_section(rig, section, animation, start, end, bones)
+                _load_section(rig, section, animation, start, end, bones, source_offset=source_offset)
                 _apply_section_defaults(section, profile, reference, limbs, default_ik=False)
+                # Adding a missing bool channel creates a temporary frame-zero key.
+                # Bound the new section only after those defaults are in place.
+                section.set_range(start, end)
                 if baked_fk_source is not None:
                     # Hand off [start, end) ownership from BakedPhysicsFK to the body rig and keep body
                     # ordered after physics & baked_fk (before CR_MC_Face) so edits immediately take effect.
@@ -697,6 +851,8 @@ def bake_body_to_rig(target, *, start, end):
                             fk_sec.set_start_frame(end)
                     unreal.EditorAssetLibrary.set_metadata_tag(rig.track, _POST_PHYSICS_BODY_TAG, '1')
                 _priorities(rig, source, faces)
+                if motion is not None:
+                    motion.mask_output()
             except Exception:
                 if track is None:
                     rig.binding.remove_track(rig.track)
@@ -709,4 +865,4 @@ def bake_body_to_rig(target, *, start, end):
             seq._refresh_sequencer()
             return rig
     finally:
-        unreal.EditorAssetLibrary.delete_asset(temp_path)
+        _release_recording(temp_path, motion)

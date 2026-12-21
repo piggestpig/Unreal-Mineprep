@@ -24,13 +24,13 @@ Outside Unreal, public modules substitute `mineprep.utils.Lazy` for `unreal` so 
 | Localization | [localization.md](localization.md): `i18n`, `I18N`, `collect_i18n`, `check_i18n` |
 | Spawn & Structures | `spawn_block/item/mob/preset`, `attach`, `spawn_blocks`, `spawn_structure`, `Blocks`, `structure_parts`, `get_all_blocks` ([structure.md](structure.md)), `mods.VanillaMobLoader.api.spawn` |
 | Modelling & Mesh | `LowPolyModel`, `SkeletalModel` ([modelling.md](modelling.md)), `merge_skm`, `Blocks.bake` |
-| Facial | `mineprep.mob.face` (`FACE_CURVES`, `describe_actor_capabilities`, `supported_face_curves`, `upgrade_face_glb`, `ensure_face2d_material`, `ensure_face3d_material`, `ensure_face3d_post_process_abp`; `mineprep.face` alias retained) |
+| Facial | `mineprep.mob.face` (`FACE_CURVES`, `describe_actor_capabilities`, `supported_face_curves`, `upgrade_face_glb`, `ensure_face2d_material`, `ensure_face3d_material`; `mineprep.face` alias retained) |
 | Assets & Config | `uasset`, `uclass`, `bpclass`, `construct`, `copy`, `config`, `paths` |
 | Blueprint libs | `BPLib`, `EditorBPLib`, `BPLibCaller` — call Blueprint function libraries (not `unreal.mineprep`) |
 | Utils | `prints`, `warn`, `throw`, `panic`, `dialog`, `undo`, `world`, `cast`, `enum`, `startfile`, `set_actor_label`, `select_actors`, `show_editor_task`, file dialogs, `send2trash`, `screenshot` |
 | Mouse state | `left_mouse_down()`, `middle_mouse_down()`, `right_mouse_down()` → `bool` or `None` ([ui.md](ui.md#border--mouse)) |
 | Parallel | [parallel.md](parallel.md): `delay`, `retriggerable_delay`, `tick`, `asynctask`, `thread`, `asyncthread`, `until` |
-| Prep & Textures | `prepare_materials`, `replace_materials`, `prepare_scene`, `prep_from_panel`, `prepare_assets`, `prep_from_browser`, `prep_texture`, `apply_mc_material_defaults`, `identify_mc_texture`, `resolve_mc_texture`, `tex_to_color`, `color_to_tex`, `ColorList`, `tex_source_files`, `export_tex_cache`, `import_data_tex`, `register_biome_tex`, `clear_biome_tex` |
+| Prep & Textures | `prepare_materials`, `replace_materials`, `prepare_scene`, `prep_from_panel`, `prepare_assets`, `prep_from_browser`, `prep_texture`, `apply_mc_material_defaults`, `identify_mc_texture`, `resolve_mc_texture`, `update_texture`, `tex_to_array`, `tex_to_color`, `color_to_tex`, `ColorList`, `tex_source_files`, `export_tex_cache`, `import_data_tex`, `register_biome_tex`, `clear_biome_tex` |
 | Optional C++ | `unreal.mineprep.*` — [cpp.md](cpp.md) |
 
 ## Handles (actors / components / materials)
@@ -108,7 +108,11 @@ spawned = mineprep.spawn_mob('Blaze')  # English, Chinese, or Steve/Alex; option
 # head: 'auto' (2D split for players, silent unified fallback for other mobs) | 'plain' | '2d' | '3d' | 'big_eyes_2d' | 'big_eyes_3d' | '/Game/.../SKM_...'
 steve_3d = mineprep.spawn_mob('player_smooth', head='3d')
 alex_be = mineprep.spawn_mob('player_slim_smooth', head='big_eyes_3d')
+pig = mineprep.spawn_mob('pig', npc=True)  # Generic Mover NPC, loc is the ground point
+steve = mineprep.spawn_mob('player', npc=True, head='3d', anim_style='mocap')
 ```
+
+NPCs reuse packaged animation sets. With VanillaMobLoader enabled, `baby=True` tries a local Java baby GLB before scaling an adult. For a custom import use `mods.VanillaMobLoader.api.spawn('zombie', npc=True, try_split_head=True)` (returns a job). NPCs default to a single mesh. The panel remembers split-head preferences separately for NPCs and ordinary mobs.
 
 Other helpers: `spawn_block('stone')`, `spawn_item('diamond')`, `spawn_mob('zombie', baby=True, select=True)`, `spawn_preset(name)`, `attach(name)`.
 Built-in split parts live in `/Game/Mineprep/生物模型rigs/Head/` (`SKM_Head`, `SKM_Head_Face2D`, `SKM_Head_Face3D`, `SKM_Head_BigEyes_2D`, `SKM_Head_BigEyes_3D`, sharing `SK_MC_Head`/`SK_MC_Head_3D`/`PA_MC_Head`) and `Mob/Biped/{player,player_slim}/Body/` (`SKM_*_Body*`, filtered out of `search_mobs()`).
@@ -188,12 +192,22 @@ mineprep.merge_skm(root, save_path=None, name=None,
 ## Texture utilities (`mineprep/material_tools.py`)
 
 ```python
+# Create or update Texture2D / TextureRenderTarget2D directly from NumPy, OpenCV, Pillow, or ColorList:
+tex = mineprep.update_texture(self._tex, frame_rgba)                          # None → transient Texture2D; reuses in place with C++
+if tex is not self._tex:
+    self._tex = tex
+    img_widget.set_brush_resource_object(tex)
+mineprep.update_texture(rt, patch_bgra, uv=(0.25, 0.25, 0.75, 0.75), bgr=True)  # partial pixel rect=() or 0..1 uv=()
+rgba = mineprep.tex_to_array(tex)                                             # NumPy array; supports rect=/uv=/bgr=/dtype=/format=
+
+# Legacy ColorList helpers (accelerated via update_texture / tex_to_array):
 grid = mineprep.tex_to_color(tex)            # 2D ColorList [y][x] of LinearColor (0..1)
 grid = mineprep.ColorList.from_rows([[0, 0, 0, 1], [1, 0, 0, 1]])
 grid[0, 1] = (0, 1, 0)                       # supports slices, masks & 0..1 UV float indices
-tex = mineprep.color_to_tex(grid)            # transient nearest-filtered sRGB Texture2D
+tex = mineprep.color_to_tex(grid)            # transient nearest-filtered sRGB Texture2D (optional target=)
 ```
 
+- `update_texture(target, image, *, rect=None, uv=None, bgr=False, format=None, srgb=None, filter=TF_NEAREST, address=TA_CLAMP, resize=True, flush=False)` and `tex_to_array(tex, *, rect=None, uv=None, bgr=False, dtype=None, format=None)` automatically prefer optional `unreal.mineprep` C++ memory bindings (zero PNG/BMP encode/decode, zero `TArray<uint8>` marshaling) and fall back cleanly to `RenderingLibrary` when absent. `format` accepts `unreal.TextureRenderTargetFormat` or short names (`'rgba8_srgb'`, `'rgba8'`, `'r8'`, `'rg8'`, `'r16f'`, `'rg16f'`, `'rgba16f'`, `'r32f'`, `'rg32f'`, `'rgba32f'`). Note: `update_texture` is intended for transient textures and RenderTargets (writing to a persistent `Texture2D` asset only updates its live GPU RHI Mip 0 without modifying `TextureSource`, whereas `tex_to_array` reads CPU `TextureSource` on persistent assets).
 - `mineprep.tex_source_files(texture)` → `tuple[Path, ...]` recorded on a `Texture2D`.
 - `mineprep.export_tex_cache(texture, path='')` → exports `TextureSource` to `.png`/`.exr` (reusing cache when unchanged).
 - `mineprep.import_data_tex(path)` → transient linear (`srgb=False`), `TF_NEAREST`, `TA_CLAMP` `Texture2D` (caller keeps a reference).

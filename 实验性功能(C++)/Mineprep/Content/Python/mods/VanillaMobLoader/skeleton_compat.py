@@ -140,7 +140,7 @@ def skeletons_hierarchically_compatible(
 
     identity = (0.0, 0.0, 0.0, 1.0)
     shared = set(child_bones) & set(target_bones)
-    if not shared:
+    if not shared or len(shared - {'root'}) == 0:
         return False
 
     # 1. Every shared bone must have identical parent and matching local bind rotation.
@@ -152,14 +152,15 @@ def skeletons_hierarchically_compatible(
         if _quat_angle_deg(c_rot, t_rot) > rot_tol_deg:
             return False
 
-    # 2. Every structural (non-leaf) bone in the adult target must exist in the baby skeleton
-    #    (cosmetic leaf bones like horse `mane` or bee `left_antenna` may be omitted).
-    target_parents = {parent for parent, _ in target_bones.values() if parent is not None}
-    for name in target_parents:
-        if name in FACE_RELATIVE_BONES:
-            continue
-        if name not in child_bones:
-            return False
+    # 2. Any adult structural parent whose subtree still appears in `child_bones` must exist in `child_bones`
+    #    (entire omitted adult subtrees like `chicken`'s `head -> beak/red_thing` on `chicken_baby` are
+    #    harmlessly ignored by UE animation retargeting).
+    for name in shared:
+        anc = target_bones[name][0]
+        while anc is not None:
+            if anc not in FACE_RELATIVE_BONES and anc not in child_bones:
+                return False
+            anc = target_bones.get(anc, (None, identity))[0]
 
     # 3. Reject babies that introduce Blockbench rotated sub-pivots (`*_r1`) or rotated extra bones
     #    under a shared parent (e.g. `axolotl_baby` `right_leg_r1`, `rabbit_baby` `*_r1`, `wolf_baby` `tail_r1`).

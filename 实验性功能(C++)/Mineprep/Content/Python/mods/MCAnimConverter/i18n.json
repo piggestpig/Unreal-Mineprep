@@ -770,6 +770,118 @@
       "zh": "物理绑定操作失败",
       "zh-Hant": "物理綁定操作失敗",
       "en": "Physics rig operation failed"
+    },
+    "运动绑定": {
+      "zh": "运动绑定",
+      "en": "Locomotor Rig"
+    },
+    "两足 (Biped)": {
+      "zh": "两足 (Biped)",
+      "en": "Biped"
+    },
+    "四足 (Quadruped)": {
+      "zh": "四足 (Quadruped)",
+      "en": "Quadruped"
+    },
+    "八足 (Spider)": {
+      "zh": "八足 (Spider)",
+      "en": "Spider"
+    },
+    "六足 (Sniffer)": {
+      "zh": "六足 (Sniffer)",
+      "en": "Sniffer"
+    },
+    "通用分层 (Generic)": {
+      "zh": "通用分层 (Generic)",
+      "en": "Generic (Layered)"
+    },
+    "模式": {
+      "zh": "模式",
+      "en": "Mode"
+    },
+    "自动": {
+      "zh": "自动",
+      "en": "Auto"
+    },
+    "通用分层": {
+      "zh": "通用分层",
+      "en": "Generic"
+    },
+    "自动按骨架选择两足/四足/蜘蛛/嗅探兽/通用绑定；通用分层可叠加在已有动画上。": {
+      "zh": "自动按骨架选择两足/四足/蜘蛛/嗅探兽/通用绑定；通用分层可叠加在已有动画上。",
+      "en": "Auto picks Biped/Quadruped/Spider/Sniffer/Generic by skeleton; Generic layers onto existing animation."
+    },
+    "风格": {
+      "zh": "风格",
+      "en": "Style"
+    },
+    "宣传片": {
+      "zh": "宣传片",
+      "en": "Mojang"
+    },
+    "地形适应": {
+      "zh": "地形适应",
+      "en": "Terrain"
+    },
+    "挂载运动绑定": {
+      "zh": "挂载运动绑定",
+      "en": "Add Locomotor"
+    },
+    "挂载或更新运动绑定，在 Sequencer 中移动 target_ctrl 即可驱动移动；蓝图按钮按住 Shift 也可强制通用分层。": {
+      "zh": "挂载或更新运动绑定，在 Sequencer 中移动 target_ctrl 即可驱动移动；蓝图按钮按住 Shift 也可强制通用分层。",
+      "en": "Mount or update Locomotor rig and move target_ctrl in Sequencer; holding Shift on the Blueprint button also forces Generic layered mode."
+    },
+    "自动识别": {
+      "zh": "自动识别",
+      "en": "Auto profile"
+    },
+    "已挂载": {
+      "zh": "已挂载",
+      "en": "Active"
+    },
+    "运动绑定已更新": {
+      "zh": "运动绑定已更新",
+      "en": "Locomotor rig updated"
+    },
+    "运动绑定已烘焙到 FK 绑定": {
+      "zh": "运动绑定已烘焙到 FK 绑定",
+      "en": "Locomotor baked to FK Rig"
+    },
+    "运动绑定已烘焙到身体绑定": {
+      "zh": "运动绑定已烘焙到身体绑定",
+      "en": "Locomotor baked to Body Rig"
+    },
+    "已识别为两足生物": {
+      "zh": "已识别为两足生物",
+      "en": "Detected: Biped"
+    },
+    "已识别为四足生物": {
+      "zh": "已识别为四足生物",
+      "en": "Detected: Quadruped"
+    },
+    "已识别为蜘蛛（八足）": {
+      "zh": "已识别为蜘蛛（八足）",
+      "en": "Detected: Spider"
+    },
+    "已识别为嗅探兽（六足）": {
+      "zh": "已识别为嗅探兽（六足）",
+      "en": "Detected: Sniffer"
+    },
+    "已识别为通用分层": {
+      "zh": "已识别为通用分层",
+      "en": "Detected: Generic (Layered)"
+    },
+    "烘焙运动": {
+      "zh": "烘焙运动",
+      "en": "Bake Motion"
+    },
+    "烘焙所选区间（未选择区间时烘焙整个播放范围）；通用分层会自动记录已烘焙区间，可在动画细节面板勾选「锁定序列时间」按帧复现预览。": {
+      "zh": "烘焙所选区间（未选择区间时烘焙整个播放范围）；通用分层会自动记录已烘焙区间，可在动画细节面板勾选「锁定序列时间」按帧复现预览。",
+      "en": "Bakes the selected range (or full playback range if none is selected); Generic layered mode automatically tracks baked intervals, and SequenceTime in AnimDetails enables repeatable playback."
+    },
+    "运动绑定操作失败": {
+      "zh": "运动绑定操作失败",
+      "en": "Locomotor rig operation failed"
     }
   }
 }

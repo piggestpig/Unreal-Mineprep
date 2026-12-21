@@ -1127,7 +1127,7 @@ def bake(mod):
 def export_anim_sequence(json_path, target, output_path, *, clip=None, fps=60,
                          time_scale=1.0, save=True, bones=None,
                          ignore_missing_bones=False, skeleton_mode=None,
-                         register_missing_curves=False):
+                         register_missing_curves=False, prune_static_tracks=False):
     """无 Sequencer UI / 关卡 Actor 依赖，直接将动画片段编译并写入 AnimSequence 资产。"""
     time_scale = _validate_time_scale(time_scale)
     if skeleton_mode not in (None, 'biped', 'quadruped', 'local'):
@@ -1232,7 +1232,7 @@ def export_anim_sequence(json_path, target, output_path, *, clip=None, fps=60,
     )
     util.write_anim_tracks(
         body_anim, _rebased_write_reference(reference, body_skel_ref), body_tracks, frame_count,
-        float_curves=body_curves, save=bool(save),
+        float_curves=body_curves, save=bool(save), prune_static_tracks=bool(prune_static_tracks),
     )
 
     head_anim = None
@@ -1250,7 +1250,7 @@ def export_anim_sequence(json_path, target, output_path, *, clip=None, fps=60,
         )
         util.write_anim_tracks(
             head_anim, _rebased_write_reference(head_ref, head_skel_ref), head_tracks, frame_count,
-            float_curves=head_curves, save=bool(save),
+            float_curves=head_curves, save=bool(save), prune_static_tracks=bool(prune_static_tracks),
         )
 
     if skipped_bones:

@@ -1,11 +1,6 @@
-"""不依赖 Unreal 的数学工具：波形采样、旋转编码、实例坐标转换与 GPU 类型分组。
+"""不依赖 Unreal 的数学工具：波形采样、四元数旋转、实例坐标转换与 GPU 类型分组。
 
-为了让 PCG 和 Niagara 用单个浮点数记录方块朝向，这里将旋转压缩为一个编码值：
-1. 直角朝向 (0~23)：对应正方体在三维网格里的 24 种 90 度朝向，满足 id = up * 4 + twist。
-   其中 up 表示方块原本的顶面 (+Z) 旋转后的朝向 (0:+Z, 1:-Z, 2:+Y, 3:-Y, 4:+X, 5:-X)，
-   twist 表示绕该轴自转的角度 (0~3 分别对应 0/90/180/270 度)。
-2. 任意水平偏航角（负数）：像告示牌、头颅这类非 90 度倍数的纯水平旋转（俯仰和翻滚均为零），
-   直接记录为偏航角的相反数 -yaw（例如 22.5 度记为 -22.5, 0 度仍记为 0）。
+实例旋转统一以单位四元数 (x, y, z, w) 表示，支持任意 3D 朝向，与 UE FQuat/FRotator 约定一致。
 """
 import math
 import operator
@@ -15,7 +10,9 @@ import numpy as np
 
 BLOCK_SIZE = 100.0
 MODEL_FRAME = 'cell-center-1'
-_ANGLE_EPS = 0.001
+MAX_PACKED_SCALE = 65535.0
+IDENTITY_QUATERNION = (0.0, 0.0, 0.0, 1.0)
+_AXIS_ALIGN_TOL = 1e-4
 TYPE_GROUP_VERSION = 'type-groups-2'
 
 
@@ -282,39 +279,17 @@ def partition_types(names, counts, groups=1, *, max_types=None):
         end = start
     return tuple(reversed(result))
 
-# 24 种直角朝向对应的 UE 欧拉角 (pitch, yaw, roll)，顺序与材质/粒子中的 Rotation[24] 一致
-_ROT_EULER = (
-    (0.0, 0.0, 0.0),
-    (0.0, 90.0, 0.0),
-    (0.0, 180.0, 0.0),
-    (0.0, 270.0, 0.0),
-    (0.0, 0.0, 180.0),
-    (0.0, 270.0, 180.0),
-    (0.0, 180.0, 180.0),
-    (0.0, 90.0, 180.0),
-    (0.0, 0.0, 90.0),
-    (270.0, 0.0, 90.0),
-    (0.0, 180.0, 270.0),
-    (90.0, 0.0, 90.0),
-    (0.0, 0.0, 270.0),
-    (90.0, 0.0, 270.0),
-    (0.0, 180.0, 90.0),
-    (270.0, 0.0, 270.0),
-    (270.0, 0.0, 0.0),
-    (0.0, 90.0, 270.0),
-    (90.0, 0.0, 180.0),
-    (0.0, 270.0, 90.0),
-    (0.0, 90.0, 90.0),
-    (270.0, 0.0, 180.0),
-    (0.0, 270.0, 270.0),
-    (90.0, 0.0, 0.0),
-)
-
-
 def rotator_quaternion(pitch, yaw, roll):
-    """将 UE 欧拉角 (pitch, yaw, roll) 转为四元数 (x, y, z, w)。"""
+    """将 UE 欧拉角 (pitch, yaw, roll) 转为单位四元数 (x, y, z, w)。"""
+    try:
+        pitch, yaw, roll = float(pitch), float(yaw), float(roll)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ValueError('rotation: finite numeric pitch/yaw/roll required') from exc
+    if not all(math.isfinite(v) for v in (pitch, yaw, roll)):
+        raise ValueError(f'non-finite rotation ({pitch}, {yaw}, {roll})')
+
     def sc(deg):
-        half = math.radians(float(deg)) * 0.5
+        half = math.radians(deg) * 0.5
         return math.sin(half), math.cos(half)
 
     sp, cp = sc(pitch)
@@ -328,10 +303,107 @@ def rotator_quaternion(pitch, yaw, roll):
     )
 
 
-def yaw_quaternion(degrees):
-    """计算绕世界 Z 轴偏航角的四元数，与 HLSL 负角度分支一致。"""
-    half = math.radians(abs(float(degrees))) * 0.5
-    return (0.0, 0.0, math.sin(half), math.cos(half))
+def _normalize_axis(deg):
+    angle = math.fmod(deg, 360.0)
+    if angle < 0.0:
+        angle += 360.0
+    if angle > 180.0:
+        angle -= 360.0
+    return angle
+
+
+def quaternion_to_rotator(x, y, z, w):
+    """将四元数 (x, y, z, w) 转为 UE 欧拉角 (pitch, yaw, roll)，与 UE FQuat::Rotator() 一致。"""
+    try:
+        x, y, z, w = float(x), float(y), float(z), float(w)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ValueError('quaternion: finite numeric x/y/z/w required') from exc
+    if not all(math.isfinite(v) for v in (x, y, z, w)):
+        raise ValueError(f'non-finite quaternion ({x}, {y}, {z}, {w})')
+    norm = math.sqrt(x * x + y * y + z * z + w * w)
+    if not math.isfinite(norm) or norm == 0.0:
+        raise ValueError('quaternion must be non-zero')
+    x, y, z, w = x / norm, y / norm, z / norm, w / norm
+
+    singularity_test = z * x - w * y
+    yaw_y = 2.0 * (w * z + x * y)
+    yaw_x = 1.0 - 2.0 * (y * y + z * z)
+    singularity_threshold = 0.4999995
+    rad_to_deg = 180.0 / math.pi
+
+    if singularity_test < -singularity_threshold:
+        pitch = -90.0
+        yaw = _normalize_axis(-2.0 * math.atan2(x, w) * rad_to_deg)
+        roll = 0.0
+    elif singularity_test > singularity_threshold:
+        pitch = 90.0
+        yaw = _normalize_axis(2.0 * math.atan2(x, w) * rad_to_deg)
+        roll = 0.0
+    else:
+        pitch = math.asin(max(-1.0, min(1.0, 2.0 * singularity_test))) * rad_to_deg
+        yaw = math.atan2(yaw_y, yaw_x) * rad_to_deg
+        roll = math.atan2(-2.0 * (w * x + y * z), 1.0 - 2.0 * (x * x + y * y)) * rad_to_deg
+    return (pitch, yaw, roll)
+
+
+def rotators_to_quaternions(angles):
+    """批量将 UE 欧拉角 (pitch, yaw, roll) 或 [N, 3] 转为连续 float32 [N, 4] 单位四元数。"""
+    arr = _numbers(angles, 'rot')
+    if arr.shape == (3,):
+        arr = arr[None, :]
+    if arr.ndim != 2 or arr.shape[1] != 3:
+        raise ValueError('rot: euler angles need shape (3,) or [N, 3]')
+    half = np.deg2rad(arr.astype(np.float64, copy=False)) * 0.5
+    sp, cp = np.sin(half[:, 0]), np.cos(half[:, 0])
+    sy, cy = np.sin(half[:, 1]), np.cos(half[:, 1])
+    sr, cr = np.sin(half[:, 2]), np.cos(half[:, 2])
+    out = np.column_stack((
+        cr * sp * sy - sr * cp * cy,
+        -cr * sp * cy - sr * cp * sy,
+        cr * cp * sy - sr * sp * cy,
+        cr * cp * cy + sr * sp * sy,
+    ))
+    return np.ascontiguousarray(out, dtype=np.float32)
+
+
+def normalize_quaternions(rot, count=None):
+    """校验并归一化四元数数组：接受 [N, 4]（count 不为 None 时也接受单四元数 (4,) 广播）。"""
+    arr = _numbers(rot, 'rot').astype(np.float64, copy=False)
+    if count is not None and arr.shape == (4,):
+        arr = np.broadcast_to(arr, (count, 4))
+    if arr.ndim != 2 or arr.shape[1] != 4:
+        raise ValueError('rot: needs [N, 4] quaternion array')
+    if count is not None and arr.shape[0] != count:
+        raise ValueError('rot: needs (4,) or [N, 4] array matching instance count')
+    norms = np.linalg.norm(arr, axis=1, keepdims=True)
+    if np.any(~np.isfinite(norms)) or np.any(norms == 0.0):
+        raise ValueError('rot: quaternions must be finite and non-zero')
+    out = arr / norms
+    with np.errstate(over='ignore', invalid='ignore'):
+        result = np.ascontiguousarray(out, dtype=np.float32)
+    if not np.isfinite(result).all():
+        raise ValueError('rot: quaternions exceed float32 range')
+    return result
+
+
+def quaternion_matrices(quats):
+    """批量将 [N, 4] 单位四元数转为 [N, 3, 3] 旋转矩阵（列向量为局部 X/Y/Z 轴的世界方向）。"""
+    q = np.asarray(quats, dtype=np.float64).reshape(-1, 4)
+    x, y, z, w = q[:, 0], q[:, 1], q[:, 2], q[:, 3]
+    xx, yy, zz = x * x, y * y, z * z
+    xy, xz, yz = x * y, x * z, y * z
+    wx, wy, wz = w * x, w * y, w * z
+    mats = np.empty((len(q), 3, 3), dtype=np.float64)
+    mats[:, 0, 0] = 1.0 - 2.0 * (yy + zz)
+    mats[:, 0, 1] = 2.0 * (xy - wz)
+    mats[:, 0, 2] = 2.0 * (xz + wy)
+    mats[:, 1, 0] = 2.0 * (xy + wz)
+    mats[:, 1, 1] = 1.0 - 2.0 * (xx + zz)
+    mats[:, 1, 2] = 2.0 * (yz - wx)
+    mats[:, 2, 0] = 2.0 * (xz - wy)
+    mats[:, 2, 1] = 2.0 * (yz + wx)
+    mats[:, 2, 2] = 1.0 - 2.0 * (xx + yy)
+    return mats
 
 
 def _rotate(q, v):
@@ -345,95 +417,6 @@ def _rotate(q, v):
         v[1] + w * ty + (z * tx - x * tz),
         v[2] + w * tz + (x * ty - y * tx),
     )
-
-
-def _snap_axis(v):
-    axis = max(range(3), key=lambda i: abs(v[i]))
-    out = [0, 0, 0]
-    out[axis] = 1 if v[axis] > 0.0 else -1
-    return tuple(out)
-
-
-def _basis(pitch, yaw, roll):
-    q = rotator_quaternion(pitch, yaw, roll)
-    return (
-        _snap_axis(_rotate(q, (1.0, 0.0, 0.0))),
-        _snap_axis(_rotate(q, (0.0, 1.0, 0.0))),
-        _snap_axis(_rotate(q, (0.0, 0.0, 1.0))),
-    )
-
-
-_ID_TO_AXES = tuple(_basis(*euler) for euler in _ROT_EULER)
-_AXIS_TO_ID = {axes: rot_id for rot_id, axes in enumerate(_ID_TO_AXES)}
-
-
-def _fold360(deg):
-    folded = float(deg) % 360.0
-    if folded < 0.0:
-        folded += 360.0
-    return folded
-
-
-def _nearest_right(deg):
-    """若角度与 0/90/180/270 度的误差不超过 _ANGLE_EPS 则返回该直角，否则返回 None。"""
-    folded = _fold360(deg)
-    target = (int(round(folded / 90.0)) % 4) * 90.0
-    distance = abs(folded - target)
-    if target == 0.0:
-        distance = min(distance, abs(folded - 360.0))
-    if distance <= _ANGLE_EPS:
-        return target
-    return None
-
-
-def _near_zero(deg):
-    folded = _fold360(deg)
-    return min(folded, 360.0 - folded) <= _ANGLE_EPS
-
-
-def encode_rotation(pitch, yaw, roll):
-    """将欧拉角编码为单个浮点数：直角朝向编码为 0~23，纯水平旋转编码为 -yaw；其余情况抛出 ValueError。"""
-    try:
-        pitch, yaw, roll = float(pitch), float(yaw), float(roll)
-    except (TypeError, ValueError, OverflowError) as exc:
-        raise ValueError('rotation: finite numeric pitch/yaw/roll required') from exc
-    if not all(math.isfinite(v) for v in (pitch, yaw, roll)):
-        raise ValueError(f'non-finite rotation ({pitch}, {yaw}, {roll})')
-    right = (_nearest_right(pitch), _nearest_right(yaw), _nearest_right(roll))
-    if all(angle is not None for angle in right):
-        axes = _basis(*right)
-        rot_id = _AXIS_TO_ID.get(axes)
-        if rot_id is None:
-            raise ValueError(f'unmapped cube rotation ({pitch}, {yaw}, {roll})')
-        return float(rot_id)
-    if _near_zero(pitch) and _near_zero(roll):
-        folded = _fold360(yaw)
-        if folded <= _ANGLE_EPS or folded >= 360.0 - _ANGLE_EPS:
-            return 0.0
-        return -folded
-    raise ValueError(
-        f'rotation ({pitch}, {yaw}, {roll}) is not a cube orientation or a pure yaw'
-    )
-
-
-def decode_rotation(rot):
-    """将旋转编码还原为 (pitch, yaw, roll) 欧拉角：0~23 查表还原，负数还原为 (0.0, abs(rot), 0.0)。"""
-    try:
-        rot = float(rot)
-    except (TypeError, ValueError, OverflowError) as exc:
-        raise ValueError('rotation code: finite number required') from exc
-    if not math.isfinite(rot):
-        raise ValueError(f'non-finite rotation code {rot}')
-    if rot < 0.0:
-        return (0.0, abs(rot), 0.0)
-    nearest = int(round(rot))
-    if rot != nearest or nearest < 0 or nearest > 23:
-        raise ValueError(f'rotation code {rot} is outside 0..23')
-    return _ROT_EULER[nearest]
-
-
-_SCALE_AXES = np.argmax(np.abs(np.asarray(_ID_TO_AXES)), axis=2)
-_SCALE_AXES.setflags(write=False)
 
 
 def _numbers(value, name):
@@ -470,53 +453,58 @@ def model_vertices_to_ue(points, *, block_size=BLOCK_SIZE):
     return (vertices[:, (0, 2, 1)] - 8.0) * (_block_size(block_size) / 16.0)
 
 
-def _rotation_codes(value, count):
-    rot = _numbers(value, 'rot')
-    nearest = np.round(rot)
-    discrete = rot >= 0
-    if np.any(discrete & ((rot != nearest) | (nearest > 23))):
-        raise ValueError('rot: needs an integer code 0..23 or negative UE yaw')
-    if rot.ndim == 0:
-        rot = np.broadcast_to(rot, (count,))
-    if rot.shape != (count,):
-        raise ValueError('rot: needs a scalar or [N] array')
-    return rot
+def _coerce_box_quaternions(rot, count):
+    if rot is None:
+        return np.broadcast_to(np.asarray(IDENTITY_QUATERNION, np.float32), (count, 4)).copy()
+    arr = _numbers(rot, 'rot')
+    if arr.shape == (3,) or (arr.ndim == 2 and arr.shape[1] == 3):
+        quats = rotators_to_quaternions(arr)
+        if arr.shape == (3,):
+            return np.broadcast_to(quats[0], (count, 4)).copy()
+        if quats.shape[0] != count:
+            raise ValueError('rot: euler array length must match coords')
+        return quats
+    if arr.shape == (4,) or (arr.ndim == 2 and arr.shape[1] == 4):
+        if arr.shape == (4,):
+            unit = normalize_quaternions(arr[None, :])[0]
+            return np.broadcast_to(unit, (count, 4)).copy()
+        return normalize_quaternions(arr, count=count)
+    raise ValueError('rot: needs None, (pitch,yaw,roll), [N,3] euler, (x,y,z,w), or [N,4] quaternion')
 
 
 def validate_packed(payload):
-    """校验打包后的实例数据，返回连续的 float32 格式 pos/rot/scale 数组。"""
+    """校验打包后的实例数据，返回连续的 float32 格式 pos[N,3]/rot[N,4]/scale[N,3] 数组。"""
     if not isinstance(payload, dict) or not {'pos', 'rot'} <= payload.keys():
         raise ValueError('packed payload: pos and rot required')
     pos = _numbers(payload['pos'], 'pos')
     if pos.ndim != 2 or pos.shape[1] != 3:
         raise ValueError('pos: needs [N,3] array')
     count = len(pos)
-    if np.asarray(payload['rot']).shape != (count,):
-        raise ValueError('packed rot: needs [N] array')
-    rot = _rotation_codes(payload['rot'], count)
+    rot = normalize_quaternions(payload['rot'], count=None)
+    if rot.shape[0] != count:
+        raise ValueError('packed rot: needs [N,4] quaternion array')
     scale = _numbers(payload['scale'] if 'scale' in payload else np.ones((count, 3), np.float32), 'scale')
-    if scale.shape != (count, 3) or np.any(scale <= 0):
-        raise ValueError('scale: needs positive [N,3] array')
-    if np.any((rot < 0) & np.any(scale != 1, axis=1)):
-        raise ValueError('negative yaw: only unmerged unit-cell scales are supported')
+    if scale.shape != (count, 3) or np.any(scale <= 0) or np.any(scale > MAX_PACKED_SCALE):
+        raise ValueError(f'scale: needs [N,3] array in (0, {int(MAX_PACKED_SCALE)}]')
     with np.errstate(over='ignore', invalid='ignore'):
-        result = {name: np.ascontiguousarray(a, dtype=np.float32)
-                  for name, a in (('pos', pos), ('rot', rot), ('scale', scale))}
-    if not all(np.isfinite(a).all() for a in result.values()):
+        pos_f32 = np.ascontiguousarray(pos, dtype=np.float32)
+        scale_f32 = np.ascontiguousarray(scale, dtype=np.float32)
+    if not (np.isfinite(pos_f32).all() and np.isfinite(scale_f32).all()):
         raise ValueError('packed payload: values exceed float32 range')
-    if np.any(result['scale'] <= 0):
-        raise ValueError('packed payload: scale underflows float32')
-    return result
+    if np.any(scale_f32 <= 0) or np.any(scale_f32 > MAX_PACKED_SCALE):
+        raise ValueError(f'packed payload: scale out of (0, {int(MAX_PACKED_SCALE)}]')
+    return {'pos': pos_f32, 'rot': rot, 'scale': scale_f32}
 
 
-def boxes_to_packed(coords, sizes=1, rot=0, *, origin=(0, 0, 0), block_size=BLOCK_SIZE):
-    """将 MC 方块格点坐标与尺寸批量转换为 UE 实例中心坐标、旋转编码与局部缩放。
+def boxes_to_packed(coords, sizes=1, rot=None, *, origin=(0, 0, 0), block_size=BLOCK_SIZE):
+    """将 MC 方块格点坐标与尺寸批量转换为 UE 实例中心坐标、四元数旋转与局部缩放。
 
     coords: 单个 (x, y, z) 或 [N, 3] 数组（MC 坐标，表示方块或合并盒的最小角）。
     sizes: 标量、(sx, sy, sz) 或 [N, 3] 数组（沿 MC 各轴跨越的格数）。
-    rot: 标量或 [N] 旋转编码数组（0~23，或未合并单格方块的负偏航角）。
+    rot: None（单位四元数）、UE 欧拉角 (pitch, yaw, roll) / [N, 3]，或四元数 (x, y, z, w) / [N, 4]。
+         非直角旋转仅支持等边立方体尺寸（如默认 sizes=1）。
     origin: UE 坐标系下的整体偏移量（厘米）。
-    返回包含连续 float32 数组 pos、rot、scale 的字典。
+    返回包含连续 float32 数组 pos[N,3]、rot[N,4]、scale[N,3] 的字典。
     """
     coords = _points(coords, 'coords')
     count = len(coords)
@@ -531,13 +519,22 @@ def boxes_to_packed(coords, sizes=1, rot=0, *, origin=(0, 0, 0), block_size=BLOC
     if origin.shape != (3,):
         raise ValueError('origin: needs a UE XYZ triple in cm')
     block_size = _block_size(block_size)
-    rot = _rotation_codes(rot, count)
-    discrete = rot >= 0
-    if np.any(~discrete & np.any(size != 1, axis=1)):
-        raise ValueError('negative yaw: only unmerged unit cells are supported')
+    quats = _coerce_box_quaternions(rot, count)
+
     world_size = size[:, (0, 2, 1)]
-    axes = _SCALE_AXES[np.where(discrete, rot, 0).astype(np.intp)]
-    scale = np.take_along_axis(world_size, axes, axis=1)
+    scale = world_size.copy()
+    if count:
+        anisotropic = (world_size[:, 0] != world_size[:, 1]) | (world_size[:, 1] != world_size[:, 2])
+        if np.any(anisotropic):
+            mats = quaternion_matrices(quats[anisotropic])
+            abs_m = np.abs(mats)
+            col_max = abs_m.max(axis=1)
+            col_sum = abs_m.sum(axis=1)
+            if np.any(col_max < 1.0 - _AXIS_ALIGN_TOL) or np.any(col_sum - col_max > 2.0 * _AXIS_ALIGN_TOL):
+                raise ValueError('non-right-angle rotation: only uniform box extents are supported')
+            perm = np.argmax(abs_m, axis=1)
+            scale[anisotropic] = np.take_along_axis(world_size[anisotropic], perm, axis=1)
+
     with np.errstate(over='ignore', invalid='ignore'):
         pos = (coords[:, (0, 2, 1)] + world_size * 0.5) * block_size + origin
-    return validate_packed(dict(pos=pos, rot=rot, scale=scale))
+    return validate_packed(dict(pos=pos, rot=quats, scale=scale))

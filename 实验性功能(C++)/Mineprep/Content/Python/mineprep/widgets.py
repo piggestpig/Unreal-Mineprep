@@ -936,6 +936,17 @@ class Layout():
         return self.text(text, size, color=color, align=align, **kwargs)
 
 
+    def viewport(self, mesh=None, *, size=360, animation=None, orbit=True, lighting=False,
+                 background=(0.025, 0.035, 0.055), **kwargs):
+        """Create an isolated preview world. The returned handle owns its actors."""
+        from .media_widgets import Viewport
+        return Viewport(self, mesh, size, animation, orbit, lighting, background, kwargs)
+
+    def video(self, source=None, *, size=480, autoplay=True, loop=True, controls=True, **kwargs):
+        """Silent media playback from a local file or MediaSource. Close the handle on teardown."""
+        from .media_widgets import Video
+        return Video(self, source, size, autoplay, loop, controls, kwargs)
+
     def image(self, image=None, color=unreal.LinearColor(1, 1, 1, 1), size=unreal.Vector2D(64, 64),
               padding=(1,1), **kwargs: padding_align_fill_clip_tooltip_hidden_subclass):
         """添加图片控件。不传入image为空白；标量 size 在有贴图时按比例，无贴图时为正方形。"""

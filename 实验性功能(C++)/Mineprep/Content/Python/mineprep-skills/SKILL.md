@@ -39,6 +39,7 @@ Read only the sections relevant to the task, then inspect source as needed.
 | PropertyGroup metadata / native conditions | [property-metadata.md](property-metadata.md) | Metadata keys and Python declaration limits |
 | Multilingual UI / translation | [localization.md](localization.md) | Optional `i18n`, PropertyGroup translations and offline inspection |
 | NBT / schematic / procedural blocks / bake | [structure.md](structure.md), [pitfalls/structure.md](pitfalls/structure.md) | `Blocks`, `spawn_structure`, `Blocks.bake`, coordinates |
+| Sparse GPU animation textures (`Texture2DArray`) | [motion.md](motion.md) | `SparseMotion`, DX10 `.dds` `TC_HDR_F32`, Hermite/SLERP curves, Niagara & ISM/VAT WPO |
 | Low-poly and skeletal box modeling | [modelling.md](modelling.md) | `LowPolyModel`, `SkeletalModel`, groups, skinning, PNG UVs, GLB |
 | Terrain / biomes / composed buildings | [worldgenerator.md](worldgenerator.md) | WorldGenerator public API, batch building, grounding & placement |
 | Kept tool / callable Mod operations | [mods.md](mods.md) | Start from `mods/minimal.py` or `mods/template.py`; split as needed |
@@ -48,7 +49,7 @@ Read only the sections relevant to the task, then inspect source as needed.
 | VAT Tools | [pitfalls/vat.md](pitfalls/vat.md) | VAT bake / DA copy rules (specific to `mods/VAT_Tools/`) |
 | Delay / tick / worker threads | [parallel.md](parallel.md) | Game-thread callbacks, `retriggerable_delay`, avoid busy polling |
 | Connect / execute / inspect editor | [remote.md](remote.md) | MCP bridge (`run(loglevel=0)`), RE, UI debug, screenshots |
-| Blueprint CDO defaults / components | [blueprint-editing.md](../../../docs/blueprint-editing.md) | Child component templates, CDO compile quirks, reparenting |
+| Blueprint CDO / structs / enums / components | [blueprint-editing.md](../../../docs/blueprint-editing.md) | Child component templates, `UserDefinedStruct`/`Enum` access, CDO compile quirks, reparenting |
 | Optional C++ (`unreal.mineprep`) | [cpp.md](cpp.md) | Optional C++ helpers and Python fallback policy |
 
 ## Hard editor boundaries
@@ -66,10 +67,8 @@ Read only the sections relevant to the task, then inspect source as needed.
 - Prefer live verification in the running UE editor via MCP for scene, asset, material, Sequencer, Control Rig, physics, and UI work — using task-owned temporary assets/actors and restoring the user's editor state afterward. Keep offline tests strictly for pure-Python logic (parsing, indexing, math/curves, GLB/UV geometry) without building fake Unreal runtimes.
 - For visual or animation changes, inspect actual rendered/playback results rather than relying only on numeric checks.
 
-## Source map
+## Implementation and docs
 
-Public facade: `mineprep/__init__.py` → `handles` (scene/Sequencer handles), `rig` (Control Rig), `sequencer_tools`, `animation` (`AnimSequence` track writer), `mob/{body_rig,body_solver,physics_rig,physics_solver,face/}`, `widgets` / `modding` / `mixin` (UI, Mod lifecycle & function injections), `inventory` (localized Blocks/Items/Mobs catalog & generator refresh), `structure` / `structure_data` / `blockstates` / `importer` (blocks & NBT), `model/{glb,bevel,shaders,lowpoly,skeletal,assets}` / `mesh` (modeling, GLB, micro-bevel, HLSL shaders & baking), `prep` / `material_tools` (materials & textures), `parallel`, `localization`, `editor_tools`, `blueprint_libs`. `mcptools.py` implements the MCP bridge; `Source/Mineprep/` contains optional C++ bindings.
-
-## Documentation scope
-
-Keep reusable API usage and hard pitfalls in `mineprep-skills/`. Put internal solver notes in source docstrings, mod-specific details in mod `README.md`, and project handoffs, C++ line numbers, or sprint logs in project documentation (`docs/`, `ANIMATION_HANDOFF.md`).
+- Start at `mineprep/__init__.py` for public exports. The editor bridge is in `mcptools.py`, optional C++ helpers in `Source/Mineprep/`.
+- Load shipped rigs and master materials through `mineprep.mob.rig_assets`. Only developer tools ([rigs](../mineprep/dev/rigs/README.md), [materials](../mineprep/dev/materials/README.md)) rebuild them. Keep `mineprep.dev` out of normal imports.
+- Keep reusable workflows and pitfalls here. Put implementation details in code, mod usage in the mod README, and handoff notes in project docs. Leave change history to Git.

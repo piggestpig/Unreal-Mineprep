@@ -231,18 +231,21 @@ class LowPolyModel(_Group):
     for linear data maps) to bind an ordered `TextureCollection` via a cached MIC without
     recompiling the parent shader; pair with `TEXTURE_PIXEL_SHADER`, `PIXEL_ART_SHADER`, or
     custom HLSL prefixed by `COLLECTION_SAMPLER` / `VERTEX_COLLECTION_SAMPLER` (see `model/shaders.py`).
+    Set `max_wpo` (cm, > 0) to override `MaxWorldPositionOffsetDisplacement` on the cached MIC
+    so VSM per-instance shadow cache invalidation covers WPO displacement without recompiling shaders.
     """
     COLLECTION_SAMPLER = COLLECTION_SAMPLER
     VERTEX_COLLECTION_SAMPLER = VERTEX_COLLECTION_SAMPLER
     TEXTURE_PIXEL_SHADER = TEXTURE_PIXEL_SHADER
     PIXEL_ART_SHADER = PIXEL_ART_SHADER
 
-    def __init__(self, name='Model', *, pixel_shader=None, vertex_shader=None, textures=None, bounds_scale=None):
+    def __init__(self, name='Model', *, pixel_shader=None, vertex_shader=None, textures=None, bounds_scale=None, max_wpo=None):
         super().__init__(name)
         self.pixel_shader = pixel_shader
         self.vertex_shader = vertex_shader
         self.textures = list(textures) if textures is not None else []
         self.bounds_scale = bounds_scale
+        self.max_wpo = max_wpo
 
     def bake_skeletal(self, name=None, *, destination_path='/Game/mc/entity'):
         """Create a rigidly skinned Skeletal Mesh from this coloured box recipe."""
@@ -252,7 +255,7 @@ class LowPolyModel(_Group):
     @classmethod
     def from_blocks(cls, blocks, *, cell_size=1, cull=2, merge=3):
         from mineprep.structure import Blocks, _apply_cull, convert_to_packed_arrays
-        from mineprep.math_tools import decode_rotation
+        from mineprep.math_tools import quaternion_to_rotator
         if not isinstance(blocks, Blocks):
             raise TypeError('from_blocks requires Blocks')
         unit = float(_xyz(cell_size, 'cell_size', positive=True)[0])
@@ -260,7 +263,7 @@ class LowPolyModel(_Group):
             raise ValueError('cell_size must be scalar; cull and merge must be in 0..3')
         result = cls(blocks.name)
         for name, data in convert_to_packed_arrays(_apply_cull(blocks.copy_cells(), cull), merge=merge).items():
-            angles = np.asarray([decode_rotation(float(code)) for code in data['rot']])
+            angles = np.asarray([quaternion_to_rotator(*q) for q in data['rot']])
             result.add_many(name, data['pos'] * (unit / 100), scale=data['scale'] * unit,
                             pitch=angles[:, 0], yaw=angles[:, 1], roll=angles[:, 2])
         return result
@@ -346,14 +349,20 @@ class LowPolyModel(_Group):
                         actor.set_material(slot, material)
                     if draw.colored:
                         _write_custom_data(actor, _pack_custom_data(draw.parts))
+                        has_vs = _normalize_shader(self.vertex_shader) is not None
                         bscale = self.bounds_scale
-                        if bscale is None and _normalize_shader(self.vertex_shader) is not None:
+                        if bscale is None and has_vs:
                             bscale = 2.0
+                        props = {}
                         if bscale is not None:
                             bscale = float(_numbers(bscale, 'bounds_scale'))
                             if bscale <= 0:
                                 raise ValueError('bounds_scale must be positive')
-                            actor.set_editor_property('bounds_scale', bscale)
+                            props['bounds_scale'] = bscale
+                        if has_vs:
+                            props['evaluate_world_position_offset_in_ray_tracing'] = True
+                        if props:
+                            actor.set_editor_properties(props)
                     _attach(actor, anchors[path])
             # Commit poses only after all render batches have been populated.
             active = dict(self._walk())

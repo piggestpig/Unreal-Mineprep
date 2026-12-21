@@ -2,8 +2,47 @@
 import unreal
 
 
-def write_anim_tracks(anim, reference, animated_tracks, frame_count, *, float_curves=None, save=True):
-    """Write local bone transforms and float curves, including the terminal key."""
+def _transform_near_equal(a, b, *, pos_tol=1e-3, rot_tol=1e-6, scale_tol=1e-4):
+    """Compare two UE Transforms (translation in cm, quaternion rotation, 3D scale)."""
+    pa, pb = a.translation, b.translation
+    if abs(pa.x - pb.x) > pos_tol or abs(pa.y - pb.y) > pos_tol or abs(pa.z - pb.z) > pos_tol:
+        return False
+    qa, qb = a.rotation, b.rotation
+    dot = abs(qa.x * qb.x + qa.y * qb.y + qa.z * qb.z + qa.w * qb.w)
+    if (1.0 - min(1.0, dot)) > rot_tol:
+        return False
+    sa, sb = a.scale3d, b.scale3d
+    if abs(sa.x - sb.x) > scale_tol or abs(sa.y - sb.y) > scale_tol or abs(sa.z - sb.z) > scale_tol:
+        return False
+    return True
+
+
+def is_static_reference_track(transforms, ref_local, *, pos_tol=1e-3, rot_tol=1e-6, scale_tol=1e-4):
+    """Return True if every sampled transform matches the skeleton's local reference pose."""
+    if not transforms:
+        return True
+    return all(
+        _transform_near_equal(t, ref_local, pos_tol=pos_tol, rot_tol=rot_tol, scale_tol=scale_tol)
+        for t in transforms
+    )
+
+
+def write_anim_tracks(
+    anim,
+    reference,
+    animated_tracks,
+    frame_count,
+    *,
+    float_curves=None,
+    save=True,
+    prune_static_tracks=False,
+):
+    """Write local bone transforms and float curves, including the terminal key.
+
+    When ``prune_static_tracks=True``, bones that remain at their skeleton local reference
+    pose across all frames are omitted (UE evaluates omitted tracks at reference pose),
+    preserving both animated bones and constant non-reference poses (e.g. zombie raised arms).
+    """
     nframes = max(1, int(frame_count))
     nkeys = nframes + 1
     ctrl = anim.controller
@@ -15,12 +54,22 @@ def write_anim_tracks(anim, reference, animated_tracks, frame_count, *, float_cu
 
     # Pre-validate and prepare all bone tracks and float curves before mutating the sequence.
     prepared_bones = []
+    fallback_bone = None
     for name, entry in reference.items():
         transforms = animated_tracks.get(name)
         if transforms is None:
+            if prune_static_tracks:
+                if fallback_bone is None:
+                    fallback_bone = (name, [entry['local']] * nkeys)
+                continue
             transforms = [entry['local']] * nkeys
-        elif len(transforms) != nkeys:
-            raise ValueError(f'{name}: 采样键数 {len(transforms)} 与目标帧数 {nkeys} 不一致')
+        else:
+            if len(transforms) != nkeys:
+                raise ValueError(f'{name}: 采样键数 {len(transforms)} 与目标帧数 {nkeys} 不一致')
+            if prune_static_tracks and is_static_reference_track(transforms, entry['local']):
+                if fallback_bone is None:
+                    fallback_bone = (name, transforms)
+                continue
         positions, rotations, scales = [], [], []
         previous = None
         for transform in transforms:
@@ -42,6 +91,15 @@ def write_anim_tracks(anim, reference, animated_tracks, frame_count, *, float_cu
             raise ValueError(f'{name}: 曲线采样键数 {len(values)} 与目标帧数 {nkeys} 不一致')
         keys = [unreal.RichCurveKey(time=i / fps, value=float(v)) for i, v in enumerate(values)]
         prepared_curves.append((name, keys))
+
+    if prune_static_tracks and not prepared_bones and not prepared_curves and fallback_bone is not None:
+        name, transforms = fallback_bone
+        prepared_bones.append((
+            name,
+            [t.translation for t in transforms],
+            [t.rotation for t in transforms],
+            [t.scale3d for t in transforms],
+        ))
 
     ctrl.open_bracket('Write Mineprep AnimSequence', should_transact=False)
     try:

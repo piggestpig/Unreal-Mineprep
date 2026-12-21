@@ -13,6 +13,7 @@ from .protocol import (
     FACE3D_CORRECTIVE_MORPHS,
     FACE3D_MATERIAL_DRIVEN_CURVES,
     FACE3D_SLOT,
+    FACE3D_POST_ABP_PATH,
     FACE_BONES_ADVANCED,
     FACE_BONES_STANDARD,
     FACE_CURVES,
@@ -30,9 +31,7 @@ from .protocol import (
     normalize_face_mode,
     supported_face_curves,
 )
-from .solver import (
-    ensure_face3d_post_process_abp,
-)
+from ..rig_assets import load_anim_blueprint
 
 
 def setup_face_skeleton(
@@ -145,7 +144,7 @@ def setup_face_skeleton(
         if norm_mode == '3d':
             morph_names = {str(n) for n in (mesh.get_all_morph_target_names() or ())}
             if any(cm in morph_names for cm in FACE3D_CORRECTIVE_MORPHS):
-                abp = ensure_face3d_post_process_abp()
+                abp = load_anim_blueprint(FACE3D_POST_ABP_PATH)
                 abp_cls = abp.generated_class()
                 if mesh.get_editor_property('post_process_anim_blueprint') != abp_cls:
                     mesh.modify()

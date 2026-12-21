@@ -64,15 +64,21 @@ b.mirror('x', pivot=0.5)         # reflect, without keeping the original half
 
 These methods mutate `b` in place and return it (use `mineprep.Blocks('copy', b.copy_cells())` to keep a copy):
 
+- `fill(name, p0, p1, *, hollow=False, **props)`: fills the closed MC integer box `[p0, p1]` (solid or 6-face shell when `hollow=True`; passing `'air'` clears cells).
+- `replace(old, new, *, bounds=None, **props)`: replaces matching block name(s) (optional closed `bounds=(p0, p1)`; `new='air'` removes matching cells).
+- `paste(other, *, offset=(0, 0, 0), mode='replace')`: pastes another `Blocks` or sparse cell dict shifted by integer `offset` (`mode='replace'` overwrites, `'keep'` fills only empty cells; safe for `b.paste(b, offset=...)`).
+- `crop(p0, p1)`: keeps only cells inside the closed box `[p0, p1]`.
 - `rotate(rotation=90, *, pivot=(0, 0, 0))`: multiples of 90°; positive turns map north → east → south → west around an MC cell-center pivot.
 - `mirror(axis='x', *, pivot=0)`: reflects across an `'x'` (east↔west) or `'z'` (north↔south) plane in cell-center coordinates (integer or half-integer `pivot`), flipping door hinges and stair corners.
 - `connect(*, families=None, positions=None)`: recomputes `'fence'`, `'gate'`, `'pane'`, `'wall'`, and `'stairs'` states in place (`connect_fences()` is the fence/pane/iron-bars subset). Neither `spawn_structure` nor `bake` calls `connect()` implicitly.
 - State-only helpers: `mineprep.rotate_state(name, props, turns=1)` and `mineprep.mirror_state(name, props, axis='x')` return new property dicts. Offline code can also call `mineprep.blockstates.connect(cells, is_full_cube=..., families=..., positions=...)`, `rotate_cells`, and `mirror_cells`.
 
+> For heavy bounded voxel sculpting (`Builder` / `Selection` booleans, `ellipsoid`, `tube`, `extrude`, 3D noise `paint`), image-to-pixel-art (`image_structure`), or 3D mesh voxelization (`mesh_structure`), use `mods.WorldGenerator.api` and convert back via `to_blocks()` / `from_blocks()`.
+
 ## Offline batch math
 
 `mineprep.math_tools` requires NumPy but no Unreal. In the editor, the same helpers are
-exposed as `mineprep.boxes_to_packed`, `encode_rotation` and `decode_rotation`.
+exposed as `mineprep.boxes_to_packed`, `rotator_quaternion` and `quaternion_to_rotator`.
 
 `mineprep.math_tools.partition_types(names, counts, groups=1, *, max_types=None)` returns tuples of
 `(original_type_ids, instance_count)`. It minimizes `sum(types * instances)`
@@ -83,21 +89,22 @@ original palette, including zero-count entries; all-zero input returns `()`.
 to fit; the same cost is minimized under that limit. The default is uncapped.
 
 ```python
-from mineprep.math_tools import boxes_to_packed, encode_rotation
+from mineprep.math_tools import boxes_to_packed
 payload = boxes_to_packed(
     coords=[[0, 0, 0]], sizes=[4, 1, 1],
-    rot=encode_rotation(pitch=0, yaw=90, roll=90))
-# pos=[[200,50,50]], rot=[20], local scale=[[1,1,4]]
+    rot=(0, 90, 90))
+# pos=[[200,50,50]], rot=[[x,y,z,w]] (unit quaternion), local scale=[[1,1,4]]
 ```
 
 `coords` is a triple or `[N,3]` in MC XYZ; `sizes` is a positive scalar,
-triple or `[N,3]` in MC world axes; `rot` is a scalar or `[N]` encoded code.
+triple or `[N,3]` in MC world axes; `rot` is `None` (identity quaternion),
+UE Euler `(pitch,yaw,roll)` / `[N,3]` in degrees, or quaternion `(x,y,z,w)` / `[N,4]`.
 `origin=(0,0,0)` is a UE XYZ translation in cm; `block_size=100` is positive.
-The returned dict has contiguous float32 `pos[N,3]`, `rot[N]`, `scale[N,3]`.
+The returned dict has contiguous float32 `pos[N,3]`, `rot[N,4]` (unit quaternion), `scale[N,3]`.
 Empty `[0,3]` coordinates return empty arrays. Invalid shapes, non-finite values,
-non-positive extents and invalid codes raise `ValueError`. Negative yaw is for
-unmerged unit cells, not a stretched world-aligned box. Decode returns
-`(pitch,yaw,roll)`; pass those values to named Rotator arguments.
+non-positive extents, scale `> 65535`, zero quaternions, and non-right-angle rotations
+with anisotropic box sizes raise `ValueError`. `quaternion_to_rotator(x, y, z, w)` returns
+`(pitch, yaw, roll)`; pass those values to named Rotator arguments.
 
 **Rotation mapping after mesh bake** (geometry already remapped into UE):
 
@@ -135,15 +142,16 @@ Bakes `b` into a single saved `unreal.StaticMesh` (default `/Game/mc/baked`) wit
 ## `spawn_structure` pipeline
 
 ```text
-NBT/schem or Blocks → sparse cells → cull
-         → convert_to_packed_arrays
-         → import_block
-         → batched add_instances (ISM)  or structure_to_tex → PCG/Niagara
+NBT/schem or Blocks → sparse cells → cull → convert_to_packed_arrays ─┐
+                                                                      ├→ resolve mesh / import_block → ISM or structure_to_tex → PCG/Niagara
+Free instance dict {model/asset/StaticMesh: packed | [Transform]} ────┘
 ```
 
 ISM and PCG/Niagara both start from packed arrays. ISM then turns each model into `unreal.Transform` in batches of 8192 and calls `add_instances`. `spawn_blocks` and `Blocks.types()` still take a full transform list.
 
-`Blocks` (`add` / `connect` / `types()`) is the public cell container. PCG (`gpu=1`) and Niagara (`gpu=2`) use packed arrays, not `types()`. One cell can expand to multiple meshes via `structure_parts`. Never place `oak_fence_side` as its own grid cell.
+`Blocks` (`add` / `fill` / `replace` / `paste` / `crop` / `connect` / `types()`) is the public integer-grid cell container. PCG (`gpu=1`) and Niagara (`gpu=2`) use packed arrays, not `types()`. One cell can expand to multiple meshes via `structure_parts`. Never place `oak_fence_side` as its own grid cell.
+
+**Free-form instances (arbitrary 3D rotations & fractional coordinates):** pass a `dict` directly as `source` to `spawn_structure(payload_map, gpu=0/1/2, groups=...)`, where keys are MC block names, UE `/Game/...` (or `/Engine/...`) StaticMesh asset paths, or `unreal.StaticMesh` objects, and values are either validated packed dicts (`{'pos': (N,3), 'rot': (N,4), 'scale': (N,3)}`) or `[unreal.Transform]` lists. `cull`, `merge`, and `repair_trapdoors` must remain default (`0`/`False`) for free-form dicts; `center=True` shifts a copy of `pos` to its bottom-center without mutating caller arrays.
 
 **Placement defaults:** `spawn_structure(..., name='', center=False, repair_trapdoors=False)` (or `blocks.spawn(...)`) preserves grid coordinates for both files and `Blocks`; `loc` is the position of the MC origin cell's minimum corner. `center=True` anchors the original logical grid bounds at their bottom-center before culling or merging. `repair_trapdoors=True` opts into neighbour-based facing repair for faulty file exports.
 
@@ -154,27 +162,38 @@ ISM and PCG/Niagara both start from packed arrays. ISM then turns each model int
 - `cull=2`: complete opaque blocks occlude other complete blocks; complete transparent blocks only occlude the same type (water uses its same-fluid interior rule).
 - `cull=3`: mode 2 + drops AABB side and bottom boundary blocks (keeps top).
 
-**Merge** (after cull; only **full cubes**, not leaves/stairs/fences/…): greedy meshing per `(model, rot_id)` for rotation codes 0–23. A negative yaw stays 1×1×1 and is not merged.  
+**Merge** (after cull; only **full cubes**, not leaves/stairs/fences/…): greedy meshing per `(model, axis-aligned basis)` for the 24 right-angle cube orientations. Non-right-angle rotations stay 1×1×1 and are not merged; merged extents exceeding `65535` along any axis are split automatically.
 `merge=0` off; `1` 1D runs (X→Z→Y); `2` 2D quads per Y layer; `3` 2D then stack +Y.  
 Instance **location** = world box center (UE), independent of rotation;
-**Scale3D** = world extents permuted into the model's local axes; same `rot_id`.
+**Scale3D** = world extents permuted into the model's local axes; same unit quaternion `rot`.
 There is no bottom-pivot translation or extra half-cell adjustment after packing.
 
-**GPU BRT:** RGB = local scale (X,Y,Z) in **block multiples** (e.g. 3 = three blocks). **A** is a rotation code: integer **0–23** (`id = up * 4 + twist`, see `mineprep/math_tools.py`) or a **negative UE yaw in degrees** (pure horizontal rotation; `0°` stays `0`). Sample with nearest filtering. Decode negatives before indexing `Rotation[24]`.
+**GPU BRT (`TC_HDR_F32` / `RGBA32F`, `TF_NEAREST`, `TA_CLAMP`, no mipmaps):** bit-packed with `+ 0x00800000u` exponent bias (so all packed floats are normal fp32 with exponent in `[1, 128]`, immune to FTZ and NaN canonicalization):
+- High 16 bits of `R, G, B, A`: unit quaternion `(qx, qy, qz, qw)` as `half4` (`normalize()` restores all 24 cube right-angle rotations with zero error and supports arbitrary 3D rotations).
+- Low 16 bits of `R, G, B`: local scale base `(sx, sy, sz)` as `half3` (`<= 2048` preserves fractional precision; `> 2048` stores the floor `half`).
+- Low 16 bits of `A`: `uint16` 3×5-bit integer compensation (`rx | (ry << 5) | (rz << 10)`, each `0..31`; supports exact integer scales up to `65504 + 31 = 65535` on all three axes simultaneously; bit 15 reserved `0`).
 
-**GPU BPT:** RGB = location in meters (`cm/100`, may be fractional; merged centers are often `*.5`); A = mesh type index (`<0` = empty).
+**GPU BPT (`TC_HDR_F32` / `RGBA32F`):** RGB = location in meters (`cm/100`, may be fractional; merged centers are often `*.5`); A = mesh type index (`<0` = empty).
 
-Current encoding is `bpt-brt-f32-3`: BPT locations are cell/box centers.
+Current encoding is `bpt-brt-f32-4`: BPT locations are cell/box centers.
 Hand-authored block meshes must use the same cell-center frame, including partial models.
 
-PCG sampling after merge:
+PCG / Niagara BRT unpacking HLSL (use integer `Load` or nearest sampling; never bilinear filter):
 
 ```hlsl
 // PosTex: do not use int3 — merged centers are often 1.5 etc.
 float3 Position = PosColor.xyz * BlockSize;  // BlockSize=100 → cm
-Out_SetScale(..., RotColor.xyz);             // already a multiple; or BlockSize*RotColor.xyz/100 when BlockSize==100
-// RotColor.a < 0 is yaw degrees; 0..23 indexes Rotation[24]. Do not add 0.5 before the sign test.
-Out_SetRotation(..., BlockOrientation(RotColor.a));
+
+uint4 Bits = asuint(RotColor) - 0x00800000u;
+float4 Orientation = normalize(f16tof32(Bits >> 16));
+uint   Comp  = Bits.w & 0xFFFFu;
+float3 Scale = f16tof32(Bits.xyz & 0xFFFFu) + float3(
+    float( Comp        & 31u),
+    float((Comp >>  5) & 31u),
+    float((Comp >> 10) & 31u)
+);
+Out_SetScale(..., Scale);
+Out_SetRotation(..., Orientation);
 ```
 
 `int3(PosColor.xyz)*BlockSize` truncates merged centers → misaligned / thin / overlapping instances.

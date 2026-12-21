@@ -2,6 +2,10 @@
 
 要把模型放进关卡并添加动作，见 [UE 动画制作速查](../MCAnimConverter/QUICKSTART.md)。
 
+勾选「放置NPC」后，单选有本地 Java GLB 和内置动作集的生物即可放置。风格列表随动作集变化。NPC 默认使用一体模型，「尝试头身分离」与普通生物分别记忆。自定义保存名称不会改变物种的移动方式。
+
+脚本可用 `mineprep.spawn_mob('pig', npc=True)` 直接放置内置生物。需要导入选项时用 `from mods.VanillaMobLoader import api` 后调用 `api.spawn('zombie', npc=True, face='2d', try_split_head=True)`，返回异步任务。
+
 面板通过 CEM 目录浏览。默认勾选「优先使用层级模型（Java GLB）」，单选时优先导入匹配的本地 GLB。多选、取消勾选或文件缺失时使用 CEM。已有 GLB 导入失败时会显示文件路径与错误。
 
 Java GLB 清单中的编辑骨架配置由 [HUMANOIDS](java_models.py) 与 [QUADRUPEDS](java_models.py) 统一管理：`HUMANOIDS` 中的 31 个人形模型（含无独立双臂的折叠抱臂系 `villager`、`villager_baby`、`wandering_trader`、`witch`，以及上肢已挂在 `body` 下的 `copper_golem`）默认使用 `biped` 编辑骨架（`body` 和 `pelvis` 的参考枢轴都位于两髋中点，头、双臂与抱臂跟随 `body`，双腿跟随 `pelvis`）；`QUADRUPEDS`（37 个四足及其幼体：在首批 30 个常见扁平四足基础上纳入 `camel`、`camel_baby`、`horse`、`horse_baby`、`armadillo`、`armadillo_baby` 与 `ravager`）默认使用 `quadruped_edit` 编辑骨架（`pelvis` 与 `body` 共置于后髋中心对称线高度，前腿及附着在 `root` 下的 `head` / `head_parts` / `neck` / `hump` / `upper_body` / `left_chest` / `right_chest` / `egg_belly` 跟随 `body`，已有层级如 `head_parts -> head`、`neck -> head` 与 `body -> tail` 保持原父子连接，后腿及挂在 `root` 下的 `tail` / `tail1` 跟随 `pelvis`，`tail2` 挂在 `tail1` 下；另注：`armadillo` / `armadillo_baby` 在 `root` 下保留原版卷壳节点 `cube`，默认展开态预览时会遮挡躯干与四肢，属已知限制）。模组导入时从原版 GLB 生成对应骨架，默认网格名为 `SKM_<Name>`。脚本传 `edit_rig=False` 可导入原版 Java 扁平层级，未指定名称时使用 `_Raw` 后缀。需要并存 Java 与 CEM 输出时，为另一份指定独立的 `name`。

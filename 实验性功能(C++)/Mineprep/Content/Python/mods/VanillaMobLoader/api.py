@@ -211,7 +211,13 @@ def _prepare_build(catalog, keys, save_path, name, layer_expansion, random_scale
         else:
             effective_extrude = extrude_mode
     auto_name = composition.automatic_name(entries, effective_face, effective_bend, bevel_px, effective_extrude)
+    raw_auto_name = composition.automatic_name(entries, face_mode, bend_mode, bevel_px, extrude_mode)
     folder, resolved_name = composition.destination(save_path, name or auto_name)
+    default_save_dir = str(composition.DEFAULT_SAVE_PATH).rstrip('/')
+    req_save_dir = str(save_path or '').rstrip('/')
+    default_destination = (req_save_dir == default_save_dir) and (
+        not explicit_name or resolved_name in (auto_name, raw_auto_name)
+    )
     entry = entries[0] if model else composition.aggregate_entry(entries, resolved_name, layer_expansion, random_scale, bevel_px)
     asset_name = resolved_name + '_Raw' if profile and not edit_rig and not explicit_name else resolved_name
     recipe = f'{entry.key}:{rig_profile}' if rig_profile else entry.key
@@ -236,7 +242,116 @@ def _prepare_build(catalog, keys, save_path, name, layer_expansion, random_scale
                 rig_profile=rig_profile, source=source, entry=entry, recipe=recipe, label=label, keys=keys,
                 face_mode=effective_face, face_spec=face_spec, face_options=norm_face_opts, face_warning=face_warning,
                 bend_mode=effective_bend, bend_warning=bend_warning, bevel=bevel_px,
-                extrude_mode=effective_extrude, extrude_warning=extrude_warning)
+                extrude_mode=effective_extrude, extrude_warning=extrude_warning,
+                default_destination=default_destination, custom_face_options=bool(face_options))
+
+
+def resolve_builtin_library_mesh_path(spec, *, try_split_head=None):
+    """若本次导入选项与内置生物库完全一致且未指定自定义目标，返回内置 ``SKM_*`` 资产路径以直接复用。"""
+    if spec.get('source') != 'java_glb' or not spec.get('model'):
+        return None
+    if not spec.get('default_destination', False):
+        return None
+    if float(spec.get('bevel', 0.0) or 0.0) > 0.0:
+        return None
+    if spec.get('extrude_mode', 'none') != 'none':
+        return None
+    if spec.get('custom_face_options', False):
+        return None
+
+    raw_model_path = spec['model'][0]
+    mob_id = raw_model_path.stem
+    if mob_id.endswith('_baby'):
+        return None
+
+    expected_profile = java_models.edit_profile(raw_model_path.name)
+    if spec.get('rig_profile') != expected_profile:
+        return None
+
+    face_mode = spec.get('face_mode', 'none')
+    expected_face = '2d' if spec.get('face_spec') is not None else 'none'
+    if face_mode != expected_face:
+        return None
+
+    effective_split = (
+        bool(face_mode != 'none' and expected_profile == 'biped')
+        if try_split_head is None
+        else bool(try_split_head)
+    )
+    if effective_split:
+        return None
+
+    bend_mode = spec.get('bend_mode', 'none')
+    if bend_mode == 'none':
+        skm_name = f'SKM_{mob_id}'
+    elif mob_id in ('player', 'player_slim') and bend_mode in ('smooth', 'sharp', 'segment'):
+        skm_name = f'SKM_{mob_id}_{bend_mode.capitalize()}'
+    else:
+        return None
+
+    if expected_profile == 'biped':
+        category = 'Biped'
+    elif expected_profile == 'quadruped_edit':
+        category = 'Quadruped'
+    else:
+        category = 'Other'
+
+    from .skeleton_compat import DEFAULT_LIBRARY_ROOT
+    return f'{DEFAULT_LIBRARY_ROOT}/{category}/{mob_id}/{skm_name}'
+
+
+def inspect_build_asset_status(
+    catalog,
+    entry_keys,
+    *,
+    save_path=composition.DEFAULT_SAVE_PATH,
+    name='',
+    prefer_java=True,
+    edit_rig=True,
+    try_split_head=None,
+    face='none',
+    face_options=None,
+    bend='none',
+    bevel=0.0,
+    extrude='none',
+    asset_exists=None,
+):
+    """快速预判当前选择与参数将会复用内置库、复用已有资产还是新导入模型。
+
+    返回 `(status, asset_name, asset_path)`，其中 `status` 为 `'builtin' | 'existing' | 'import' | 'conflict'`。
+    """
+    keys = [entry_keys] if isinstance(entry_keys, str) else list(entry_keys or ())
+    if not keys or catalog is None:
+        return 'none', '', ''
+    spec = _prepare_build(
+        catalog, keys, save_path, name, 0.01, 0.001,
+        prefer_java, edit_rig, 'keep_first',
+        face=face, face_options=face_options, bend=bend, bevel=bevel, extrude=extrude,
+    )
+    checker = asset_exists
+    if checker is None:
+        import unreal
+        checker = unreal.EditorAssetLibrary.does_asset_exist
+
+    builtin_path = resolve_builtin_library_mesh_path(spec, try_split_head=try_split_head)
+    if builtin_path and checker(builtin_path):
+        return 'builtin', builtin_path.rsplit('/', 1)[-1], builtin_path
+
+    dest_name = f"SKM_{spec['asset_name']}"
+    dest_path = f"{spec['folder']}/{dest_name}"
+    if checker(dest_path):
+        if asset_exists is not None:
+            return 'existing', dest_name, dest_path
+        from . import importer
+        try:
+            importer.composition_target(
+                spec['recipe'], spec['folder'], spec['asset_name'],
+                spec['source'], spec['keys'], reload=False,
+            )
+            return 'existing', dest_name, dest_path
+        except ValueError:
+            return 'conflict', dest_name, dest_path
+    return 'import', dest_name, dest_path
 
 
 def _build_entity_step(job, catalog, spec, *, layer_expansion, random_scale,
@@ -267,6 +382,27 @@ def _build_entity_step(job, catalog, spec, *, layer_expansion, random_scale,
     extrude_tag = extrude_mode if extrude_mode != 'none' else ''
     face_curves = tuple(supported_face_curves(face_spec, face_mode, face_options)) if face_mode != 'none' else ()
     display_name = str(names.text(entry.name))
+    warnings = [w for w in (spec.get('face_warning'), spec.get('bend_warning'), spec.get('extrude_warning')) if w]
+    if not reload and not rebuild_physics:
+        builtin_path = resolve_builtin_library_mesh_path(spec, try_split_head=try_split_head)
+        if builtin_path and unreal.EditorAssetLibrary.does_asset_exist(builtin_path):
+            from mineprep.model.assets import COMPLETE
+            builtin_mesh = unreal.load_asset(builtin_path)
+            if (
+                isinstance(builtin_mesh, unreal.SkeletalMesh)
+                and unreal.EditorAssetLibrary.get_metadata_tag(builtin_mesh, COMPLETE) == '1'
+            ):
+                job.progress(str(mineprep.i18n('复用内置生物库 · {name}', 'Reusing built-in library · {name}').format(
+                    name=display_name)))
+                return dict(
+                    mesh=builtin_mesh, warnings=warnings, path=builtin_mesh.get_path_name(), name=display_name,
+                    mob_id=model[0].stem,
+                    full_mesh=builtin_mesh, head_mesh=None,
+                    physics_asset=builtin_mesh.get_editor_property('physics_asset'),
+                    head_physics_asset=None,
+                    reused=True, reused_builtin=True, source=source, rig_profile=spec['rig_profile'],
+                    face_mode=face_mode, bend_mode=bend_mode, bevel=bevel_px, extrude_mode=extrude_mode,
+                )
     pa_snapshot = None
     if use_physics and not rebuild_physics:
         pa_snapshot = physics_mod.snapshot_existing_physics_assets(folder, asset_name)
@@ -274,7 +410,6 @@ def _build_entity_step(job, catalog, spec, *, layer_expansion, random_scale,
         name=display_name, source=spec['label'])))
     target = importer.composition_target(recipe, folder, asset_name, source, keys, reload)
     mesh = target[2]
-    warnings = [w for w in (spec.get('face_warning'), spec.get('bend_warning'), spec.get('extrude_warning')) if w]
     raw_model_path = model[0] if model else None
     source_current = False
     if model:
@@ -425,6 +560,7 @@ def _build_entity_step(job, catalog, spec, *, layer_expansion, random_scale,
     )
     warnings.extend(phys_info['warnings'])
     return dict(mesh=mesh, warnings=warnings, path=mesh.get_path_name(), name=display_name,
+                mob_id=raw_model_path.stem if model else None,
                 full_mesh=full_mesh, head_mesh=head_mesh,
                 physics_asset=phys_info['physics_asset'],
                 head_physics_asset=phys_info['head_physics_asset'],
@@ -466,15 +602,30 @@ def build_entity(catalog, entry_keys, *, save_path=composition.DEFAULT_SAVE_PATH
     return _start(lambda job: _serialized_build(operation, job), cache, stall_timeout, on_progress, on_stall, on_done)
 
 
+def place_built_npc(result, *, placement, scale, anim_set, style, label=None, require_anim=True):
+    """Use the source species even if the user renamed the imported mesh."""
+    from mineprep.mob import npc
+    return npc.place_npc(
+        result['mesh'], mob_id=result['mob_id'], head_mesh=result['head_mesh'],
+        placement=placement, scale=scale, anim_set=anim_set, style=style,
+        label=str(label) if label is not None else result['name'],
+        require_anim=require_anim, select=True,
+    )
+
+
 def spawn(entity, *, catalog=None, refresh=False, scale=1.0, target=None, label=None,
           save_path=composition.DEFAULT_SAVE_PATH, name='',
           layer_expansion=0.01, random_scale=0.001, reload=False,
           prefer_java=True, edit_rig=True, try_split_head=None, face='none', face_options=None,
           bend='none', bevel=0.0, extrude='none',
           physics=True, rebuild_physics=False,
+          npc=False, anim_style='default', require_anim=True,
           conflict_policy='error', cache=CACHE, stall_timeout=10,
           on_progress=None, on_conflict=None, on_stall=None, on_done=None):
-    """按英文 ID（或目录 key / 组合列表）在内部完成目录查找、构建并放置 Actor，返回任务句柄。"""
+    """按英文 ID（或目录 key / 组合列表）在内部完成目录查找、构建并放置 Actor，返回任务句柄。
+
+    当 ``npc=True`` 时，校验目标为单个活体生物且有已打包 NPC 动画集后，放置 ``通用NPC`` 实例。
+    """
     import unreal
     from mineprep.model.bevel import normalize_bevel
     from mineprep.mob.face import normalize_face_mode, normalize_face_options
@@ -488,7 +639,8 @@ def spawn(entity, *, catalog=None, refresh=False, scale=1.0, target=None, label=
     extrude_mode = normalize_extrude_mode(extrude)
     if face_options:
         normalize_face_options(face_options)  # validate early; template defaults merge in _prepare_build
-    split_head_flag = None if try_split_head is None else bool(try_split_head)
+    npc_mode = bool(npc)
+    split_head_flag = (False if npc_mode else None) if try_split_head is None else bool(try_split_head)
     scale = float(scale)
     if not math.isfinite(scale) or scale <= 0:
         raise ValueError('Scale must be positive')
@@ -515,6 +667,26 @@ def spawn(entity, *, catalog=None, refresh=False, scale=1.0, target=None, label=
             save_path, name, layer_expansion, random_scale, prefer_java, edit_rig, conflict_policy,
             face=face_mode, face_options=face_options, bend=bend_mode, bevel=bevel_px, extrude=extrude_mode,
         )
+        npc_anim_set_path = None
+        if npc_mode:
+            from mineprep.mob import npc as npc_mod
+            ok, reason, npc_anim_set_path = npc_mod.check_catalog_npc_support(
+                spec['entries'],
+                prefer_java=prefer_java,
+                require_anim=require_anim,
+                java_root=mineprep.paths.glb or '',
+            )
+            if not ok:
+                reason_map = {
+                    'multi_select': '暂不支持多选组合放置 NPC',
+                    'non_mob': '非生物实体不支持作为 NPC 放置',
+                    'need_java_rig': '放置 NPC 需要开启 prefer_java 层级骨架',
+                    'missing_glb': '缺少对应的本地 Java GLB，无法放置 NPC',
+                    'missing_anim': '该生物暂无可用的已打包 NPC 动画',
+                }
+                raise ValueError(reason_map.get(reason, f'无法放置为 NPC: {reason}'))
+            if not spec['model'] or (not edit_rig and java_models.edit_profile(spec['model'][0].name)):
+                raise ValueError('放置 NPC 需要适配的 Java 骨架，请开启 edit_rig')
         result = yield from _build_entity_step(
             job, active_catalog, spec,
             layer_expansion=layer_expansion, random_scale=random_scale,
@@ -523,10 +695,16 @@ def spawn(entity, *, catalog=None, refresh=False, scale=1.0, target=None, label=
             conflict_policy=conflict_policy, on_conflict=on_conflict,
         )
         job.progress(str(mineprep.i18n('放置 {name}', 'Placing {name}').format(name=result['name'])))
-        actor = importer.place(result['mesh'], scale=scale, target=target, head_mesh=result['head_mesh'])
-        if label is not None:
-            actor.set_actor_label(str(label))
-        return dict(result, actor=actor)
+        if npc_mode:
+            actor = place_built_npc(
+                result, placement=target, scale=scale, anim_set=npc_anim_set_path,
+                style=anim_style, label=label, require_anim=require_anim,
+            )
+        else:
+            actor = importer.place(result['mesh'], scale=scale, target=target, head_mesh=result['head_mesh'])
+            if label is not None:
+                actor.set_actor_label(str(label))
+        return dict(result, actor=actor, npc=npc_mode)
 
     return _start(lambda job: _serialized_build(operation, job), cache, stall_timeout, on_progress, on_stall, on_done)
 
@@ -581,3 +759,236 @@ def _build_cem(job, catalog, entries, keys, entry, target, expansion, random_sca
 def cancel_all():
     for job in tuple(_jobs):
         job.cancel()
+
+
+class _SyncStore:
+    def __init__(self, cache):
+        self.cache = cache
+        self.unsaved = False
+
+
+class _SyncJob:
+    """仅用于本地 Java GLB 的同步构建上下文（无网络 I/O，不依赖后台线程）。"""
+
+    def __init__(self, cache=CACHE, on_progress=None):
+        self.store = _SyncStore(cache)
+        self._on_progress = on_progress
+
+    def progress(self, text):
+        if self._on_progress:
+            self._on_progress(text)
+
+    def check(self):
+        return None
+
+
+class _LocalJavaCatalog:
+    """离线兜底目录：在尚未下载 CEM catalog.json 时，仅凭 java_models.json 提供 Entry 元数据。"""
+
+    def __init__(self, version, entries):
+        self.version = str(version or '?')
+        self.entries = list(entries)
+        self.by_key = {e.key: e for e in self.entries}
+
+
+def _load_java_manifest_data():
+    import json
+    from pathlib import Path
+    path = Path(__file__).with_name('java_models.json')
+    if not path.is_file():
+        return '?', {}
+    data = json.loads(path.read_text(encoding='utf-8'))
+    return str(data.get('version', '?')), dict(data.get('models') or {})
+
+
+def resolve_local_java_key(mob_id, *, baby=False, manifest=None):
+    """在 `java_models.json` 中解析物种对应的 `(catalog_key, glb_filename, is_real_baby)`。
+
+    - `baby=True` 时优先匹配真实 `<base>_baby.glb`（返回 `is_real_baby=True`），
+      否则回退匹配成年 `<base>.glb`（返回 `is_real_baby=False`，供头身分离大头幼崽或缩放回退使用）。
+    - `baby=False` 时精确匹配 `<mob_id>` / 去弯曲后缀 `<base>` 或目录 `entry_id`（如 `dragon`）。
+    """
+    import json
+    import re
+    from pathlib import Path
+
+    raw = str(mob_id or '').strip().casefold()
+    if not raw:
+        return None
+    if raw.startswith('minecraft:'):
+        raw = raw[len('minecraft:'):]
+    if raw.startswith('skm_'):
+        raw = raw[4:]
+    raw = re.sub(r'_(smooth|sharp|segment)$', '', raw)
+    raw = re.sub(r'_(2d|3d|raw|extrude\w*|bevel\d+(?:_\d+)?)$', '', raw)
+    raw = re.sub(r'_body$', '', raw)
+    aliases = {'steve': 'player', 'alex': 'player_slim', '史蒂夫': 'player', '玩家': 'player', '爱丽克丝': 'player_slim'}
+    raw = aliases.get(raw, raw)
+
+    table = manifest if manifest is not None else _load_java_manifest_data()[1]
+    if not table:
+        return None
+
+    by_stem = {}
+    by_id = {}
+    for key, filename in table.items():
+        stem = Path(str(filename)).stem.casefold()
+        by_stem.setdefault(stem, (key, str(filename)))
+        try:
+            parts = json.loads(key)
+            if isinstance(parts, list) and len(parts) == 3 and parts[2]:
+                by_id.setdefault(str(parts[2]).casefold(), (key, str(filename)))
+        except Exception:
+            pass
+
+    if raw.endswith('_baby'):
+        base = raw[:-5]
+        want_baby = True
+    elif raw.startswith('baby_'):
+        base = raw[5:]
+        want_baby = True
+    else:
+        base = raw
+        want_baby = bool(baby)
+
+    if want_baby:
+        baby_stem = f'{base}_baby'
+        hit = by_stem.get(baby_stem) or by_id.get(baby_stem)
+        if hit is not None:
+            return hit[0], hit[1], True
+        # No dedicated baby GLB; return adult entry with is_real_baby=False
+        adult = by_stem.get(base) or by_id.get(base)
+        if adult is not None:
+            return adult[0], adult[1], False
+        return None
+
+    hit = by_stem.get(base) or by_id.get(base)
+    if hit is not None:
+        return hit[0], hit[1], hit[1].casefold().endswith('_baby.glb')
+    return None
+
+
+def _local_java_catalog_for_key(catalog_key, filename, *, cache=CACHE):
+    import json
+    from pathlib import Path
+    from .catalog import Entry
+
+    cached = AssetStore(cache).cached_catalog()
+    if cached is not None and catalog_key in cached.by_key:
+        return cached
+    version, _ = _load_java_manifest_data()
+    try:
+        cat, parent, entry_id = json.loads(catalog_key)
+    except Exception:
+        cat, parent, entry_id = 'Regular', '', Path(filename).stem
+    stem = Path(filename).stem
+    if stem.endswith('_baby'):
+        base_words = stem[:-5].replace('_', ' ').title()
+        en_name = f'Baby {base_words}'
+    else:
+        en_name = stem.replace('_', ' ').title()
+    entry = Entry(
+        key=catalog_key,
+        id=str(entry_id or stem),
+        name=en_name,
+        category=str(cat or 'Regular'),
+        group='',
+        parent_key='',
+        parent_name=str(parent or ''),
+        model='',
+        filename=f'{entry_id or stem}.jem',
+        description='',
+        textureless=False,
+        translations=names.translations(en_name),
+        search_text=stem,
+    )
+    return _LocalJavaCatalog(version, [entry])
+
+
+def can_split_local_java(catalog_key, *, filename='', edit_rig=True, cache=CACHE) -> bool:
+    """纯 Python 预检本地 Java GLB 是否可干净拆出头/身两份网格体（不导入任何 UE 资产）。"""
+    from pathlib import Path
+    from .gltf import split_head
+
+    if not filename:
+        _, table = _load_java_manifest_data()
+        filename = table.get(catalog_key, '')
+    if not filename:
+        return False
+    glb_root = mineprep.paths.glb
+    glb_path = (Path(glb_root) / filename) if glb_root else None
+    if glb_path is None or not glb_path.is_file():
+        return False
+    profile = java_models.edit_profile(glb_path.name) if edit_rig else None
+    try:
+        prepared = java_models.import_source(glb_path, cache, profile)
+        split_head(prepared.read_bytes())
+        return True
+    except (OSError, ValueError):
+        return False
+
+
+def build_local_java_sync(
+    catalog_key,
+    *,
+    filename='',
+    save_path=composition.DEFAULT_SAVE_PATH,
+    name='',
+    edit_rig=True,
+    try_split_head=False,
+    face='auto',
+    bend='none',
+    bevel=0.0,
+    extrude='none',
+    physics=True,
+    reload=False,
+    cache=CACHE,
+    on_progress=None,
+):
+    """同步构建或复用单个本地 Java GLB 生物资产（零网络请求，供 `spawn_mob` 注入同步调用）。"""
+    global _building
+    from pathlib import Path
+
+    if _building:
+        raise RuntimeError('VanillaMobLoader 正在导入其他生物，请稍后再试')
+    if not filename:
+        _, table = _load_java_manifest_data()
+        filename = table.get(catalog_key, '')
+    if not filename:
+        raise ValueError(f'本地 Java 清单中未找到条目: {catalog_key}')
+
+    glb_root = mineprep.paths.glb
+    glb_path = (Path(glb_root) / filename) if glb_root else None
+    if glb_path is None or not glb_path.is_file():
+        raise FileNotFoundError(f'缺少本地 Java GLB 文件: {glb_path or filename}')
+
+    catalog = _local_java_catalog_for_key(catalog_key, filename, cache=cache)
+    eff_face = face
+    if str(face or '').strip().casefold() == 'auto':
+        eff_face = '2d' if java_models.face_spec_for(glb_path) is not None else 'none'
+
+    spec = _prepare_build(
+        catalog, [catalog_key], save_path, name, 0.01, 0.001,
+        True, bool(edit_rig), 'keep_first',
+        face=eff_face, bend=bend, bevel=bevel, extrude=extrude,
+    )
+    if spec.get('source') != 'java_glb' or not spec.get('model'):
+        raise FileNotFoundError(f'无法定位本地 Java GLB: {catalog_key}')
+
+    job = _SyncJob(cache=cache, on_progress=on_progress)
+    _building = True
+    try:
+        gen = _build_entity_step(
+            job, catalog, spec,
+            layer_expansion=0.01, random_scale=0.001,
+            reload=bool(reload), try_split_head=bool(try_split_head),
+            use_physics=bool(physics), rebuild_physics=False,
+            conflict_policy='keep_first', on_conflict=None,
+        )
+        try:
+            next(gen)
+        except StopIteration as stop:
+            return stop.value
+        raise RuntimeError('本地 Java GLB 同步构建意外进入异步分支')
+    finally:
+        _building = False

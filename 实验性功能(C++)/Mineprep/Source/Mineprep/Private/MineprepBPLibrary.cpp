@@ -5,7 +5,12 @@
 #include "MineprepSubsystem.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/Texture2D.h"
+#include "Engine/Texture2DDynamic.h"
 #include "Engine/TextureRenderTarget2D.h"
+#include "GenerateMips.h"
+#include "ImageCoreUtils.h"
+#include "Rendering/Texture2DResource.h"
+#include "TextureResource.h"
 #include "Engine/GameViewportClient.h"
 #include "LevelEditorViewport.h"
 #include "MoviePipeline.h"
@@ -2058,6 +2063,918 @@ bool Umineprep::FinishBuildTexture(UTexture* Texture)
 #else
     return false;
 #endif
+}
+
+namespace
+{
+    void MineprepCopyPixelRows(
+        uint8* Dst,
+        const uint8* Src,
+        int32 Width,
+        int32 Height,
+        int32 BytesPerPixel,
+        int64 SrcPitch,
+        bool bSwapRB,
+        EPixelFormat Format)
+    {
+        const int64 DstPitch = static_cast<int64>(Width) * BytesPerPixel;
+        const bool bSwapU8 = bSwapRB && BytesPerPixel == 4 && (Format == PF_B8G8R8A8 || Format == PF_R8G8B8A8);
+        const bool bSwapF16 = bSwapRB && BytesPerPixel == 8 && Format == PF_FloatRGBA;
+        const bool bSwapF32 = bSwapRB && BytesPerPixel == 16 && Format == PF_A32B32G32R32F;
+
+        if (!bSwapU8 && !bSwapF16 && !bSwapF32)
+        {
+            if (SrcPitch == DstPitch)
+            {
+                FMemory::Memcpy(Dst, Src, static_cast<SIZE_T>(DstPitch * Height));
+                return;
+            }
+            for (int32 Y = 0; Y < Height; ++Y)
+            {
+                FMemory::Memcpy(
+                    Dst + static_cast<int64>(Y) * DstPitch,
+                    Src + static_cast<int64>(Y) * SrcPitch,
+                    static_cast<SIZE_T>(DstPitch));
+            }
+            return;
+        }
+
+        for (int32 Y = 0; Y < Height; ++Y)
+        {
+            const uint8* SrcRow = Src + static_cast<int64>(Y) * SrcPitch;
+            uint8* DstRow = Dst + static_cast<int64>(Y) * DstPitch;
+            if (bSwapU8)
+            {
+                for (int32 X = 0; X < Width; ++X)
+                {
+                    const int64 Off = static_cast<int64>(X) * 4;
+                    DstRow[Off + 0] = SrcRow[Off + 2];
+                    DstRow[Off + 1] = SrcRow[Off + 1];
+                    DstRow[Off + 2] = SrcRow[Off + 0];
+                    DstRow[Off + 3] = SrcRow[Off + 3];
+                }
+            }
+            else if (bSwapF16)
+            {
+                const uint16* Src16 = reinterpret_cast<const uint16*>(SrcRow);
+                uint16* Dst16 = reinterpret_cast<uint16*>(DstRow);
+                for (int32 X = 0; X < Width; ++X)
+                {
+                    const int64 Off = static_cast<int64>(X) * 4;
+                    Dst16[Off + 0] = Src16[Off + 2];
+                    Dst16[Off + 1] = Src16[Off + 1];
+                    Dst16[Off + 2] = Src16[Off + 0];
+                    Dst16[Off + 3] = Src16[Off + 3];
+                }
+            }
+            else
+            {
+                const float* Src32 = reinterpret_cast<const float*>(SrcRow);
+                float* Dst32 = reinterpret_cast<float*>(DstRow);
+                for (int32 X = 0; X < Width; ++X)
+                {
+                    const int64 Off = static_cast<int64>(X) * 4;
+                    Dst32[Off + 0] = Src32[Off + 2];
+                    Dst32[Off + 1] = Src32[Off + 1];
+                    Dst32[Off + 2] = Src32[Off + 0];
+                    Dst32[Off + 3] = Src32[Off + 3];
+                }
+            }
+        }
+    }
+
+    void MineprepSwapRBInPlace(uint8* Data, int64 PixelCount, ETextureRenderTargetFormat Format)
+    {
+        if (Format == RTF_RGBA8 || Format == RTF_RGBA8_SRGB)
+        {
+            for (int64 I = 0; I < PixelCount; ++I)
+            {
+                uint8* P = Data + I * 4;
+                Swap(P[0], P[2]);
+            }
+        }
+        else if (Format == RTF_RGBA16f)
+        {
+            uint16* P16 = reinterpret_cast<uint16*>(Data);
+            for (int64 I = 0; I < PixelCount; ++I)
+            {
+                Swap(P16[I * 4 + 0], P16[I * 4 + 2]);
+            }
+        }
+        else if (Format == RTF_RGBA32f)
+        {
+            float* P32 = reinterpret_cast<float*>(Data);
+            for (int64 I = 0; I < PixelCount; ++I)
+            {
+                Swap(P32[I * 4 + 0], P32[I * 4 + 2]);
+            }
+        }
+    }
+
+    enum class EMineprepRHIReadMode : uint8
+    {
+        Unsupported,
+        Color8,
+        Float16,
+        Linear32,
+    };
+
+    EMineprepRHIReadMode MineprepClassifyRHIReadMode(EPixelFormat Format)
+    {
+        switch (Format)
+        {
+        case PF_G8:
+        case PF_R8G8:
+        case PF_B8G8R8A8:
+        case PF_R8G8B8A8:
+            return EMineprepRHIReadMode::Color8;
+        case PF_FloatRGBA:
+            return EMineprepRHIReadMode::Float16;
+        case PF_R16F:
+        case PF_R16F_FILTER:
+        case PF_G16R16F:
+        case PF_R32_FLOAT:
+        case PF_G32R32F:
+        case PF_A32B32G32R32F:
+        case PF_A2B10G10R10:
+        case PF_G16:
+        case PF_G16R16:
+        case PF_A16B16G16R16:
+            return EMineprepRHIReadMode::Linear32;
+        default:
+            return EMineprepRHIReadMode::Unsupported;
+        }
+    }
+
+    bool MineprepReadRHISurfaceToImage(
+        FRHICommandListImmediate& RHICmdList,
+        FRHITexture* RHI,
+        EPixelFormat PixelFormat,
+        bool bSRGB,
+        const FIntRect& Rect,
+        FImage& OutImage)
+    {
+        if (!RHI || Rect.Min.X < 0 || Rect.Min.Y < 0 ||
+            Rect.Max.X > static_cast<int32>(RHI->GetSizeX()) ||
+            Rect.Max.Y > static_cast<int32>(RHI->GetSizeY()) ||
+            Rect.Width() <= 0 || Rect.Height() <= 0)
+        {
+            return false;
+        }
+
+        const EMineprepRHIReadMode Mode = MineprepClassifyRHIReadMode(PixelFormat);
+        if (Mode == EMineprepRHIReadMode::Unsupported)
+        {
+            return false;
+        }
+
+        FReadSurfaceDataFlags ReadFlags(RCM_MinMax, CubeFace_MAX);
+        const int32 W = Rect.Width();
+        const int32 H = Rect.Height();
+
+        if (Mode == EMineprepRHIReadMode::Color8)
+        {
+            const EGammaSpace Gamma = (bSRGB && (PixelFormat == PF_B8G8R8A8 || PixelFormat == PF_R8G8B8A8))
+                ? EGammaSpace::sRGB
+                : EGammaSpace::Linear;
+            ReadFlags.SetLinearToGamma(Gamma == EGammaSpace::sRGB);
+            TArray<FColor> Pixels;
+            RHICmdList.ReadSurfaceData(RHI, Rect, Pixels, ReadFlags);
+            if (Pixels.Num() != W * H)
+            {
+                return false;
+            }
+            OutImage.Init(W, H, 1, ERawImageFormat::BGRA8, Gamma);
+            FMemory::Memcpy(OutImage.RawData.GetData(), Pixels.GetData(), static_cast<SIZE_T>(Pixels.Num()) * sizeof(FColor));
+            return true;
+        }
+        if (Mode == EMineprepRHIReadMode::Float16)
+        {
+            TArray<FFloat16Color> Pixels;
+            RHICmdList.ReadSurfaceFloatData(RHI, Rect, Pixels, ReadFlags);
+            if (Pixels.Num() != W * H)
+            {
+                return false;
+            }
+            OutImage.Init(W, H, 1, ERawImageFormat::RGBA16F, EGammaSpace::Linear);
+            FMemory::Memcpy(OutImage.RawData.GetData(), Pixels.GetData(), static_cast<SIZE_T>(Pixels.Num()) * sizeof(FFloat16Color));
+            return true;
+        }
+
+        TArray<FLinearColor> Pixels;
+        RHICmdList.ReadSurfaceData(RHI, Rect, Pixels, ReadFlags);
+        if (Pixels.Num() != W * H)
+        {
+            return false;
+        }
+        OutImage.Init(W, H, 1, ERawImageFormat::RGBA32F, EGammaSpace::Linear);
+        FMemory::Memcpy(OutImage.RawData.GetData(), Pixels.GetData(), static_cast<SIZE_T>(Pixels.Num()) * sizeof(FLinearColor));
+        return true;
+    }
+
+    bool MineprepWriteImageToRawBuffer(
+        const FImage& SrcImage,
+        ETextureRenderTargetFormat OutFormat,
+        uint8* DstPtr,
+        int64 OutByteSize,
+        bool bSwapRB)
+    {
+        if (OutFormat == RTF_RGB10A2 || !DstPtr)
+        {
+            return false;
+        }
+        const EPixelFormat DstPF = GetPixelFormatFromRenderTargetFormat(OutFormat);
+        const int32 DstBpp = (DstPF != PF_Unknown) ? GPixelFormats[DstPF].BlockBytes : 0;
+        const int32 W = SrcImage.SizeX;
+        const int32 H = SrcImage.SizeY;
+        if (DstBpp <= 0 || W <= 0 || H <= 0)
+        {
+            return false;
+        }
+        const int64 PixelCount = static_cast<int64>(W) * H;
+        const int64 NeededBytes = PixelCount * DstBpp;
+        if (OutByteSize < NeededBytes)
+        {
+            return false;
+        }
+
+        if (OutFormat == RTF_RG8)
+        {
+            FImage Temp;
+            const FImageView View = (SrcImage.Format == ERawImageFormat::BGRA8)
+                ? static_cast<FImageView>(SrcImage)
+                : ([&]() {
+                    Temp.Init(W, H, 1, ERawImageFormat::BGRA8, EGammaSpace::Linear);
+                    FImageCore::CopyImage(SrcImage, Temp);
+                    return static_cast<FImageView>(Temp);
+                }());
+            const FColor* SrcColors = reinterpret_cast<const FColor*>(View.RawData);
+            for (int64 I = 0; I < PixelCount; ++I)
+            {
+                DstPtr[I * 2 + 0] = SrcColors[I].R;
+                DstPtr[I * 2 + 1] = SrcColors[I].G;
+            }
+            return true;
+        }
+        if (OutFormat == RTF_RG16f)
+        {
+            FImage Temp;
+            const FImageView View = (SrcImage.Format == ERawImageFormat::RGBA16F)
+                ? static_cast<FImageView>(SrcImage)
+                : ([&]() {
+                    Temp.Init(W, H, 1, ERawImageFormat::RGBA16F, EGammaSpace::Linear);
+                    FImageCore::CopyImage(SrcImage, Temp);
+                    return static_cast<FImageView>(Temp);
+                }());
+            const uint16* Src16 = reinterpret_cast<const uint16*>(View.RawData);
+            uint16* Dst16 = reinterpret_cast<uint16*>(DstPtr);
+            for (int64 I = 0; I < PixelCount; ++I)
+            {
+                Dst16[I * 2 + 0] = Src16[I * 4 + 0];
+                Dst16[I * 2 + 1] = Src16[I * 4 + 1];
+            }
+            return true;
+        }
+        if (OutFormat == RTF_RG32f)
+        {
+            FImage Temp;
+            const FImageView View = (SrcImage.Format == ERawImageFormat::RGBA32F)
+                ? static_cast<FImageView>(SrcImage)
+                : ([&]() {
+                    Temp.Init(W, H, 1, ERawImageFormat::RGBA32F, EGammaSpace::Linear);
+                    FImageCore::CopyImage(SrcImage, Temp);
+                    return static_cast<FImageView>(Temp);
+                }());
+            const float* Src32 = reinterpret_cast<const float*>(View.RawData);
+            float* Dst32 = reinterpret_cast<float*>(DstPtr);
+            for (int64 I = 0; I < PixelCount; ++I)
+            {
+                Dst32[I * 2 + 0] = Src32[I * 4 + 0];
+                Dst32[I * 2 + 1] = Src32[I * 4 + 1];
+            }
+            return true;
+        }
+
+        ERawImageFormat::Type DstRawFmt = ERawImageFormat::Invalid;
+        EGammaSpace DstGamma = EGammaSpace::Linear;
+        switch (OutFormat)
+        {
+        case RTF_R8:         DstRawFmt = ERawImageFormat::G8;      DstGamma = EGammaSpace::Linear; break;
+        case RTF_RGBA8:      DstRawFmt = ERawImageFormat::BGRA8;   DstGamma = EGammaSpace::Linear; break;
+        case RTF_RGBA8_SRGB: DstRawFmt = ERawImageFormat::BGRA8;   DstGamma = EGammaSpace::sRGB;   break;
+        case RTF_R16f:       DstRawFmt = ERawImageFormat::R16F;    DstGamma = EGammaSpace::Linear; break;
+        case RTF_RGBA16f:    DstRawFmt = ERawImageFormat::RGBA16F; DstGamma = EGammaSpace::Linear; break;
+        case RTF_R32f:       DstRawFmt = ERawImageFormat::R32F;    DstGamma = EGammaSpace::Linear; break;
+        case RTF_RGBA32f:    DstRawFmt = ERawImageFormat::RGBA32F; DstGamma = EGammaSpace::Linear; break;
+        default:
+            return false;
+        }
+
+        FImageView DstView(DstPtr, W, H, 1, DstRawFmt, DstGamma);
+        FImageCore::CopyImage(SrcImage, DstView);
+        if (bSwapRB)
+        {
+            MineprepSwapRBInPlace(DstPtr, PixelCount, OutFormat);
+        }
+        return true;
+    }
+
+    bool MineprepPixelFormatToRTFormat(EPixelFormat PF, bool bSRGB, ETextureRenderTargetFormat& OutFormat)
+    {
+        switch (PF)
+        {
+        case PF_G8:            OutFormat = RTF_R8; return true;
+        case PF_R8G8:          OutFormat = RTF_RG8; return true;
+        case PF_B8G8R8A8:
+        case PF_R8G8B8A8:      OutFormat = bSRGB ? RTF_RGBA8_SRGB : RTF_RGBA8; return true;
+        case PF_R16F:
+        case PF_R16F_FILTER:   OutFormat = RTF_R16f; return true;
+        case PF_G16R16F:       OutFormat = RTF_RG16f; return true;
+        case PF_FloatRGBA:     OutFormat = RTF_RGBA16f; return true;
+        case PF_R32_FLOAT:     OutFormat = RTF_R32f; return true;
+        case PF_G32R32F:       OutFormat = RTF_RG32f; return true;
+        case PF_A32B32G32R32F: OutFormat = RTF_RGBA32f; return true;
+        case PF_A2B10G10R10:   OutFormat = RTF_RGB10A2; return true;
+        default:               return false;
+        }
+    }
+}
+
+bool Umineprep::GetTexturePixelFormat(UTexture* Texture, TEnumAsByte<ETextureRenderTargetFormat>& OutFormat)
+{
+    if (!IsInGameThread() || !Texture)
+    {
+        return false;
+    }
+    ETextureRenderTargetFormat Resolved = RTF_RGBA8_SRGB;
+    if (UTextureRenderTarget2D* RT = Cast<UTextureRenderTarget2D>(Texture))
+    {
+        if (RT->OverrideFormat == PF_Unknown)
+        {
+            OutFormat = RT->RenderTargetFormat;
+            return true;
+        }
+        if (MineprepPixelFormatToRTFormat(RT->GetFormat(), RT->IsSRGB(), Resolved))
+        {
+            OutFormat = Resolved;
+            return true;
+        }
+        return false;
+    }
+    if (UTexture2D* Tex2D = Cast<UTexture2D>(Texture))
+    {
+        const FTexturePlatformData* PlatformData = Tex2D->GetPlatformData();
+        if (PlatformData && MineprepPixelFormatToRTFormat(PlatformData->PixelFormat, Tex2D->SRGB != 0, Resolved))
+        {
+            OutFormat = Resolved;
+            return true;
+        }
+        return false;
+    }
+    if (UTexture2DDynamic* DynTex = Cast<UTexture2DDynamic>(Texture))
+    {
+        if (MineprepPixelFormatToRTFormat(DynTex->Format, DynTex->SRGB != 0, Resolved))
+        {
+            OutFormat = Resolved;
+            return true;
+        }
+        return false;
+    }
+    return false;
+}
+
+UTexture2D* Umineprep::CreateTransientTexture2D(
+    int32 Width,
+    int32 Height,
+    ETextureRenderTargetFormat Format,
+    enum TextureFilter Filter,
+    enum TextureAddress Address,
+    int64 DataAddress,
+    int64 DataByteSize,
+    int32 SrcPitch,
+    bool bSwapRB)
+{
+    if (!IsInGameThread() || Width <= 0 || Height <= 0)
+    {
+        return nullptr;
+    }
+
+    const int32 MaxDim = static_cast<int32>(GetMax2DTextureDimension());
+    if (Width > MaxDim || Height > MaxDim)
+    {
+        UE_LOG(LogTemp, Warning, TEXT("CreateTransientTexture2D: size %dx%d exceeds max dimension %d."), Width, Height, MaxDim);
+        return nullptr;
+    }
+
+    const EPixelFormat PixelFormat = GetPixelFormatFromRenderTargetFormat(Format);
+    if (PixelFormat == PF_Unknown || !GPixelFormats[PixelFormat].Supported)
+    {
+        UE_LOG(LogTemp, Warning, TEXT("CreateTransientTexture2D: unsupported format %d."), static_cast<int32>(Format));
+        return nullptr;
+    }
+
+    const FPixelFormatInfo& FormatInfo = GPixelFormats[PixelFormat];
+    if (FormatInfo.BlockSizeX != 1 || FormatInfo.BlockSizeY != 1 || FormatInfo.BlockBytes <= 0)
+    {
+        return nullptr;
+    }
+
+    const int32 BytesPerPixel = FormatInfo.BlockBytes;
+    const int64 DstPitch = static_cast<int64>(Width) * BytesPerPixel;
+    const int64 TotalBytes = DstPitch * Height;
+    if (TotalBytes <= 0 || TotalBytes > MAX_int32)
+    {
+        return nullptr;
+    }
+
+    int64 EffectivePitch = DstPitch;
+    if (DataAddress != 0)
+    {
+        EffectivePitch = (SrcPitch > 0) ? static_cast<int64>(SrcPitch) : DstPitch;
+        if (DataByteSize <= 0 || EffectivePitch < DstPitch)
+        {
+            return nullptr;
+        }
+        const int64 RequiredBytes = EffectivePitch * (Height - 1) + DstPitch;
+        if (DataByteSize < RequiredBytes)
+        {
+            UE_LOG(LogTemp, Warning, TEXT("CreateTransientTexture2D: buffer too small (%lld < %lld)."), DataByteSize, RequiredBytes);
+            return nullptr;
+        }
+    }
+
+    UTexture2D* NewTexture = UTexture2D::CreateTransient(Width, Height, PixelFormat);
+    if (!NewTexture || !NewTexture->GetPlatformData() || NewTexture->GetPlatformData()->Mips.Num() == 0)
+    {
+        return nullptr;
+    }
+
+    NewTexture->SRGB = (Format == RTF_RGBA8_SRGB);
+    NewTexture->Filter = Filter;
+    NewTexture->AddressX = Address;
+    NewTexture->AddressY = Address;
+    NewTexture->NeverStream = true;
+#if WITH_EDITORONLY_DATA
+    NewTexture->MipGenSettings = TMGS_NoMipmaps;
+#endif
+    NewTexture->bNotOfflineProcessed = true;
+
+    FTexture2DMipMap& Mip0 = NewTexture->GetPlatformData()->Mips[0];
+    uint8* MipData = static_cast<uint8*>(Mip0.BulkData.Lock(LOCK_READ_WRITE));
+    if (!MipData)
+    {
+        if (Mip0.BulkData.IsLocked())
+        {
+            Mip0.BulkData.Unlock();
+        }
+        return nullptr;
+    }
+
+    if (DataAddress != 0)
+    {
+        const uint8* SrcPtr = reinterpret_cast<const uint8*>(static_cast<uintptr_t>(DataAddress));
+        MineprepCopyPixelRows(MipData, SrcPtr, Width, Height, BytesPerPixel, EffectivePitch, bSwapRB, PixelFormat);
+    }
+    else
+    {
+        FMemory::Memzero(MipData, static_cast<SIZE_T>(TotalBytes));
+    }
+    Mip0.BulkData.Unlock();
+    NewTexture->UpdateResource();
+    return NewTexture;
+}
+
+bool Umineprep::UpdateTexturePixels(
+    UTexture* Texture,
+    int64 DataAddress,
+    int64 DataByteSize,
+    ETextureRenderTargetFormat SourceFormat,
+    int32 SrcPitch,
+    int32 DestX,
+    int32 DestY,
+    int32 Width,
+    int32 Height,
+    bool bSwapRB,
+    bool bFlush)
+{
+    if (!IsInGameThread() || !Texture || DataAddress == 0 || DataByteSize <= 0)
+    {
+        return false;
+    }
+
+    const EPixelFormat SourcePixelFormat = GetPixelFormatFromRenderTargetFormat(SourceFormat);
+    if (SourcePixelFormat == PF_Unknown)
+    {
+        return false;
+    }
+
+    int32 TexW = 0;
+    int32 TexH = 0;
+    EPixelFormat PixelFormat = PF_Unknown;
+
+    FTextureRenderTargetResource* RTResource = nullptr;
+    FTexture2DResource* Tex2DResource = nullptr;
+    FTexture2DDynamicResource* DynResource = nullptr;
+    bool bRTAutoGenerateMips = false;
+    FGenerateMipsParams RTMipsParams;
+
+    if (UTextureRenderTarget2D* RT = Cast<UTextureRenderTarget2D>(Texture))
+    {
+        if (RT->GetSampleCount() != ETextureRenderTargetSampleCount::RTSC_1)
+        {
+            UE_LOG(LogTemp, Warning, TEXT("UpdateTexturePixels: MSAA render target is not supported."));
+            return false;
+        }
+        TexW = RT->SizeX;
+        TexH = RT->SizeY;
+        PixelFormat = RT->GetFormat();
+        RTResource = RT->GameThread_GetRenderTargetResource();
+        if (!RTResource && TexW > 0 && TexH > 0)
+        {
+            RT->UpdateResource();
+            RTResource = RT->GameThread_GetRenderTargetResource();
+        }
+        if (!RTResource)
+        {
+            return false;
+        }
+        bRTAutoGenerateMips = RT->bAutoGenerateMips != 0;
+        if (bRTAutoGenerateMips)
+        {
+            RTMipsParams = FGenerateMipsParams{
+                RT->MipsSamplerFilter == TF_Nearest ? SF_Point : (RT->MipsSamplerFilter == TF_Trilinear ? SF_Trilinear : SF_Bilinear),
+                RT->MipsAddressU == TA_Wrap ? AM_Wrap : (RT->MipsAddressU == TA_Mirror ? AM_Mirror : AM_Clamp),
+                RT->MipsAddressV == TA_Wrap ? AM_Wrap : (RT->MipsAddressV == TA_Mirror ? AM_Mirror : AM_Clamp)
+            };
+        }
+    }
+    else if (UTexture2D* Tex2D = Cast<UTexture2D>(Texture))
+    {
+        if (Tex2D->IsCurrentlyVirtualTextured())
+        {
+            UE_LOG(LogTemp, Warning, TEXT("UpdateTexturePixels: virtual texture is not supported."));
+            return false;
+        }
+        const FTexturePlatformData* PlatformData = Tex2D->GetPlatformData();
+        if (!PlatformData || PlatformData->Mips.Num() == 0)
+        {
+            return false;
+        }
+        TexW = PlatformData->SizeX;
+        TexH = PlatformData->SizeY;
+        PixelFormat = PlatformData->PixelFormat;
+#if WITH_EDITOR
+        if (Tex2D->IsStreamable())
+        {
+            Tex2D->TemporarilyDisableStreaming();
+        }
+#endif
+        if (!Tex2D->GetResource())
+        {
+            Tex2D->UpdateResource();
+        }
+        Tex2DResource = Tex2D->GetResource() ? Tex2D->GetResource()->GetTexture2DResource() : nullptr;
+        if (!Tex2DResource)
+        {
+            return false;
+        }
+    }
+    else if (UTexture2DDynamic* DynTex = Cast<UTexture2DDynamic>(Texture))
+    {
+        TexW = DynTex->SizeX;
+        TexH = DynTex->SizeY;
+        PixelFormat = DynTex->Format;
+        if (!DynTex->GetResource())
+        {
+            DynTex->UpdateResource();
+        }
+        DynResource = static_cast<FTexture2DDynamicResource*>(DynTex->GetResource());
+        if (!DynResource)
+        {
+            return false;
+        }
+    }
+    else
+    {
+        return false;
+    }
+
+    if (TexW <= 0 || TexH <= 0 || PixelFormat == PF_Unknown)
+    {
+        return false;
+    }
+
+    const FPixelFormatInfo& FormatInfo = GPixelFormats[PixelFormat];
+    if (FormatInfo.BlockSizeX != 1 || FormatInfo.BlockSizeY != 1 || FormatInfo.BlockBytes <= 0)
+    {
+        UE_LOG(LogTemp, Warning, TEXT("UpdateTexturePixels: compressed or unsupported pixel format (%s)."), FormatInfo.Name);
+        return false;
+    }
+
+    bool bEffectiveSwapRB = bSwapRB;
+    if (SourcePixelFormat != PixelFormat)
+    {
+        if (SourcePixelFormat == PF_B8G8R8A8 && PixelFormat == PF_R8G8B8A8)
+        {
+            bEffectiveSwapRB = !bSwapRB;
+        }
+        else
+        {
+            UE_LOG(
+                LogTemp,
+                Warning,
+                TEXT("UpdateTexturePixels: source pixel format (%s) does not match target (%s)."),
+                GPixelFormats[SourcePixelFormat].Name,
+                FormatInfo.Name);
+            return false;
+        }
+    }
+
+    const int32 RegionW = (Width < 0) ? (TexW - DestX) : Width;
+    const int32 RegionH = (Height < 0) ? (TexH - DestY) : Height;
+    if (DestX < 0 || DestY < 0 || RegionW <= 0 || RegionH <= 0 ||
+        DestX + RegionW > TexW || DestY + RegionH > TexH)
+    {
+        return false;
+    }
+
+    const int32 BytesPerPixel = FormatInfo.BlockBytes;
+    const int64 DstPitch = static_cast<int64>(RegionW) * BytesPerPixel;
+    const int64 EffectivePitch = (SrcPitch > 0) ? static_cast<int64>(SrcPitch) : DstPitch;
+    if (EffectivePitch < DstPitch)
+    {
+        return false;
+    }
+
+    const int64 RequiredBytes = EffectivePitch * (RegionH - 1) + DstPitch;
+    const int64 StagingBytes = DstPitch * RegionH;
+    if (DataByteSize < RequiredBytes || StagingBytes <= 0 || StagingBytes > MAX_int32)
+    {
+        return false;
+    }
+
+    TSharedRef<TArray<uint8>, ESPMode::ThreadSafe> Staging = MakeShared<TArray<uint8>, ESPMode::ThreadSafe>();
+    Staging->SetNumUninitialized(static_cast<int32>(StagingBytes));
+    const uint8* SrcPtr = reinterpret_cast<const uint8*>(static_cast<uintptr_t>(DataAddress));
+    MineprepCopyPixelRows(Staging->GetData(), SrcPtr, RegionW, RegionH, BytesPerPixel, EffectivePitch, bEffectiveSwapRB, PixelFormat);
+
+    const FUpdateTextureRegion2D Region(
+        static_cast<uint32>(DestX),
+        static_cast<uint32>(DestY),
+        0,
+        0,
+        static_cast<uint32>(RegionW),
+        static_cast<uint32>(RegionH));
+    const uint32 TightPitch = static_cast<uint32>(DstPitch);
+
+    if (RTResource)
+    {
+        ENQUEUE_RENDER_COMMAND(MineprepUpdateRenderTargetPixels)(
+            [RTResource, Region, TightPitch, Staging, bRTAutoGenerateMips, RTMipsParams](FRHICommandListImmediate& RHICmdList)
+            {
+                RTResource->FlushDeferredResourceUpdate(RHICmdList);
+                FRHITexture* TargetRHI = RTResource->GetRenderTargetTexture();
+                FRHITexture* ShaderRHI = RTResource->TextureRHI;
+                auto Upload = [&](FRHITexture* RHI)
+                {
+                    if (!RHI)
+                    {
+                        return;
+                    }
+                    if (Region.DestX + Region.Width > RHI->GetSizeX() || Region.DestY + Region.Height > RHI->GetSizeY())
+                    {
+                        return;
+                    }
+                    RHICmdList.UpdateTexture2D(RHI, 0, Region, TightPitch, Staging->GetData());
+                };
+                Upload(TargetRHI);
+                const bool bGenMips = bRTAutoGenerateMips && TargetRHI && TargetRHI->GetNumMips() > 1;
+                if (ShaderRHI && ShaderRHI != TargetRHI && !bGenMips)
+                {
+                    Upload(ShaderRHI);
+                }
+                RHICmdList.EnqueueLambda([Staging](FRHICommandList&) {});
+                if (bGenMips)
+                {
+                    FRDGBuilder GraphBuilder(RHICmdList);
+                    FRDGTextureRef TargetRDG = RegisterExternalTexture(GraphBuilder, TargetRHI, TEXT("MineprepUpdateRTMips"));
+                    FGenerateMips::Execute(GraphBuilder, GMaxRHIFeatureLevel, TargetRDG, RTMipsParams);
+                    if (ShaderRHI && ShaderRHI != TargetRHI)
+                    {
+                        FRDGTextureRef ShaderRDG = RegisterExternalTexture(GraphBuilder, ShaderRHI, TEXT("MineprepUpdateRTShader"));
+                        AddCopyTexturePass(GraphBuilder, TargetRDG, ShaderRDG, FRHICopyTextureInfo());
+                    }
+                    GraphBuilder.Execute();
+                }
+            });
+    }
+    else if (Tex2DResource)
+    {
+        ENQUEUE_RENDER_COMMAND(MineprepUpdateTexture2DPixels)(
+            [Tex2DResource, Region, TightPitch, Staging](FRHICommandListImmediate& RHICmdList)
+            {
+                if (!Tex2DResource->TextureRHI.IsValid() || Tex2DResource->GetCurrentFirstMip() != 0)
+                {
+                    return;
+                }
+                FRHITexture* RHI = Tex2DResource->TextureRHI->GetTexture2D();
+                if (!RHI || Region.DestX + Region.Width > RHI->GetSizeX() || Region.DestY + Region.Height > RHI->GetSizeY())
+                {
+                    return;
+                }
+                RHICmdList.UpdateTexture2D(RHI, 0, Region, TightPitch, Staging->GetData());
+                RHICmdList.EnqueueLambda([Staging](FRHICommandList&) {});
+            });
+    }
+    else if (DynResource)
+    {
+        ENQUEUE_RENDER_COMMAND(MineprepUpdateDynamicTexturePixels)(
+            [DynResource, Region, TightPitch, Staging](FRHICommandListImmediate& RHICmdList)
+            {
+                FTextureRHIRef RHI = DynResource->GetTexture2DRHI();
+                if (!RHI.IsValid() || Region.DestX + Region.Width > RHI->GetSizeX() || Region.DestY + Region.Height > RHI->GetSizeY())
+                {
+                    return;
+                }
+                RHICmdList.UpdateTexture2D(RHI.GetReference(), 0, Region, TightPitch, Staging->GetData());
+                RHICmdList.EnqueueLambda([Staging](FRHICommandList&) {});
+            });
+    }
+
+    if (bFlush)
+    {
+        FlushRenderingCommands();
+    }
+    return true;
+}
+
+bool Umineprep::ReadTexturePixels(
+    UTexture* Texture,
+    int64 OutDataAddress,
+    int64 OutByteSize,
+    ETextureRenderTargetFormat OutFormat,
+    int32 SrcX,
+    int32 SrcY,
+    int32 Width,
+    int32 Height,
+    bool bSwapRB)
+{
+    if (!IsInGameThread() || !Texture || OutDataAddress == 0 || OutByteSize <= 0)
+    {
+        return false;
+    }
+
+    FImage SrcImage;
+    bool bHasImage = false;
+
+    if (UTextureRenderTarget2D* RT = Cast<UTextureRenderTarget2D>(Texture))
+    {
+        if (RT->GetSampleCount() != ETextureRenderTargetSampleCount::RTSC_1)
+        {
+            return false;
+        }
+        const int32 TexW = RT->SizeX;
+        const int32 TexH = RT->SizeY;
+        const int32 ReadW = (Width < 0) ? (TexW - SrcX) : Width;
+        const int32 ReadH = (Height < 0) ? (TexH - SrcY) : Height;
+        if (TexW <= 0 || TexH <= 0 || SrcX < 0 || SrcY < 0 || ReadW <= 0 || ReadH <= 0 ||
+            SrcX + ReadW > TexW || SrcY + ReadH > TexH)
+        {
+            return false;
+        }
+
+        FTextureRenderTargetResource* RTResource = RT->GameThread_GetRenderTargetResource();
+        if (!RTResource)
+        {
+            return false;
+        }
+        const EPixelFormat PixelFormat = RT->GetFormat();
+        const bool bSRGB = RT->IsSRGB();
+        const FIntRect Rect(SrcX, SrcY, SrcX + ReadW, SrcY + ReadH);
+
+        ENQUEUE_RENDER_COMMAND(MineprepReadRenderTargetPixels)(
+            [RTResource, PixelFormat, bSRGB, Rect, &SrcImage, &bHasImage](FRHICommandListImmediate& RHICmdList)
+            {
+                RTResource->FlushDeferredResourceUpdate(RHICmdList);
+                bHasImage = MineprepReadRHISurfaceToImage(
+                    RHICmdList,
+                    RTResource->GetRenderTargetTexture(),
+                    PixelFormat,
+                    bSRGB,
+                    Rect,
+                    SrcImage);
+            });
+        FlushRenderingCommands();
+    }
+    else if (UTexture2D* Tex2D = Cast<UTexture2D>(Texture))
+    {
+#if WITH_EDITORONLY_DATA
+        if (Tex2D->Source.IsValid())
+        {
+            const int32 TexW = Tex2D->Source.GetSizeX();
+            const int32 TexH = Tex2D->Source.GetSizeY();
+            const int32 ReadW = (Width < 0) ? (TexW - SrcX) : Width;
+            const int32 ReadH = (Height < 0) ? (TexH - SrcY) : Height;
+            if (TexW <= 0 || TexH <= 0 || SrcX < 0 || SrcY < 0 || ReadW <= 0 || ReadH <= 0 ||
+                SrcX + ReadW > TexW || SrcY + ReadH > TexH)
+            {
+                return false;
+            }
+
+            FImage FullImage;
+            if (!FImageUtils::GetTexture2DSourceImage(Tex2D, FullImage) ||
+                SrcX + ReadW > FullImage.SizeX || SrcY + ReadH > FullImage.SizeY)
+            {
+                return false;
+            }
+            if (SrcX == 0 && SrcY == 0 && ReadW == FullImage.SizeX && ReadH == FullImage.SizeY)
+            {
+                SrcImage = MoveTemp(FullImage);
+            }
+            else
+            {
+                const int64 Bpp = ERawImageFormat::GetBytesPerPixel(FullImage.Format);
+                const int64 FullPitch = static_cast<int64>(FullImage.SizeX) * Bpp;
+                const int64 CropPitch = static_cast<int64>(ReadW) * Bpp;
+                SrcImage.Init(ReadW, ReadH, 1, FullImage.Format, FullImage.GammaSpace);
+                const uint8* FullPtr = FullImage.RawData.GetData();
+                uint8* CropPtr = SrcImage.RawData.GetData();
+                for (int32 Y = 0; Y < ReadH; ++Y)
+                {
+                    FMemory::Memcpy(
+                        CropPtr + static_cast<int64>(Y) * CropPitch,
+                        FullPtr + static_cast<int64>(SrcY + Y) * FullPitch + static_cast<int64>(SrcX) * Bpp,
+                        static_cast<SIZE_T>(CropPitch));
+                }
+            }
+            bHasImage = true;
+        }
+        else
+#endif
+        {
+            const FTexturePlatformData* PlatformData = Tex2D->GetPlatformData();
+            FTextureResource* Resource = Tex2D->GetResource();
+            if (!PlatformData || PlatformData->Mips.Num() == 0 || !Resource)
+            {
+                return false;
+            }
+            const int32 TexW = PlatformData->SizeX;
+            const int32 TexH = PlatformData->SizeY;
+            const int32 ReadW = (Width < 0) ? (TexW - SrcX) : Width;
+            const int32 ReadH = (Height < 0) ? (TexH - SrcY) : Height;
+            if (TexW <= 0 || TexH <= 0 || SrcX < 0 || SrcY < 0 || ReadW <= 0 || ReadH <= 0 ||
+                SrcX + ReadW > TexW || SrcY + ReadH > TexH)
+            {
+                return false;
+            }
+
+            const EPixelFormat PixelFormat = PlatformData->PixelFormat;
+            const bool bSRGB = Tex2D->SRGB;
+            const FIntRect Rect(SrcX, SrcY, SrcX + ReadW, SrcY + ReadH);
+            ENQUEUE_RENDER_COMMAND(MineprepReadTexture2DPixels)(
+                [Resource, PixelFormat, bSRGB, Rect, &SrcImage, &bHasImage](FRHICommandListImmediate& RHICmdList)
+                {
+                    FRHITexture* RHI = Resource->TextureRHI.GetReference();
+                    bHasImage = MineprepReadRHISurfaceToImage(RHICmdList, RHI, PixelFormat, bSRGB, Rect, SrcImage);
+                });
+            FlushRenderingCommands();
+        }
+    }
+    else if (UTexture2DDynamic* DynTex = Cast<UTexture2DDynamic>(Texture))
+    {
+        FTexture2DDynamicResource* DynResource = static_cast<FTexture2DDynamicResource*>(DynTex->GetResource());
+        const int32 TexW = DynTex->SizeX;
+        const int32 TexH = DynTex->SizeY;
+        const int32 ReadW = (Width < 0) ? (TexW - SrcX) : Width;
+        const int32 ReadH = (Height < 0) ? (TexH - SrcY) : Height;
+        if (!DynResource || TexW <= 0 || TexH <= 0 || SrcX < 0 || SrcY < 0 || ReadW <= 0 || ReadH <= 0 ||
+            SrcX + ReadW > TexW || SrcY + ReadH > TexH)
+        {
+            return false;
+        }
+        const EPixelFormat PixelFormat = DynTex->Format;
+        const bool bSRGB = DynTex->SRGB;
+        const FIntRect Rect(SrcX, SrcY, SrcX + ReadW, SrcY + ReadH);
+        ENQUEUE_RENDER_COMMAND(MineprepReadDynamicTexturePixels)(
+            [DynResource, PixelFormat, bSRGB, Rect, &SrcImage, &bHasImage](FRHICommandListImmediate& RHICmdList)
+            {
+                FTextureRHIRef RHI = DynResource->GetTexture2DRHI();
+                bHasImage = MineprepReadRHISurfaceToImage(RHICmdList, RHI.GetReference(), PixelFormat, bSRGB, Rect, SrcImage);
+            });
+        FlushRenderingCommands();
+    }
+    else
+    {
+        return false;
+    }
+
+    if (!bHasImage)
+    {
+        return false;
+    }
+
+    uint8* DstPtr = reinterpret_cast<uint8*>(static_cast<uintptr_t>(OutDataAddress));
+    return MineprepWriteImageToRawBuffer(SrcImage, OutFormat, DstPtr, OutByteSize, bSwapRB);
 }
 
 #if WITH_EDITOR

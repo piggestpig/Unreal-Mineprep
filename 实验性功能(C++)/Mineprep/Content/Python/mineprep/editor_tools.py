@@ -434,6 +434,22 @@ _SLIM_HEAD_MATERIALS = {
 }
 
 
+def _apply_slim_head_materials(head_comp, head_mesh, body_asset_path: str) -> None:
+    """为 `player_slim`（Alex）自动覆盖头部材质槽。"""
+    if '/player_slim/' not in str(body_asset_path or ''):
+        return
+    slot_map = _SLIM_HEAD_MATERIALS.get(head_mesh.get_name())
+    if not slot_map:
+        return
+    for idx, slot in enumerate(head_mesh.get_editor_property('materials') or ()):
+        sname = str(slot.get_editor_property('material_slot_name'))
+        slim_mi_path = slot_map.get(sname) or slot_map.get('*')
+        if slim_mi_path and unreal.EditorAssetLibrary.does_asset_exist(slim_mi_path):
+            slim_mi = unreal.load_asset(slim_mi_path)
+            if slim_mi is not None:
+                head_comp.set_material(idx, slim_mi)
+
+
 def _as_vector(value, *, default=None):
     if value is None:
         return default
@@ -470,14 +486,31 @@ def _mob_placement_target():
     return location + direction * 500.0, False
 
 
-def spawn_mob(target='', loc=None, rot=None, scale=None, baby=False, id: int=None, *, select=False, combo=None, head=None) -> unreal.Actor:
+def spawn_mob(
+    target='',
+    loc=None,
+    rot=None,
+    scale=None,
+    baby=False,
+    id: int=None,
+    *,
+    select=False,
+    combo=None,
+    head=None,
+    npc=False,
+    anim_style='default',
+    require_anim=True,
+) -> unreal.Actor:
     """直接放置内置新版生物（不依赖生成器蓝图面板）；默认 select=False 以便批量放置。
 
     Args:
         head: 可选，仅对已内置无头身体的角色（如 player / player_slim）生效。传入 `'auto'` 时，
-            若目标有内置无头身体则自动以头身分离装配默认 2D 表情头，否则静默回退为一体模型；
-            也可显式传短名（`'plain'` / `'2d'` / `'3d'` / `'big_eyes_2d'` / `'big_eyes_3d'`）
+            若目标有内置无头身体则自动以头身分离装配默认 2D 表情头（`npc=True` 使用 `通用头身分离NPC`），
+            否则静默回退为一体模型；也可显式传短名（`'plain'` / `'2d'` / `'3d'` / `'big_eyes_2d'` / `'big_eyes_3d'`）
             或完整头部 SkeletalMesh 路径。
+        npc: 可选，传入 `True` 时改为放置并自动装配 `通用NPC`（或头身分离时的 `通用头身分离NPC`）。
+        anim_style: 可选，仅 `npc=True` 时生效（`'default'` / `'vanilla'` / `'trailer'` / `'mocap'`）。
+        require_anim: 可选，仅 `npc=True` 时生效；默认 `True`，若当前生物暂无打包动作集则告警并返回 `None`。
     """
     from mineprep import inventory
 
@@ -488,16 +521,27 @@ def spawn_mob(target='', loc=None, rot=None, scale=None, baby=False, id: int=Non
         label = target if target != '' else (id if id is not None else 'selected')
         warn(i18n.spawn.target_missing('{button}: {target} 不存在', '{button}: {target} does not exist').format(
             button='放置生物', target=str(label)))
+        mcvars.ActorCache = None
         return None
 
     display = entry.name if entry is not None else asset_path.rsplit('/', 1)[-1]
+    from mineprep.mob import npc as npc_mod
+
+    base_scale = _as_vector(scale, default=unreal.Vector(1.0, 1.0, 1.0))
     if fell_back:
-        warn(f'暂未内置 {display} 的幼体资产，已回退放置成年版本')
+        scale_vec = unreal.Vector(
+            base_scale.x * npc_mod.BABY_BODY_SCALE,
+            base_scale.y * npc_mod.BABY_BODY_SCALE,
+            base_scale.z * npc_mod.BABY_BODY_SCALE,
+        )
+    else:
+        scale_vec = base_scale
 
     head_mesh = None
     head_path = ''
-    if head is not None and head is not False and str(head).strip() != '':
-        is_auto_head = isinstance(head, str) and head.strip().casefold() == 'auto'
+    want_head = (head is not None and head is not False and str(head).strip() != '') or (fell_back and head is None)
+    if want_head:
+        is_auto_head = (head is None) or (isinstance(head, str) and head.strip().casefold() == 'auto')
         body_path = inventory.resolve_split_body_asset(asset_path)
         has_split_body = bool(body_path and unreal.EditorAssetLibrary.does_asset_exist(body_path))
         if is_auto_head:
@@ -511,27 +555,73 @@ def spawn_mob(target='', loc=None, rot=None, scale=None, baby=False, id: int=Non
             head_path = inventory.resolve_head_asset(head)
             if not head_path:
                 warn(f'无法识别头部选项: {head!r}（支持 auto / plain / 2d / 3d / big_eyes_2d / big_eyes_3d 或资产路径）')
+                mcvars.ActorCache = None
                 return None
             head_mesh = unreal.load_asset(head_path)
             if not isinstance(head_mesh, unreal.SkeletalMesh):
                 warn(f'放置头身分离生物失败，未找到头部骨骼网格体: {head_path}')
+                mcvars.ActorCache = None
                 return None
             if not has_split_body:
                 warn(f'{display} 暂未内置头身分离无头身体资产（期望路径: {body_path or asset_path}）')
+                mcvars.ActorCache = None
                 return None
             asset_path = body_path
+
+    if fell_back:
+        if head_mesh is not None:
+            warn(f'暂未内置 {display} 的幼体资产，已按经典幼崽比例（身体 0.5× / 头部 0.75×）放置')
+        else:
+            warn(f'暂未内置 {display} 的幼体资产，已按 0.5× 缩放放置')
 
     mesh = unreal.load_asset(asset_path)
     if not isinstance(mesh, unreal.SkeletalMesh):
         warn(f'放置生物失败，未找到骨骼网格体: {asset_path}')
+        mcvars.ActorCache = None
         return None
 
+    return _place_mob_actor(
+        mesh, head_mesh=head_mesh, loc=loc, rot=rot, label=display,
+        scale=scale_vec if scale is not None or fell_back else None,
+        baby=bool(baby) and not fell_back, select=select, npc=npc,
+        head_scale=npc_mod.BABY_HEAD_RELATIVE_SCALE if fell_back else None,
+        anim_style=anim_style, require_anim=require_anim,
+    )
+
+
+def _place_mob_actor(mesh, *, head_mesh, loc, rot, scale, label, baby, head_scale,
+                     select, npc, anim_style, require_anim, mob_id=None):
+    """内置模型与模组导入的骨骼模型共用放置、选择和缓存逻辑。"""
+    if npc:
+        from mineprep.mob import npc as npc_mod
+        try:
+            mob_actor = npc_mod.place_npc(
+                mesh,
+                mob_id=mob_id,
+                head_mesh=head_mesh,
+                loc=loc,
+                rot=rot,
+                scale=scale,
+                baby=baby,
+                label=f'{label}_NPC',
+                style=str(anim_style or 'default'),
+                head_scale=head_scale,
+                require_anim=bool(require_anim),
+                select=bool(select),
+            )
+        except ValueError as exc:
+            warn(str(exc))
+            mcvars.ActorCache = None
+            return None
+        mcvars.ActorCache = mob_actor
+        return mob_actor
+
+    scale_vec = _as_vector(scale, default=unreal.Vector(1, 1, 1))
     bp_path = _SPLIT_MOB_BP if head_mesh is not None else _BASE_MOB_BP
     actor_class = unreal.load_class(None, bp_path + '.' + bp_path.rsplit('/', 1)[-1] + '_C')
     if actor_class is None:
         raise RuntimeError(f'找不到生物基础蓝图: {bp_path}')
 
-    scale_vec = _as_vector(scale, default=unreal.Vector(1.0, 1.0, 1.0))
     rot_val = _as_rotator(rot)
     if loc is not None:
         position = _as_vector(loc)
@@ -558,21 +648,14 @@ def spawn_mob(target='', loc=None, rot=None, scale=None, baby=False, id: int=Non
                 head_comp.set_skeletal_mesh_asset(head_mesh)
                 head_comp.set_animation_mode(unreal.AnimationMode.ANIMATION_CUSTOM_MODE)
                 head_comp.set_relative_transform(unreal.Transform(), False, True)
-                if '/player_slim/' in asset_path:
-                    slot_map = _SLIM_HEAD_MATERIALS.get(head_mesh.get_name())
-                    if slot_map:
-                        for idx, slot in enumerate(head_mesh.get_editor_property('materials')):
-                            sname = str(slot.get_editor_property('material_slot_name'))
-                            slim_mi_path = slot_map.get(sname) or slot_map.get('*')
-                            if slim_mi_path and unreal.EditorAssetLibrary.does_asset_exist(slim_mi_path):
-                                slim_mi = unreal.load_asset(slim_mi_path)
-                                if slim_mi is not None:
-                                    head_comp.set_material(idx, slim_mi)
+                if head_scale is not None:
+                    head_comp.set_relative_scale3d(unreal.Vector(head_scale, head_scale, head_scale))
+                _apply_slim_head_materials(head_comp, head_mesh, mesh.get_path_name())
             if scale is not None:
                 mob_actor.set_actor_scale3d(scale_vec)
             from mineprep.mob.aux_collision import sync_actor_aux_collision
             sync_actor_aux_collision(mob_actor, force=True)
-            mob_actor.set_actor_label(display)
+            mob_actor.set_actor_label(label)
             if select:
                 subsystem.set_selected_level_actors([mob_actor])
         except Exception:

@@ -43,10 +43,13 @@
 #include "Materials/MaterialInterface.h"
 #include "Framework/Notifications/NotificationManager.h"
 #include "Widgets/Notifications/SNotificationList.h"
+#include "Engine/TextureDefines.h"
+#include "Engine/TextureRenderTarget2D.h"
 
 #include "MineprepBPLibrary.generated.h"
 
-class UTextureRenderTarget2D;
+class UTexture;
+class UTexture2D;
 class UWidget;
 class UInstancedStaticMeshComponent;
 class USkeletalMesh;
@@ -378,6 +381,68 @@ class Umineprep : public UBlueprintFunctionLibrary
 	 */
 	UFUNCTION(BlueprintCallable, Category = "Mineprep|实验性功能(C++)")
 	static bool FinishBuildTexture(UTexture* Texture);
+
+	/**
+	 * 查询 UTexture2D / UTextureRenderTarget2D / UTexture2DDynamic 的实际未压缩像素格式。
+	 * 压缩贴图或不支持的格式返回 false（Python 端返回 None）。仅支持游戏线程。
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Mineprep|实验性功能(C++)")
+	static bool GetTexturePixelFormat(UTexture* Texture, TEnumAsByte<ETextureRenderTargetFormat>& OutFormat);
+
+	/**
+	 * 从连续内存直接创建瞬态 Texture2D（零 PNG/BMP 编解码、避开 Python TArray<uint8> 逐字节封送）。
+	 * DataAddress 为 0 时创建零填充纹理；否则按 Format 对应像素步长与可选 SrcPitch 拷贝初始像素并仅触发一次 UpdateResource。
+	 * 仅支持游戏线程。
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Mineprep|实验性功能(C++)")
+	static UTexture2D* CreateTransientTexture2D(
+		int32 Width,
+		int32 Height,
+		ETextureRenderTargetFormat Format = RTF_RGBA8_SRGB,
+		enum TextureFilter Filter = TF_Nearest,
+		enum TextureAddress Address = TA_Clamp,
+		int64 DataAddress = 0,
+		int64 DataByteSize = 0,
+		int32 SrcPitch = 0,
+		bool bSwapRB = false);
+
+	/**
+	 * 原地更新已有 UTexture2D / UTextureRenderTarget2D / UTexture2DDynamic 的 Mip 0（支持局部像素矩形，仅更新 GPU RHI 纹理，不重建 UObject）。
+	 * 仅支持非虚拟、未压缩单块格式与非 MSAA 渲染目标，并校验 SourceFormat 与目标纹理像素格式一致；
+	 * 开启 bAutoGenerateMips 的多级 Mip 渲染目标会在写入 Mip 0 后自动重算 Mip 链；
+	 * 对带 TextureSource 的持久资产仅作临时 GPU 预览更新，不改写 TextureSource。
+	 * 游戏线程单次拷贝后交由渲染线程异步上传，bFlush 为真时同步等待。
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Mineprep|实验性功能(C++)")
+	static bool UpdateTexturePixels(
+		UTexture* Texture,
+		int64 DataAddress,
+		int64 DataByteSize,
+		ETextureRenderTargetFormat SourceFormat = RTF_RGBA8_SRGB,
+		int32 SrcPitch = 0,
+		int32 DestX = 0,
+		int32 DestY = 0,
+		int32 Width = -1,
+		int32 Height = -1,
+		bool bSwapRB = false,
+		bool bFlush = false);
+
+	/**
+	 * 读取 UTexture2D / UTextureRenderTarget2D / UTexture2DDynamic 的全图或局部像素到调用方预分配的连续内存。
+	 * 资产 Texture2D 优先直接从 CPU TextureSource 读取（支持压缩贴图且无临时 RT，不反映临时 RHI 覆写）；
+	 * RT 与无 TextureSource 的瞬态纹理走 RHI 读回。仅支持游戏线程。
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Mineprep|实验性功能(C++)")
+	static bool ReadTexturePixels(
+		UTexture* Texture,
+		int64 OutDataAddress,
+		int64 OutByteSize,
+		ETextureRenderTargetFormat OutFormat = RTF_RGBA8_SRGB,
+		int32 SrcX = 0,
+		int32 SrcY = 0,
+		int32 Width = -1,
+		int32 Height = -1,
+		bool bSwapRB = false);
 
 	/** 手动释放默认骨骼网格体/Skeleton 缩略图预览缓存并执行 GC。仅编辑器主线程、非 PIE/SIE；可能短暂卡顿。 */
 	UFUNCTION(BlueprintCallable, Category = "Mineprep|实验性功能(C++)")

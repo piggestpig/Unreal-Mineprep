@@ -163,8 +163,12 @@ def _iter_all_tracks(sequence):
 
 def _find_binding_for_object(sequence, obj):
     """在序列中查找对象对应的绑定"""
+    focused = sequence == resolve_sequence()
     for binding in _iter_bindings(sequence):
         bound_objects = sequence.locate_bound_objects(binding, obj.get_world())
+        # Spawnables and their component bindings resolve through the live Sequencer player.
+        if not bound_objects and focused:
+            bound_objects = unreal.LevelSequenceEditorBlueprintLibrary.get_bound_objects(_binding_id(binding))
         for bound in bound_objects:
             if bound == obj:
                 return binding

@@ -1334,15 +1334,19 @@ class RenderPanel(mineprep.Mod):
 
     @mineprep.retriggerable_delay(0.12)
     def _draw_preview(self, s, kind, sig):
-        png_bytes = preview_diagram.render_png_bytes(s, width=1280, height=496, kind=kind)
-        if not png_bytes:
+        img = preview_diagram.render_diagram_image(s, width=1280, height=496, kind=kind)
+        if img is None:
             return
         try:
-            tex = unreal.RenderingLibrary.import_buffer_as_texture2d(ops._world(), png_bytes)
+            tex = mineprep.update_texture(
+                self._preview_tex, img,
+                filter=unreal.TextureFilter.TF_BILINEAR,
+            )
             if tex:
-                self._preview_tex = tex
                 self._preview_sig = sig
-                self._preview_img.target.set_brush_resource_object(tex)
+                if tex is not self._preview_tex:
+                    self._preview_tex = tex
+                    self._preview_img.target.set_brush_resource_object(tex)
                 self._preview_img.target.set_color_and_opacity(unreal.LinearColor(1, 1, 1, 1))
         except Exception as exc:
             mineprep.warn('RenderPanel preview', exc)

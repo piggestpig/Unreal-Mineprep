@@ -43,6 +43,7 @@ Multi-face grass block example (top/side/bottom textures at D2.x = baseId, baseI
 
 from __future__ import annotations
 
+import math
 from hashlib import sha256
 from pathlib import Path
 
@@ -126,6 +127,17 @@ def _normalize_shader(code):
     return stripped if stripped else None
 
 
+def _normalize_max_wpo(value):
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise TypeError('max_wpo must be a non-negative number or None')
+    val = float(value)
+    if not math.isfinite(val) or val < 0.0:
+        raise ValueError('max_wpo must be finite and >= 0')
+    return None if val == 0.0 else val
+
+
 def _normalize_texture_entries(textures):
     """Normalize LowPolyModel.textures into (kind, value, srgb) tuples without Unreal."""
     if textures is None:
@@ -179,8 +191,12 @@ def _texture_collection_path(texture_paths):
     return f'{_CACHE_ROOT}/TC_LowPoly_{sha256(key.encode("utf-8")).hexdigest()[:8]}'
 
 
-def _texture_mic_path(parent_path, collection_path):
-    key = f'{parent_path}\0{collection_path}'
+def _texture_mic_path(parent_path, collection_path=None, max_wpo=None):
+    wpo = _normalize_max_wpo(max_wpo)
+    if wpo is None:
+        key = f'{parent_path}\0{collection_path}'
+    else:
+        key = f'{parent_path}\0{collection_path or ""}\0wpo:{wpo:.6g}'
     return f'{_CACHE_ROOT}/MI_LowPoly_{sha256(key.encode("utf-8")).hexdigest()[:8]}'
 
 
@@ -254,12 +270,12 @@ def _resolve_textures(entries):
             resolved.append(_import_local_texture(value, srgb))
         elif kind == 'asset_path':
             tex = ue.load_asset(value)
-            if not isinstance(tex, ue.Texture2D):
-                raise ValueError(f'Expected Texture2D at {value}, got {tex}')
+            if not isinstance(tex, (ue.Texture2D, ue.Texture2DArray)):
+                raise ValueError(f'Expected Texture2D or Texture2DArray at {value}, got {tex}')
             resolved.append(tex)
         else:
-            if not isinstance(value, ue.Texture2D):
-                raise TypeError(f'Expected Texture2D, asset path, or local image file, got {type(value).__name__}')
+            if not isinstance(value, (ue.Texture2D, ue.Texture2DArray)):
+                raise TypeError(f'Expected Texture2D, Texture2DArray, asset path, or local image file, got {type(value).__name__}')
             resolved.append(value)
     return resolved
 
@@ -307,9 +323,35 @@ def _set_mic_texture_collection(mic, param_name, tc):
     mic.set_editor_property('texture_collection_parameter_values', values)
 
 
-def _texture_mic(parent_mat, collection):
+def _set_mic_max_wpo(mic, max_wpo):
+    ov = mic.get_editor_property('base_property_overrides')
+    if max_wpo is None:
+        ov.set_editor_properties({
+            'override_max_world_position_offset_displacement': False,
+            'max_world_position_offset_displacement': 0.0,
+        })
+    else:
+        ov.set_editor_properties({
+            'override_max_world_position_offset_displacement': True,
+            'max_world_position_offset_displacement': float(max_wpo),
+        })
+    mic.set_editor_property('base_property_overrides', ov)
+
+
+def _mic_max_wpo_matches(mic, max_wpo):
+    ov = mic.get_editor_property('base_property_overrides')
+    cur_ov = bool(ov.get_editor_property('override_max_world_position_offset_displacement'))
+    cur_val = float(ov.get_editor_property('max_world_position_offset_displacement'))
+    if max_wpo is None:
+        return not cur_ov
+    return cur_ov and math.isclose(cur_val, float(max_wpo), rel_tol=1e-5, abs_tol=1e-4)
+
+
+def _texture_mic(parent_mat, collection=None, *, max_wpo=None):
     ue = _ue()
-    path = _texture_mic_path(parent_mat.get_path_name(), collection.get_path_name())
+    wpo = _normalize_max_wpo(max_wpo)
+    col_path = collection.get_path_name() if collection is not None else None
+    path = _texture_mic_path(parent_mat.get_path_name(), col_path, max_wpo=wpo)
     lib = ue.EditorAssetLibrary
     mel = ue.MaterialEditingLibrary
     if lib.does_asset_exist(path):
@@ -317,11 +359,13 @@ def _texture_mic(parent_mat, collection):
         if not isinstance(mic, ue.MaterialInstanceConstant):
             raise ValueError(f'Path occupied by non-MaterialInstanceConstant: {path}')
         cur_parent = mic.get_editor_property('parent')
-        cur_tc = mic.get_texture_collection_parameter_value(_TEX_COLLECTION_PARAM)
-        if (
-            cur_parent is not None and cur_parent.get_path_name() == parent_mat.get_path_name()
-            and cur_tc is not None and cur_tc.get_path_name() == collection.get_path_name()
-        ):
+        parent_ok = cur_parent is not None and cur_parent.get_path_name() == parent_mat.get_path_name()
+        if collection is None:
+            tc_ok = True
+        else:
+            cur_tc = mic.get_texture_collection_parameter_value(_TEX_COLLECTION_PARAM)
+            tc_ok = cur_tc is not None and cur_tc.get_path_name() == col_path
+        if parent_ok and tc_ok and _mic_max_wpo_matches(mic, wpo):
             return mic
     else:
         folder, name = path.rsplit('/', 1)
@@ -332,7 +376,9 @@ def _texture_mic(parent_mat, collection):
             raise RuntimeError(f'Cannot create LowPoly MaterialInstanceConstant: {path}')
     mic.modify()
     mel.set_material_instance_parent(mic, parent_mat)
-    _set_mic_texture_collection(mic, _TEX_COLLECTION_PARAM, collection)
+    if collection is not None:
+        _set_mic_texture_collection(mic, _TEX_COLLECTION_PARAM, collection)
+    _set_mic_max_wpo(mic, wpo)
     mel.update_material_instance(mic)
     if not lib.save_loaded_asset(mic):
         raise RuntimeError(f'Cannot save LowPoly MaterialInstanceConstant: {path}')
@@ -386,7 +432,8 @@ def _color_base_material(model):
 def _color_material(model):
     base_mat = _color_base_material(model)
     entries = _normalize_texture_entries(model.textures)
-    if not entries:
+    max_wpo = _normalize_max_wpo(getattr(model, 'max_wpo', None))
+    if not entries and max_wpo is None:
         return base_mat
-    tc = _texture_collection(_resolve_textures(entries))
-    return _texture_mic(base_mat, tc)
+    tc = _texture_collection(_resolve_textures(entries)) if entries else None
+    return _texture_mic(base_mat, tc, max_wpo=max_wpo)

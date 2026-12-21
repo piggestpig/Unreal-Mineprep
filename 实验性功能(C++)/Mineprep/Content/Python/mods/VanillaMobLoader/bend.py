@@ -19,6 +19,7 @@ import copy
 import math
 import struct
 
+from mineprep.mob.rig_spec import MITER_BONE_PAIRS
 from mineprep.model.glb import (
     _column_major,
     _inverse_rigid,
@@ -30,12 +31,7 @@ from mineprep.model.glb import (
 
 BEND_MODES = ('none', 'smooth', 'sharp', 'segment')
 BEND_META_MODE = 'Mineprep.BendMode'
-BEND_SOLVER_CR_PATH = '/Game/Mineprep/生物模型rigs/Core/CR_MineprepBendSolver'
-BEND_POST_ABP_PATH = '/Game/Mineprep/生物模型rigs/Core/ABP_MineprepBendSolver'
-BEND_FACE3D_POST_ABP_PATH = '/Game/Mineprep/生物模型rigs/Core/ABP_MineprepFace3DBend'
-BEND_SOLVER_VERSION = '4'
-MAX_SHARP_BEND_DEG = 90.0
-BEND_SOLVER_VERSION_TAG = 'Mineprep.BendSolverVersion'
+
 
 _PX_M = 0.0625  # 1 Minecraft pixel = 6.25 cm = 0.0625 m in glTF
 _SEGMENT_HINGE_BIAS = 0.50             # Place elbow/knee hinge 50% toward outer edge (+-1 px on 4px limbs)
@@ -139,19 +135,6 @@ BIPED_BEND_SPECS: tuple[dict, ...] = (
     },
 )
 
-# All canonical (parent_bone, driven_child_bone, miter_leaf_bone) limb hinge pairs supported by
-# CR_MineprepBendSolver (torso is always smooth-bent; covers biped limbs and future quadruped legs).
-MITER_BONE_PAIRS: tuple[tuple[str, str, str], ...] = (
-    # (parent_bone, child_bone, miter_bone)
-    ('left_arm', 'left_forearm', 'left_arm_miter'),
-    ('right_arm', 'right_forearm', 'right_arm_miter'),
-    ('left_leg', 'left_shin', 'left_leg_miter'),
-    ('right_leg', 'right_shin', 'right_leg_miter'),
-    ('left_front_leg', 'left_front_shin', 'left_front_leg_miter'),
-    ('right_front_leg', 'right_front_shin', 'right_front_leg_miter'),
-    ('left_hind_leg', 'left_hind_shin', 'left_hind_leg_miter'),
-    ('right_hind_leg', 'right_hind_shin', 'right_hind_leg_miter'),
-)
 
 BEND_PROFILES: dict[str, tuple[dict, ...]] = {
     'biped': BIPED_BEND_SPECS,
