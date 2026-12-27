@@ -9,13 +9,18 @@ from .assets import AssetStore, load_settings, save_settings
 from .props import LoaderOptions
 from . import composition, api, names
 
-CATEGORIES = {'ALL': ('全部', 'All'), 'Regular': ('常规', 'Regular'),
-              'Babies': ('幼体', 'Babies'), 'Custom': ('自定义', 'Custom'),
-              'Legacy': ('历史版本', 'Legacy'), 'Unsupported': ('未支持', 'Unsupported')}
+CATEGORIES = {
+    'ALL': i18n('全部', 'All'),
+    'Regular': i18n('常规', 'Regular'),
+    'Babies': i18n('幼体', 'Babies'),
+    'Custom': i18n('自定义', 'Custom'),
+    'Legacy': i18n('历史版本', 'Legacy'),
+    'Unsupported': i18n('未支持', 'Unsupported'),
+}
 
 
 def label(category):
-    return i18n(*CATEGORIES[category]) if category in CATEGORIES else category
+    return CATEGORIES.get(category, category)
 
 
 def _join_texts(parts, sep=' · '):
@@ -183,6 +188,9 @@ class VanillaMobLoader(mineprep.Mod):
             padding=(0, 4),
             on_selection_changed=self._npc_style_changed,
         )
+        self.npc_bp_button = npc_box.button(
+            i18n('生成蓝图', 'Create Blueprint'), size=11, on_clicked=self.create_npc_blueprint,
+        )
 
         self.main_splitter = body.splitter(
             ratio=self.main_split_ratio,
@@ -308,7 +316,7 @@ class VanillaMobLoader(mineprep.Mod):
                 group = (entry.category, entry.group)
                 if group not in self._groups:
                     section = self.grid.col(padding=0)
-                    title = section.text(f'{label(entry.category)} {entry.group}', size=12, padding=(2, 8))
+                    title = section.text(_join_texts([label(entry.category), entry.group], ' '), size=12, padding=(2, 8))
                     wrap = section.wrapbox(inner_padding=6, padding=0)
                     self._groups[group] = (section, title, wrap)
 
@@ -393,7 +401,7 @@ class VanillaMobLoader(mineprep.Mod):
                              brow_blink_follow=bool(self.options.BrowFollowBlink),
                              main_split_ratio=self.main_split_ratio,
                              right_split_ratio=self.right_split_ratio):
-            self._status = str(i18n('设置未保存：缓存目录不可写', 'Settings not saved: cache is not writable'))
+            self._status = i18n('设置未保存：缓存目录不可写', 'Settings not saved: cache is not writable')
 
     def _main_split_changed(self, ratio):
         self.main_split_ratio = float(ratio)
@@ -465,9 +473,9 @@ class VanillaMobLoader(mineprep.Mod):
         )
 
     def _refresh_npc_state(self):
-        if not getattr(self, 'npc_style_combo', None):
+        if not getattr(self, 'npc_bp_button', None):
             return
-        self.npc_style_combo.hide(not self.place_as_npc)
+        self.npc_bp_button.hide(not self.place_as_npc)
         self._load_button_label.set_text(
             i18n('放置NPC', 'Place NPC') if self.place_as_npc else i18n('放置生物', 'Place Mob')
         )
@@ -475,10 +483,13 @@ class VanillaMobLoader(mineprep.Mod):
         base_enabled = bool(entry) and not self.refreshing
         if not self.place_as_npc:
             self.load_button.set_is_enabled(base_enabled)
+            self.npc_style_combo.hide(True)
+            self.npc_bp_button.set_is_enabled(False)
             return
         from mineprep.mob import npc as npc_mod
         ok, info, _anim_path = self._npc_support()
         self.load_button.set_is_enabled(base_enabled and ok)
+        self.npc_bp_button.set_is_enabled(base_enabled and ok)
         combo = self.npc_style_combo
         combo.hide(not ok)
         if ok:
@@ -626,11 +637,13 @@ class VanillaMobLoader(mineprep.Mod):
         }
         if len(entries) > 1:
             values = dict.fromkeys(values, '')
-            values['description'] = '\n+\n'.join(
-                '\n'.join(filter(None, (str(names.text(e.name)), e.id, str(label(e.category)), names.description(e),
-                                          'Model: '+e.model, 'JEM: '+e.filename+'.jem',
-                                          str(i18n('仅使用主皮肤', 'Primary skin only')) if self.catalog.texture_count(e)>1 else '')))
-                for e in entries)
+            values['description'] = _join_texts([
+                _join_texts([
+                    names.text(e.name), e.id, label(e.category), names.description(e),
+                    'Model: ' + e.model, 'JEM: ' + e.filename + '.jem',
+                    i18n('仅使用主皮肤', 'Primary skin only') if self.catalog.texture_count(e) > 1 else '',
+                ], '\n') for e in entries
+            ], '\n+\n')
         for key, value in values.items():
             self._detail_fields[key].set_text(value)
             self._detail_fields[key].hide(not bool(value))
@@ -659,7 +672,10 @@ class VanillaMobLoader(mineprep.Mod):
     def load_entity(self):
         self._load_entity()
 
-    def _load_entity(self, reload=False):
+    def create_npc_blueprint(self):
+        self._load_entity(create_blueprint=True)
+
+    def _load_entity(self, reload=False, create_blueprint=False):
         if self.refreshing or self.closed or not self.selected or not self.catalog:
             return
 
@@ -667,10 +683,11 @@ class VanillaMobLoader(mineprep.Mod):
         self.refreshing = True
         self.refresh_button.set_is_enabled(False)
         self.load_button.set_is_enabled(False)
+        self.npc_bp_button.set_is_enabled(False)
         self.reload_button.set_is_enabled(False)
         try:
             entries = self.selected_entries()
-            npc_mode = bool(self.place_as_npc) and not reload
+            npc_mode = bool(self.place_as_npc or create_blueprint) and not reload
             npc_style = str(self.npc_style_combo.get_selected_option())
             npc_anim_set_path = None
             if npc_mode:
@@ -683,13 +700,13 @@ class VanillaMobLoader(mineprep.Mod):
                         'missing_glb': i18n('缺少本地 Java GLB', 'Local Java GLB missing'),
                         'missing_anim': i18n('该生物暂无可用 NPC 动画', 'No packaged NPC animation for this mob'),
                     }.get(reason, i18n('当前所选模型无法作为 NPC 放置', 'Selection cannot be placed as NPC'))
-                    self._status = str(reason_text)
+                    self._status = reason_text
                     self._finish_build()
                     return
             folder, name = composition.destination(self.options.SavePath, self.options.SaveName)
             self.options.SaveName = name
             self._save()
-            placement = None if reload else importer.placement_target()
+            placement = None if (reload or create_blueprint) else importer.placement_target()
             scale = self.options.ModelScale
 
             def progress(text):
@@ -717,10 +734,16 @@ class VanillaMobLoader(mineprep.Mod):
                     if job.state == 'failed':
                         raise RuntimeError(job.error)
                     if job.state == 'cancelled':
-                        self._status = str(i18n('已取消', 'Cancelled'))
+                        self._status = i18n('已取消', 'Cancelled')
                         return
                     result = job.result
-                    if not reload:
+                    bp_res = None
+                    if create_blueprint:
+                        bp_res = api.create_built_npc_blueprint(
+                            result, folder=folder, base_name=name, scale=scale,
+                            anim_set=npc_anim_set_path, style=npc_style, sync_browser=True,
+                        )
+                    elif not reload:
                         if npc_mode:
                             api.place_built_npc(
                                 result, placement=placement, scale=scale,
@@ -749,13 +772,21 @@ class VanillaMobLoader(mineprep.Mod):
                         source_parts.append(ext_label)
                     if result['head_mesh'] is not None:
                         source_parts.append(i18n('头身分离', 'Split head'))
-                    shown_asset = result['mesh'].get_name() if result.get('reused_builtin') else name
+                    shown_asset = (
+                        bp_res['name'] if bp_res is not None
+                        else (result['mesh'].get_name() if result.get('reused_builtin') else name)
+                    )
                     shown_name = _join_texts([names.text(e.name) for e in entries], ' + ')
-                    prefix = (
-                        i18n('已更新：{name} ({asset})', 'Updated: {name} ({asset})')
-                        if reload
-                        else i18n('已放置：{name} ({asset})', 'Placed: {name} ({asset})')
-                    ).format(name=shown_name, asset=shown_asset)
+                    if create_blueprint:
+                        prefix = i18n('已生成NPC蓝图：{name} ({asset})', 'Created NPC Blueprint: {name} ({asset})').format(
+                            name=shown_name, asset=shown_asset,
+                        )
+                    else:
+                        prefix = (
+                            i18n('已更新：{name} ({asset})', 'Updated: {name} ({asset})')
+                            if reload
+                            else i18n('已放置：{name} ({asset})', 'Placed: {name} ({asset})')
+                        ).format(name=shown_name, asset=shown_asset)
                     status_parts = [prefix, _join_texts(source_parts, ' / ')]
                     if result['warnings']:
                         status_parts.append('; '.join(result['warnings']))
@@ -787,7 +818,7 @@ class VanillaMobLoader(mineprep.Mod):
                 cache=self.store.cache, on_progress=progress,
                 on_conflict=conflict, on_stall=stalled, on_done=finished)
         except Exception as exc:
-            self._status = str(i18n('加载失败：', 'Import failed: ')) + str(exc)[:220]
+            self._status = i18n('加载失败：{err}', 'Import failed: {err}').format(err=str(exc)[:220])
             mineprep.warn('VanillaMobLoader', exc)
             self._finish_build()
 
@@ -812,7 +843,7 @@ class VanillaMobLoader(mineprep.Mod):
                 yield pending.pop(future), future
             else:
                 if time.monotonic() - last >= 10:
-                    self._status = str(i18n('资源下载较慢，正在继续等待…', 'Download is slow; still waiting…'))
+                    self._status = i18n('资源下载较慢，正在继续等待…', 'Download is slow; still waiting…')
                     self._update_status()
                     last = time.monotonic()
                 yield None
@@ -829,8 +860,9 @@ class VanillaMobLoader(mineprep.Mod):
         self._missing = 0
         self.refresh_button.set_is_enabled(False)
         self.load_button.set_is_enabled(False)
+        self.npc_bp_button.set_is_enabled(False)
         self.reload_button.set_is_enabled(False)
-        self._status = str(i18n('正在下载模板目录', 'Downloading catalog'))
+        self._status = i18n('正在下载模板目录', 'Downloading catalog')
         self._update_status()
         self._refresh_job = self._refresh_assets()
 
@@ -855,7 +887,8 @@ class VanillaMobLoader(mineprep.Mod):
             yield
 
             ids = list(dict.fromkeys(e.id for e in data.entries))
-            self._status = str(i18n('正在读取缓存并补齐缩略图', 'Loading cached thumbnails and downloading missing ones')) + f' · 0/{len(ids)}'
+            progress = i18n('正在读取缓存并补齐缩略图', 'Loading cached thumbnails and downloading missing ones')
+            self._status = _join_texts([progress, f'0/{len(ids)}'])
             self._update_status()
             futures = {self.store.submit(self.store.thumbnail, ident): ident for ident in ids}
             for event in self._wait_batch(futures):
@@ -868,14 +901,14 @@ class VanillaMobLoader(mineprep.Mod):
                     if not self._apply_png(ident, raw or self.store.cached_png(ident)) and ident not in self.textures:
                         self._missing += 1
                     self.attempted.add(ident)
-                    self._status = str(i18n('正在读取缓存并补齐缩略图', 'Loading cached thumbnails and downloading missing ones')) + f' · {len(self.attempted)}/{len(ids)}'
+                    self._status = _join_texts([progress, f'{len(self.attempted)}/{len(ids)}'])
                     self._update_status()
                 yield  # 每帧最多导入一张缩略图，下载等待期间也让出主线程。
 
-            self._status = str(i18n('全部资源刷新完成', 'Asset refresh complete') if saved and not self.store.unsaved else
+            self._status = (i18n('全部资源刷新完成', 'Asset refresh complete') if saved and not self.store.unsaved else
                                i18n('刷新完成，但部分缓存未保存', 'Refresh complete; some cache was not saved'))
         except Exception as exc:
-            self._status = str(i18n('刷新停止，请重试', 'Refresh stopped; please retry')) + ': ' + str(exc)[:120]
+            self._status = _join_texts([i18n('刷新停止，请重试', 'Refresh stopped; please retry'), str(exc)[:120]], ': ')
             mineprep.warn('VanillaMobLoader', exc)
         finally:
             self.store.close()
@@ -885,6 +918,7 @@ class VanillaMobLoader(mineprep.Mod):
                 self.refresh_button.set_is_enabled(True)
                 self.load_button.set_is_enabled(bool(self.selected))
                 self.reload_button.set_is_enabled(bool(self.selected))
+                self._refresh_npc_state()
                 self._update_status()
 
     def _update_status(self):

@@ -11,6 +11,7 @@ import numpy as np
 BLOCK_SIZE = 100.0
 MODEL_FRAME = 'cell-center-1'
 MAX_PACKED_SCALE = 65535.0
+PACKED_EXPONENT_BIAS = np.uint32(0x00800000)
 IDENTITY_QUATERNION = (0.0, 0.0, 0.0, 1.0)
 _AXIS_ALIGN_TOL = 1e-4
 TYPE_GROUP_VERSION = 'type-groups-2'
@@ -384,6 +385,102 @@ def normalize_quaternions(rot, count=None):
     if not np.isfinite(result).all():
         raise ValueError('rot: quaternions exceed float32 range')
     return result
+
+
+def clear_neg_zero(values):
+    """将浮点数组中的 -0.0 统一规范为 +0.0，避免二进制去重误判。"""
+    arr = np.array(values, copy=True)
+    if arr.dtype.kind == 'f':
+        arr[arr == 0.0] = 0.0
+    return arr
+
+
+def canonicalize_quaternions(rot, *, sequence=False, eps=1e-7):
+    """归一化并规范四元数符号，消除 Q 与 -Q 及 -0.0 的重复表示。
+
+    按 (w, z, y, x) 顺序取首个 |c| > eps 的分量使其为正（妥善处理 qw == 0）。
+    sequence=True 时仅规范首帧，后续帧沿时间轴做最短弧连续符号对齐 (dot >= 0)。
+    """
+    q = normalize_quaternions(rot, count=None).astype(np.float64, copy=True)
+    n = len(q)
+    if n == 0:
+        return np.empty((0, 4), dtype=np.float32)
+
+    def _canon_sign(vec):
+        for idx in (3, 2, 1, 0):
+            if abs(vec[idx]) > eps:
+                return -vec if vec[idx] < 0.0 else vec
+        return vec
+
+    if sequence:
+        q[0] = _canon_sign(q[0])
+        for i in range(1, n):
+            if float(np.dot(q[i - 1], q[i])) < 0.0:
+                q[i] = -q[i]
+    else:
+        for i in range(n):
+            q[i] = _canon_sign(q[i])
+    return clear_neg_zero(np.ascontiguousarray(q, dtype=np.float32))
+
+
+def pack_rotation_scale(rot, scale, *, allow_zero_scale=False, canonicalize=False, sequence=False):
+    """将单位四元数 [N, 4] 与三轴缩放 [N, 3] 打包为 RGBA float32 [N, 4]（BRT v4 与 SparseMotion v2 共享）。
+
+    高 16 位存四元数分量 (half4)，低 16 位前 3 通道存缩放基底 (half3)，
+    第 4 通道低 16 位存 uint16 三轴 5-bit 大数整数补偿 (0..31)，整体加 0x00800000u 偏置。
+    """
+    q = canonicalize_quaternions(rot, sequence=sequence) if canonicalize else normalize_quaternions(rot, count=None)
+    s = np.asarray(scale, dtype=np.float32)
+    if s.ndim != 2 or s.shape != (len(q), 3):
+        raise ValueError('scale: needs [N, 3] array matching rot')
+    min_bad = np.any(s < 0.0) if allow_zero_scale else np.any(s <= 0.0)
+    if not np.isfinite(s).all() or min_bad or np.any(s > MAX_PACKED_SCALE):
+        lo_str = '[0' if allow_zero_scale else '(0'
+        raise ValueError(f'scale: needs finite values in {lo_str}, {int(MAX_PACKED_SCALE)}]')
+    if not len(q):
+        return np.empty((0, 4), dtype=np.float32)
+
+    q_h = clear_neg_zero(q.astype(np.float16))
+    q_h16 = q_h.view(np.uint16).astype(np.uint32)
+
+    s_clamped = np.minimum(s, np.float32(65504.0))
+    base_h = clear_neg_zero(s_clamped.astype(np.float16))
+    base_u16 = base_h.view(np.uint16).copy()
+    large = s > np.float32(2048.0)
+    over = large & (base_h.astype(np.float32) > s)
+    base_u16[over] -= np.uint16(1)
+    base_f32 = base_u16.view(np.float16).astype(np.float32)
+
+    rem = np.zeros(s.shape, dtype=np.uint32)
+    if np.any(large):
+        rem_large = np.rint(s[large] - base_f32[large]).astype(np.int64)
+        rem[large] = np.clip(rem_large, 0, 31).astype(np.uint32)
+    comp = rem[:, 0] | (rem[:, 1] << np.uint32(5)) | (rem[:, 2] << np.uint32(10))
+
+    low = np.column_stack((base_u16.astype(np.uint32), comp))
+    packed = (low | (q_h16 << np.uint32(16))) + PACKED_EXPONENT_BIAS
+    return np.ascontiguousarray(packed.view(np.float32))
+
+
+def unpack_rotation_scale(packed, *, bgra=False):
+    """按与 PCG / Niagara / 材质 HLSL 完全一致的规则解包旋转缩放像素，返回 (quat[..., 4], scale[..., 3])。"""
+    arr = np.asarray(packed, dtype=np.float32)
+    if arr.ndim < 1 or arr.shape[-1] != 4:
+        raise ValueError('packed: last dimension must be 4')
+    if bgra:
+        arr = arr[..., [2, 1, 0, 3]]
+    bits = np.ascontiguousarray(arr).view(np.uint32) - PACKED_EXPONENT_BIAS
+    q = (bits >> np.uint32(16)).astype(np.uint16).view(np.float16).astype(np.float32)
+    norms = np.linalg.norm(q, axis=-1, keepdims=True)
+    quat = np.divide(q, norms, out=np.zeros_like(q), where=norms != 0)
+    low_xyz = (bits[..., :3] & np.uint32(0xFFFF)).astype(np.uint16).view(np.float16).astype(np.float32)
+    comp = bits[..., 3] & np.uint32(0xFFFF)
+    rem = np.stack((
+        (comp & np.uint32(31)).astype(np.float32),
+        ((comp >> np.uint32(5)) & np.uint32(31)).astype(np.float32),
+        ((comp >> np.uint32(10)) & np.uint32(31)).astype(np.float32),
+    ), axis=-1)
+    return quat, low_xyz + rem
 
 
 def quaternion_matrices(quats):

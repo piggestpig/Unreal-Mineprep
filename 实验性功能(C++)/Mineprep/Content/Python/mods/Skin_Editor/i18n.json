@@ -5,11 +5,6 @@
       "en": "Skin & Wardrobe Editor",
       "zh-Hant": "皮膚&裝扮編輯器"
     },
-    "皮肤&表情编辑器": {
-      "zh": "皮肤&表情编辑器",
-      "en": "Skin & Face Editor",
-      "zh-Hant": "皮膚&表情編輯器"
-    },
     "编辑选中角色的皮肤纹理、头部材质与头发/帽子等角色装扮": {
       "zh": "编辑选中角色的皮肤纹理、头部材质与头发/帽子等角色装扮",
       "en": "Edit skin textures, head materials, and character wardrobe (hair, hats, accessories)",
@@ -76,7 +71,8 @@
     "刷新装扮库": {
       "zh": "刷新装扮库",
       "en": "Refresh",
-      "zh-Hant": "重新整理裝扮庫"
+      "zh-Hant": "重新整理裝扮庫",
+      "zh-Hant-HK": "刷新裝扮庫"
     },
     "装扮预设": {
       "zh": "装扮预设",
@@ -312,11 +308,6 @@
       "en": "Paint Skin",
       "zh-Hant": "繪製皮膚"
     },
-    "编辑选中角色的皮肤纹理与头部材质": {
-      "zh": "编辑选中角色的皮肤纹理与头部材质",
-      "en": "Edit skin textures and head materials on selected characters",
-      "zh-Hant": "編輯所選角色的皮膚紋理與頭部材質"
-    },
     "未选中 Actor": {
       "zh": "未选中 Actor",
       "en": "No actor selected",
@@ -438,8 +429,8 @@
     "打开模组": {
       "zh": "打开模组",
       "en": "Open Mod",
-      "zh-Hant": "開啟 Mod",
-      "zh-Hant-HK": "打開 Mod"
+      "zh-Hant": "開啟模組",
+      "zh-Hant-HK": "打開模組"
     },
     "身体": {
       "zh": "身体",
@@ -516,23 +507,28 @@
     },
     "mod_info.Name": {
       "zh": "皮肤&装扮编辑器",
-      "en": "Skin & Wardrobe Editor"
+      "en": "Skin & Wardrobe Editor",
+      "zh-Hant": "皮膚&裝扮編輯器"
     },
     "mod_info.Description": {
       "zh": "编辑选中角色的皮肤纹理、头部材质与头发/帽子等角色装扮",
-      "en": "Edit skin textures, head materials, and character wardrobe (hair, hats, accessories)"
+      "en": "Edit skin textures, head materials, and character wardrobe (hair, hats, accessories)",
+      "zh-Hant": "編輯所選角色的皮膚紋理、頭部材質與頭髮/帽子等角色裝扮"
     },
     "精简版": {
       "zh": "精简版",
-      "en": "Lite"
+      "en": "Lite",
+      "zh-Hant": "精簡版"
     },
     "含精简版": {
       "zh": "含精简版",
-      "en": "+Lite"
+      "en": "+Lite",
+      "zh-Hant": "含精簡版"
     },
     "含精简版骨架变体": {
       "zh": "含精简版骨架变体",
-      "en": "Includes Lite rig variant"
+      "en": "Includes Lite rig variant",
+      "zh-Hant": "含精簡版骨架變體"
     }
   }
 }

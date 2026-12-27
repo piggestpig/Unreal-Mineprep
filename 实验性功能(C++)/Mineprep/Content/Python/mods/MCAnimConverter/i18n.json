@@ -85,229 +85,292 @@
     },
     "玩家 / 人形": {
       "zh": "玩家 / 人形",
-      "en": "Player / Biped"
+      "en": "Player / Biped",
+      "zh-Hant": "玩家 / 人形"
     },
     "通用四足": {
       "zh": "通用四足",
-      "en": "Quadruped"
+      "en": "Quadruped",
+      "zh-Hant": "通用四足"
     },
     "骆驼": {
       "zh": "骆驼",
-      "en": "Camel"
+      "en": "Camel",
+      "zh-Hant": "駱駝"
     },
     "青蛙": {
       "zh": "青蛙",
-      "en": "Frog"
+      "en": "Frog",
+      "zh-Hant": "青蛙"
     },
     "监守者": {
       "zh": "监守者",
-      "en": "Warden"
+      "en": "Warden",
+      "zh-Hant": "伏守者",
+      "zh-Hant-HK": "沉靈守衞"
     },
     "猪": {
       "zh": "猪",
-      "en": "Pig"
+      "en": "Pig",
+      "zh-Hant": "豬"
     },
     "嘎枝": {
       "zh": "嘎枝",
-      "en": "Creaking"
+      "en": "Creaking",
+      "zh-Hant": "嘎枝",
+      "zh-Hant-HK": "異響樹妖"
     },
     "幼年美西螈": {
       "zh": "幼年美西螈",
-      "en": "Baby Axolotl"
+      "en": "Baby Axolotl",
+      "zh-Hant": "幼年六角恐龍",
+      "zh-Hant-HK": "幼年墨西哥蠑螈"
     },
     "其他骨架": {
       "zh": "其他骨架",
-      "en": "Other"
+      "en": "Other",
+      "zh-Hant": "其他骨架"
     },
     "全部": {
       "zh": "全部",
-      "en": "All"
+      "en": "All",
+      "zh-Hant": "全部"
     },
     "自制": {
       "zh": "自制",
-      "en": "Custom"
+      "en": "Custom",
+      "zh-Hant": "自製"
     },
     "原版": {
       "zh": "原版",
-      "en": "Vanilla"
+      "en": "Vanilla",
+      "zh-Hant": "原版"
     },
     "外部文件": {
       "zh": "外部文件",
-      "en": "External"
+      "en": "External",
+      "zh-Hant": "外部檔案"
     },
     "情绪预设（默认重置眉/嘴/眼形，保留视线与眨眼）": {
       "zh": "情绪预设（默认重置眉/嘴/眼形，保留视线与眨眼）",
-      "en": "Emotions (resets emotion curves, keeps gaze & blink)"
+      "en": "Emotions (resets emotion curves, keeps gaze & blink)",
+      "zh-Hant": "情緒預設（預設重設眉/嘴/眼形，保留視線與眨眼）"
     },
     "视线方向（叠加眼球，不覆盖嘴/眉）": {
       "zh": "视线方向（叠加眼球，不覆盖嘴/眉）",
-      "en": "Gaze (layer eyes without overwriting mouth/brows)"
+      "en": "Gaze (layer eyes without overwriting mouth/brows)",
+      "zh-Hant": "視線方向（疊加眼球，不覆蓋嘴/眉）"
     },
     "眨眼与单眼（叠加眼睑）": {
       "zh": "眨眼与单眼（叠加眼睑）",
-      "en": "Blink & Wink (layer eyelids)"
+      "en": "Blink & Wink (layer eyelids)",
+      "zh-Hant": "眨眼與單眼（疊加眼瞼）"
     },
     "刷新": {
       "zh": "刷新",
-      "en": "Refresh"
+      "en": "Refresh",
+      "zh-Hant": "重新整理",
+      "zh-Hant-HK": "刷新"
     },
     "清除": {
       "zh": "清除",
-      "en": "Clear"
+      "en": "Clear",
+      "zh-Hant": "清除"
     },
     "未选择动画片段": {
       "zh": "未选择动画片段",
-      "en": "No clip selected"
+      "en": "No clip selected",
+      "zh-Hant": "未選取動畫片段"
     },
     "骨架模式": {
       "zh": "骨架模式",
-      "en": "Skeleton Mode"
+      "en": "Skeleton Mode",
+      "zh-Hant": "骨架模式"
     },
     "直出动画资产": {
       "zh": "直出动画资产",
-      "en": "Export AnimSequence"
+      "en": "Export AnimSequence",
+      "zh-Hant": "直出動畫資產"
     },
     "生成自动眨眼到当前序列": {
       "zh": "生成自动眨眼到当前序列",
-      "en": "Generate Auto-Blink to Sequence"
+      "en": "Generate Auto-Blink to Sequence",
+      "zh-Hant": "產生自動眨眼至目前序列",
+      "zh-Hant-HK": "生成自動眨眼至目前序列"
     },
     "叠加策略": {
       "zh": "叠加策略",
-      "en": "Layer Mode"
+      "en": "Layer Mode",
+      "zh-Hant": "疊加策略"
     },
     "应用表情到 Sequencer": {
       "zh": "应用表情到 Sequencer",
-      "en": "Apply Expression to Sequencer"
+      "en": "Apply Expression to Sequencer",
+      "zh-Hant": "套用表情至 Sequencer"
     },
     "归零全部表情": {
       "zh": "归零全部表情",
-      "en": "Reset All Expressions"
+      "en": "Reset All Expressions",
+      "zh-Hant": "歸零全部表情"
     },
     "已刷新本地动作库与表情预设": {
       "zh": "已刷新本地动作库与表情预设",
-      "en": "Refreshed clip library and facial presets"
+      "en": "Refreshed clip library and facial presets",
+      "zh-Hant": "已重新整理本機動作庫與表情預設",
+      "zh-Hant-HK": "已刷新本地動作庫與表情預設"
     },
     "没有匹配的动画片段": {
       "zh": "没有匹配的动画片段",
-      "en": "No matching clips"
+      "en": "No matching clips",
+      "zh-Hant": "沒有符合的動畫片段"
     },
     "全部骨架": {
       "zh": "全部骨架",
-      "en": "All Skeletons"
+      "en": "All Skeletons",
+      "zh-Hant": "全部骨架"
     },
     "默认归零全部 17 条曲线": {
       "zh": "默认归零全部 17 条曲线",
-      "en": "Resets all 17 curves by default"
+      "en": "Resets all 17 curves by default",
+      "zh-Hant": "預設歸零全部 17 條曲線"
     },
     "默认仅重置情绪曲线（保留视线/眨眼）": {
       "zh": "默认仅重置情绪曲线（保留视线/眨眼）",
-      "en": "Resets emotion curves only (keeps gaze/blink)"
+      "en": "Resets emotion curves only (keeps gaze/blink)",
+      "zh-Hant": "預設僅重設情緒曲線（保留視線/眨眼）"
     },
     "默认仅叠加相关曲线": {
       "zh": "默认仅叠加相关曲线",
-      "en": "Layers only its own curves by default"
+      "en": "Layers only its own curves by default",
+      "zh-Hant": "預設僅疊加相關曲線"
     },
     "动态片段": {
       "zh": "动态片段",
-      "en": "Animated clip"
+      "en": "Animated clip",
+      "zh-Hant": "動態片段"
     },
     "姿势预设": {
       "zh": "姿势预设",
-      "en": "Pose preset"
+      "en": "Pose preset",
+      "zh-Hant": "姿勢預設"
     },
     "动作导入": {
       "zh": "动作导入",
-      "en": "Animations"
+      "en": "Animations",
+      "zh-Hant": "動作匯入"
     },
     "表情预设": {
       "zh": "表情预设",
-      "en": "Facial Presets"
+      "en": "Facial Presets",
+      "zh-Hant": "表情預設"
     },
     "搜索片段名或骨架…": {
       "zh": "搜索片段名或骨架…",
-      "en": "Search clip or skeleton…"
+      "en": "Search clip or skeleton…",
+      "zh-Hant": "搜尋片段名稱或骨架…"
     },
     "自动（按索引）": {
       "zh": "自动（按索引）",
-      "en": "Auto (from index)"
+      "en": "Auto (from index)",
+      "zh-Hant": "自動（依索引）"
     },
     "自动（情绪重置，视线/眨眼保留）": {
       "zh": "自动（情绪重置，视线/眨眼保留）",
-      "en": "Auto (reset emotion scope, keep gaze/blink)"
+      "en": "Auto (reset emotion scope, keep gaze/blink)",
+      "zh-Hant": "自動（情緒重設，視線/眨眼保留）"
     },
     "重置全部 17 条表情曲线": {
       "zh": "重置全部 17 条表情曲线",
-      "en": "Reset all 17 facial curves"
+      "en": "Reset all 17 facial curves",
+      "zh-Hant": "重設全部 17 條表情曲線"
     },
     "仅写入本预设声明通道": {
       "zh": "仅写入本预设声明通道",
-      "en": "Layer preset curves only"
+      "en": "Layer preset curves only",
+      "zh-Hant": "僅寫入本預設宣告通道"
     },
     "在当前播放头将全部表情曲线写入 0.0。Replace 轨道会直接归零；Layered 叠加轨道仅归零当前层，不影响其他层已有权重。": {
       "zh": "在当前播放头将全部表情曲线写入 0.0。Replace 轨道会直接归零；Layered 叠加轨道仅归零当前层，不影响其他层已有权重。",
-      "en": "Keys all facial curves to 0.0 at playhead. On a Replace track this zeroes the face; on a Layered/Additive track it only zeroes the active layer without clearing other layers."
+      "en": "Keys all facial curves to 0.0 at playhead. On a Replace track this zeroes the face; on a Layered/Additive track it only zeroes the active layer without clearing other layers.",
+      "zh-Hant": "在目前播放頭將全部表情曲線寫入 0.0。Replace 軌道會直接歸零；Layered 疊加軌道僅歸零目前層，不影響其他層既有權重。"
     },
     "请选择外部 .json 或 .bbmodel 动画文件": {
       "zh": "请选择外部 .json 或 .bbmodel 动画文件",
-      "en": "Choose an external .json or .bbmodel file"
+      "en": "Choose an external .json or .bbmodel file",
+      "zh-Hant": "請選擇外部 .json 或 .bbmodel 動畫檔案"
     },
     "未选择表情预设": {
       "zh": "未选择表情预设",
-      "en": "No preset selected"
+      "en": "No preset selected",
+      "zh-Hant": "未選取表情預設"
     },
     "已有转换任务正在执行，请稍候…": {
       "zh": "已有转换任务正在执行，请稍候…",
-      "en": "Another task is still running…"
+      "en": "Another task is still running…",
+      "zh-Hant": "已有轉換工作正在執行，請稍候…"
     },
     "请先选择一个表情预设": {
       "zh": "请先选择一个表情预设",
-      "en": "Choose a facial preset first"
+      "en": "Choose a facial preset first",
+      "zh-Hant": "請先選擇一個表情預設"
     },
     "应用表情": {
       "zh": "应用表情",
-      "en": "Apply Expression"
+      "en": "Apply Expression",
+      "zh-Hant": "套用表情"
     },
     "归零表情": {
       "zh": "归零表情",
-      "en": "Reset Expression"
+      "en": "Reset Expression",
+      "zh-Hant": "歸零表情"
     },
     "生成自动眨眼": {
       "zh": "生成自动眨眼",
-      "en": "Auto-Blink"
+      "en": "Auto-Blink",
+      "zh-Hant": "產生自動眨眼",
+      "zh-Hant-HK": "生成自動眨眼"
     },
     "循环": {
       "zh": "循环",
-      "en": "Loop"
+      "en": "Loop",
+      "zh-Hant": "循環"
     },
     "显示 {shown} / {total} 个片段": {
       "zh": "显示 {shown} / {total} 个片段",
-      "en": "Showing {shown} / {total} clips"
+      "en": "Showing {shown} / {total} clips",
+      "zh-Hant": "顯示 {shown} / {total} 個片段"
     },
     "单次": {
       "zh": "单次",
-      "en": "Once"
+      "en": "Once",
+      "zh-Hant": "單次"
     },
     "烘焙完成": {
       "zh": "烘焙完成",
-      "en": "Baked"
+      "en": "Baked",
+      "zh-Hant": "烘焙完成"
     },
     "直出完成": {
       "zh": "直出完成",
-      "en": "Exported"
+      "en": "Exported",
+      "zh-Hant": "直出完成"
     },
     "烘焙失败": {
       "zh": "烘焙失败",
-      "en": "Bake failed"
+      "en": "Bake failed",
+      "zh-Hant": "烘焙失敗"
     },
     "直出失败": {
       "zh": "直出失败",
-      "en": "Export failed"
+      "en": "Export failed",
+      "zh-Hant": "直出失敗"
     },
     "Props.ShowAdvanced": {
       "en": "Show Advanced",
       "zh": "显示高级选项",
       "zh-Hant": "顯示進階選項",
-      "_native": "en"
+      "_native": "en",
+      "zh-Hant-HK": "顯示高級選項"
     },
     "Props.IgnoreMissingBones": {
       "en": "Ignore Missing Bones",
@@ -319,7 +382,8 @@
       "en": "Direct Export FPS",
       "zh": "直出采样帧率",
       "zh-Hant": "直出取樣影格率",
-      "_native": "en"
+      "_native": "en",
+      "zh-Hant-HK": "直出採樣幀率"
     },
     "FaceProps.Strength": {
       "en": "Strength",
@@ -395,29 +459,38 @@
     },
     "自动生理眨眼（稀疏关键帧 · 仅眼睑）": {
       "zh": "自动生理眨眼（稀疏关键帧 · 仅眼睑）",
-      "en": "Procedural Auto-Blink (sparse · eyelids only)"
+      "en": "Procedural Auto-Blink (sparse · eyelids only)",
+      "zh-Hant": "自動生理眨眼（稀疏關鍵影格 · 僅眼瞼）",
+      "zh-Hant-HK": "自動生理眨眼（稀疏關鍵幀 · 僅眼瞼）"
     },
     "仅在眨眼瞬间写入关键帧；时长为 0 时自动铺满当前序列，种子为 0 时每次随机。": {
       "zh": "仅在眨眼瞬间写入关键帧；时长为 0 时自动铺满当前序列，种子为 0 时每次随机。",
-      "en": "Writes sparse keys only at blink transitions; Duration 0 spans the active sequence, Seed 0 randomizes."
+      "en": "Writes sparse keys only at blink transitions; Duration 0 spans the active sequence, Seed 0 randomizes.",
+      "zh-Hant": "僅在眨眼瞬間寫入關鍵影格；時長為 0 時自動鋪滿目前序列，種子為 0 時每次隨機。",
+      "zh-Hant-HK": "僅在眨眼瞬間寫入關鍵幀；時長為 0 時自動鋪滿目前序列，種子為 0 時每次隨機。"
     },
     "淡入/保持/淡出均为 0 时，在播放头写入单帧姿势关键帧；勾选「自动应用动画」后点按钮直接写入时间轴。": {
       "zh": "淡入/保持/淡出均为 0 时，在播放头写入单帧姿势关键帧；勾选「自动应用动画」后点按钮直接写入时间轴。",
-      "en": "With BlendIn/Hold/BlendOut at 0, stamps a single pose key at playhead; enable Auto Apply to key immediately on click."
+      "en": "With BlendIn/Hold/BlendOut at 0, stamps a single pose key at playhead; enable Auto Apply to key immediately on click.",
+      "zh-Hant": "淡入/保持/淡出均為 0 時，在播放頭寫入單影格姿勢關鍵影格；勾選「自動套用動畫」後點擊按鈕直接寫入時間軸。",
+      "zh-Hant-HK": "淡入/保持/淡出均為 0 時，在播放頭寫入單幀姿勢關鍵幀；勾選「自動套用動畫」後點擊按鈕直接寫入時間軸。"
     },
     "全部 17 条表情曲线归零": {
       "zh": "全部 17 条表情曲线归零",
-      "en": "Resets all 17 facial curves to 0.0"
+      "en": "Resets all 17 facial curves to 0.0",
+      "zh-Hant": "全部 17 條表情曲線歸零"
     },
     "读取动画失败": {
       "zh": "读取动画失败",
-      "en": "Failed to load clips"
+      "en": "Failed to load clips",
+      "zh-Hant": "讀取動畫失敗"
     },
     "Props.FollowSelection": {
       "en": "Follow Viewport Selection",
       "zh": "跟随视口选中角色",
-      "zh-Hant": "跟隨視口選中角色",
-      "_native": "en"
+      "zh-Hant": "跟隨視埠選取角色",
+      "_native": "en",
+      "zh-Hant-HK": "跟隨視口選取角色"
     },
     "Props.UseLayeredRig": {
       "en": "Layered Control Rig",
@@ -515,51 +588,64 @@
     },
     "物理绑定": {
       "zh": "物理绑定",
-      "en": "Physics Rig"
+      "en": "Physics Rig",
+      "zh-Hant": "物理綁定"
     },
     "重置": {
       "zh": "重置",
-      "en": "Reset"
+      "en": "Reset",
+      "zh-Hant": "重設"
     },
     "当前帧打键": {
       "zh": "当前帧打键",
-      "en": "Key Current Frame"
+      "en": "Key Current Frame",
+      "zh-Hant": "目前影格打鍵",
+      "zh-Hant-HK": "目前幀打鍵"
     },
     "物理权重": {
       "zh": "物理权重",
-      "en": "Physics Weight"
+      "en": "Physics Weight",
+      "zh-Hant": "物理權重"
     },
     "布娃娃": {
       "zh": "布娃娃",
-      "en": "Ragdoll"
+      "en": "Ragdoll",
+      "zh-Hant": "布娃娃"
     },
     "跟随幅度": {
       "zh": "跟随幅度",
-      "en": "Follow Amount"
+      "en": "Follow Amount",
+      "zh-Hant": "跟隨幅度"
     },
     "腿部跟随": {
       "zh": "腿部跟随",
-      "en": "Follow Legs"
+      "en": "Follow Legs",
+      "zh-Hant": "腿部跟隨"
     },
     "跟随强度": {
       "zh": "跟随强度",
-      "en": "Follow Strength"
+      "en": "Follow Strength",
+      "zh-Hant": "跟隨強度"
     },
     "阻尼": {
       "zh": "阻尼",
-      "en": "Damping"
+      "en": "Damping",
+      "zh-Hant": "阻尼"
     },
     "自动碰撞": {
       "zh": "自动碰撞",
-      "en": "Automatic Collision"
+      "en": "Automatic Collision",
+      "zh-Hant": "自動碰撞"
     },
     "关闭碰撞": {
       "zh": "关闭碰撞",
-      "en": "Collision Off"
+      "en": "Collision Off",
+      "zh-Hant": "關閉碰撞"
     },
     "静态场景碰撞": {
       "zh": "静态场景碰撞",
-      "en": "Static Scene Collision"
+      "en": "Static Scene Collision",
+      "zh-Hant": "靜態場景碰撞"
     },
     "物理动画路径": {
       "zh": "物理动画路径",
@@ -589,7 +675,8 @@
     "请先打开一个关卡序列。": {
       "zh": "请先打开一个关卡序列。",
       "zh-Hant": "請先開啟一個關卡序列。",
-      "en": "Open a Level Sequence first."
+      "en": "Open a Level Sequence first.",
+      "zh-Hant-HK": "請先打開一個關卡序列。"
     },
     "原位起身（保留水平落点）": {
       "zh": "原位起身（保留水平落点）",
@@ -709,12 +796,14 @@
     "当前帧施加冲量": {
       "zh": "当前帧施加冲量",
       "zh-Hant": "目前影格施加衝量",
-      "en": "Apply Impulse at Playhead"
+      "en": "Apply Impulse at Playhead",
+      "zh-Hant-HK": "目前幀施加衝量"
     },
     "冲量会在当前帧递增触发器，作用于头部/躯干等局部部位可自然带动全身翻滚。": {
       "zh": "冲量会在当前帧递增触发器，作用于头部/躯干等局部部位可自然带动全身翻滚。",
       "zh-Hant": "衝量會在目前影格遞增觸發器，作用於頭部/軀幹等局部部位可自然帶動全身翻滾。",
-      "en": "Increments Impulse Trigger at playhead; targeting head or body drives natural full-body tumble."
+      "en": "Increments Impulse Trigger at playhead; targeting head or body drives natural full-body tumble.",
+      "zh-Hant-HK": "衝量會在目前幀遞增觸發器，作用於頭部/軀幹等局部部位可自然帶動全身翻滾。"
     },
     "场景碰撞": {
       "zh": "场景碰撞",
@@ -734,7 +823,8 @@
     "原地更新场景碰撞与自碰撞设置（保留已有关键帧）；普通挂载、打键与施加冲量不会覆盖角色已有碰撞设置。": {
       "zh": "原地更新场景碰撞与自碰撞设置（保留已有关键帧）；普通挂载、打键与施加冲量不会覆盖角色已有碰撞设置。",
       "zh-Hant": "原地更新場景碰撞與自碰撞設定（保留已有關鍵影格）；一般掛載、打鍵與施加衝量不會覆蓋角色已有碰撞設定。",
-      "en": "Updates Scene/Self Collision in place while keeping existing keys; ordinary Mount, Key, and Impulse never overwrite existing collision settings."
+      "en": "Updates Scene/Self Collision in place while keeping existing keys; ordinary Mount, Key, and Impulse never overwrite existing collision settings.",
+      "zh-Hant-HK": "原地更新場景碰撞與自碰撞設定（保留已有關鍵幀）；一般掛載、打鍵與施加衝量不會覆蓋角色已有碰撞設定。"
     },
     "碰撞设置已应用": {
       "zh": "碰撞设置已应用",
@@ -764,7 +854,8 @@
     "已在当前帧施加冲量": {
       "zh": "已在当前帧施加冲量",
       "zh-Hant": "已在目前影格施加衝量",
-      "en": "Impulse keyed at playhead"
+      "en": "Impulse keyed at playhead",
+      "zh-Hant-HK": "已在目前幀施加衝量"
     },
     "物理绑定操作失败": {
       "zh": "物理绑定操作失败",
@@ -773,115 +864,114 @@
     },
     "运动绑定": {
       "zh": "运动绑定",
-      "en": "Locomotor Rig"
-    },
-    "两足 (Biped)": {
-      "zh": "两足 (Biped)",
-      "en": "Biped"
-    },
-    "四足 (Quadruped)": {
-      "zh": "四足 (Quadruped)",
-      "en": "Quadruped"
-    },
-    "八足 (Spider)": {
-      "zh": "八足 (Spider)",
-      "en": "Spider"
-    },
-    "六足 (Sniffer)": {
-      "zh": "六足 (Sniffer)",
-      "en": "Sniffer"
-    },
-    "通用分层 (Generic)": {
-      "zh": "通用分层 (Generic)",
-      "en": "Generic (Layered)"
+      "en": "Locomotor Rig",
+      "zh-Hant": "運動綁定"
     },
     "模式": {
       "zh": "模式",
-      "en": "Mode"
+      "en": "Mode",
+      "zh-Hant": "模式"
     },
     "自动": {
       "zh": "自动",
-      "en": "Auto"
+      "en": "Auto",
+      "zh-Hant": "自動"
     },
     "通用分层": {
       "zh": "通用分层",
-      "en": "Generic"
+      "en": "Generic",
+      "zh-Hant": "通用分層"
     },
     "自动按骨架选择两足/四足/蜘蛛/嗅探兽/通用绑定；通用分层可叠加在已有动画上。": {
       "zh": "自动按骨架选择两足/四足/蜘蛛/嗅探兽/通用绑定；通用分层可叠加在已有动画上。",
-      "en": "Auto picks Biped/Quadruped/Spider/Sniffer/Generic by skeleton; Generic layers onto existing animation."
+      "en": "Auto picks Biped/Quadruped/Spider/Sniffer/Generic by skeleton; Generic layers onto existing animation.",
+      "zh-Hant": "自動依骨架選擇雙足/四足/蜘蛛/嗅探獸/通用綁定；通用分層可疊加於既有動畫上。"
     },
     "风格": {
       "zh": "风格",
-      "en": "Style"
+      "en": "Style",
+      "zh-Hant": "風格"
     },
     "宣传片": {
       "zh": "宣传片",
-      "en": "Mojang"
+      "en": "Mojang",
+      "zh-Hant": "宣傳片"
     },
     "地形适应": {
       "zh": "地形适应",
-      "en": "Terrain"
+      "en": "Terrain",
+      "zh-Hant": "地形適應"
     },
     "挂载运动绑定": {
       "zh": "挂载运动绑定",
-      "en": "Add Locomotor"
+      "en": "Add Locomotor",
+      "zh-Hant": "掛載運動綁定"
     },
     "挂载或更新运动绑定，在 Sequencer 中移动 target_ctrl 即可驱动移动；蓝图按钮按住 Shift 也可强制通用分层。": {
       "zh": "挂载或更新运动绑定，在 Sequencer 中移动 target_ctrl 即可驱动移动；蓝图按钮按住 Shift 也可强制通用分层。",
-      "en": "Mount or update Locomotor rig and move target_ctrl in Sequencer; holding Shift on the Blueprint button also forces Generic layered mode."
-    },
-    "自动识别": {
-      "zh": "自动识别",
-      "en": "Auto profile"
+      "en": "Mount or update Locomotor rig and move target_ctrl in Sequencer; holding Shift on the Blueprint button also forces Generic layered mode.",
+      "zh-Hant": "掛載或更新運動綁定，在 Sequencer 中移動 target_ctrl 即可驅動移動；藍圖按鈕按住 Shift 也可強制通用分層。"
     },
     "已挂载": {
       "zh": "已挂载",
-      "en": "Active"
+      "en": "Active",
+      "zh-Hant": "已掛載"
     },
     "运动绑定已更新": {
       "zh": "运动绑定已更新",
-      "en": "Locomotor rig updated"
+      "en": "Locomotor rig updated",
+      "zh-Hant": "運動綁定已更新"
     },
     "运动绑定已烘焙到 FK 绑定": {
       "zh": "运动绑定已烘焙到 FK 绑定",
-      "en": "Locomotor baked to FK Rig"
+      "en": "Locomotor baked to FK Rig",
+      "zh-Hant": "運動綁定已烘焙至 FK 綁定"
     },
     "运动绑定已烘焙到身体绑定": {
       "zh": "运动绑定已烘焙到身体绑定",
-      "en": "Locomotor baked to Body Rig"
+      "en": "Locomotor baked to Body Rig",
+      "zh-Hant": "運動綁定已烘焙至身體綁定"
     },
     "已识别为两足生物": {
       "zh": "已识别为两足生物",
-      "en": "Detected: Biped"
+      "en": "Detected: Biped",
+      "zh-Hant": "已識別為雙足生物"
     },
     "已识别为四足生物": {
       "zh": "已识别为四足生物",
-      "en": "Detected: Quadruped"
+      "en": "Detected: Quadruped",
+      "zh-Hant": "已識別為四足生物"
     },
     "已识别为蜘蛛（八足）": {
       "zh": "已识别为蜘蛛（八足）",
-      "en": "Detected: Spider"
+      "en": "Detected: Spider",
+      "zh-Hant": "已識別為蜘蛛（八足）"
     },
     "已识别为嗅探兽（六足）": {
       "zh": "已识别为嗅探兽（六足）",
-      "en": "Detected: Sniffer"
+      "en": "Detected: Sniffer",
+      "zh-Hant": "已識別為嗅探獸（六足）"
     },
     "已识别为通用分层": {
       "zh": "已识别为通用分层",
-      "en": "Detected: Generic (Layered)"
+      "en": "Detected: Generic (Layered)",
+      "zh-Hant": "已識別為通用分層"
     },
     "烘焙运动": {
       "zh": "烘焙运动",
-      "en": "Bake Motion"
+      "en": "Bake Motion",
+      "zh-Hant": "烘焙運動"
     },
     "烘焙所选区间（未选择区间时烘焙整个播放范围）；通用分层会自动记录已烘焙区间，可在动画细节面板勾选「锁定序列时间」按帧复现预览。": {
       "zh": "烘焙所选区间（未选择区间时烘焙整个播放范围）；通用分层会自动记录已烘焙区间，可在动画细节面板勾选「锁定序列时间」按帧复现预览。",
-      "en": "Bakes the selected range (or full playback range if none is selected); Generic layered mode automatically tracks baked intervals, and SequenceTime in AnimDetails enables repeatable playback."
+      "en": "Bakes the selected range (or full playback range if none is selected); Generic layered mode automatically tracks baked intervals, and SequenceTime in AnimDetails enables repeatable playback.",
+      "zh-Hant": "烘焙所選區間（未選擇區間時烘焙整個播放範圍）；通用分層會自動記錄已烘焙區間，可在動畫細節面板勾選「鎖定序列時間」逐影格重現預覽。",
+      "zh-Hant-HK": "烘焙所選區間（未選擇區間時烘焙整個播放範圍）；通用分層會自動記錄已烘焙區間，可在動畫細節面板勾選「鎖定序列時間」逐幀重現預覽。"
     },
     "运动绑定操作失败": {
       "zh": "运动绑定操作失败",
-      "en": "Locomotor rig operation failed"
+      "en": "Locomotor rig operation failed",
+      "zh-Hant": "運動綁定操作失敗"
     }
   }
 }

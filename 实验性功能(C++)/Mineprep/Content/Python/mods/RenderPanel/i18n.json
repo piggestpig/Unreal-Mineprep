@@ -1,11 +1,5 @@
 {
   "RenderPanel": {
-    "RenderPanelHDRSettings.Gamma": {
-      "en": "Render HDR Gamma",
-      "zh": "渲染 HDR 伽马",
-      "zh-Hant": "渲染 HDR 伽馬",
-      "_native": "en"
-    },
     "渲染输出面板": {
       "zh": "渲染输出面板",
       "en": "Render Output Panel",
@@ -15,18 +9,6 @@
       "zh": "MRQ／MRG 配置库与批量渲染、HDR 增益图 JPG",
       "en": "MRQ/MRG presets, sequential rendering and Ultra HDR JPEG",
       "zh-Hant": "MRQ／MRG 設定庫與批次渲染、HDR 增益圖 JPG"
-    },
-    "队列正在运行，请在当前项结束后停止，再编辑队列": {
-      "zh": "队列正在运行，请在当前项结束后停止，再编辑队列",
-      "en": "The queue is running. Stop after the current job before editing it.",
-      "zh-Hant": "佇列正在執行，請在目前項目結束後停止，再編輯佇列",
-      "zh-Hant-HK": "隊列正在執行，請在目前項目結束後停止，再編輯隊列"
-    },
-    "队列正在运行，请在当前项结束后停止，再添加任务": {
-      "zh": "队列正在运行，请在当前项结束后停止，再添加任务",
-      "en": "The queue is running. Stop after the current job before adding jobs.",
-      "zh-Hant": "佇列正在執行，請在目前項目結束後停止，再新增工作",
-      "zh-Hant-HK": "隊列正在執行，請在目前項目結束後停止，再新增工作"
     },
     "没有已启用的待渲染任务": {
       "zh": "没有已启用的待渲染任务",
@@ -101,16 +83,6 @@
       "zh-Hant": "輸出名稱須為非空白的相對檔名，可包含子目錄",
       "zh-Hant-HK": "輸出名稱須為非空白的相對文件名，可包含子目錄"
     },
-    "立体编码命令缺少输入或输出路径": {
-      "zh": "立体编码命令缺少输入或输出路径",
-      "en": "The stereo encoding command is missing an input or output path.",
-      "zh-Hant": "立體編碼命令缺少輸入或輸出路徑"
-    },
-    "无法自动组合已有 filter_complex 与立体输出": {
-      "zh": "无法自动组合已有 filter_complex 与立体输出",
-      "en": "Cannot automatically combine an existing filter_complex with stereo output.",
-      "zh-Hant": "無法自動合併現有 filter_complex 與立體輸出"
-    },
     "ffmpeg 编码需要至少一种图片序列格式": {
       "zh": "ffmpeg 编码需要至少一种图片序列格式",
       "en": "FFmpeg encoding requires at least one image sequence format.",
@@ -120,7 +92,7 @@
       "zh": "旧编码映射不支持 {hardware} / {depth}，请调整硬件或色度抽样",
       "en": "The legacy encoder mapping does not support {hardware} / {depth}. Change the hardware or chroma subsampling.",
       "zh-Hant": "舊編碼對應不支援 {hardware} / {depth}，請調整硬體或色度取樣",
-      "zh-Hant-HK": "舊編碼對應不支援 {hardware} / {depth}，請調整硬體或色度採樣"
+      "zh-Hant-HK": "舊編碼對應不支援 {hardware} / {depth}，請調整硬件或色度採樣"
     },
     "未知图片转码格式：{image_transcode}": {
       "zh": "未知图片转码格式：{image_transcode}",
@@ -131,11 +103,6 @@
       "zh": "SDR 和 HDR 质量必须在 1～100 之间",
       "en": "SDR and HDR quality must be between 1 and 100.",
       "zh-Hant": "SDR 與 HDR 品質必須介於 1～100"
-    },
-    "渲染 HDR 伽马必须是大于 0 的有限数值": {
-      "zh": "渲染 HDR 伽马必须是大于 0 的有限数值",
-      "en": "Render HDR gamma must be a finite number greater than 0.",
-      "zh-Hant": "渲染 HDR 伽馬必須是大於 0 的有限數值"
     },
     "HDR 图片宽高至少为 2，暖场帧数不能为负数": {
       "zh": "HDR 图片宽高至少为 2，暖场帧数不能为负数",
@@ -168,53 +135,21 @@
       "en": "Another MRQ job has started. This submission was stopped.",
       "zh-Hant": "另一個 MRQ 工作已啟動，本次提交已停止"
     },
-    "当前时间线没有相机切换轨道，将使用临时摄像机渲染第 0 帧": {
-      "zh": "当前时间线没有相机切换轨道，将使用临时摄像机渲染第 0 帧",
-      "en": "The current sequence has no Camera Cuts track. A temporary camera will render frame 0.",
-      "zh-Hant": "目前時間軸沒有攝影機切換軌道，將使用臨時攝影機渲染第 0 影格",
-      "zh-Hant-HK": "目前時間軸沒有攝影機切換軌道，將使用臨時攝影機渲染第 0 幀"
-    },
-    "无法提交 HDR 渲染队列": {
-      "zh": "无法提交 HDR 渲染队列",
-      "en": "Could not submit the HDR render queue.",
-      "zh-Hant": "無法提交 HDR 渲染佇列",
-      "zh-Hant-HK": "無法提交 HDR 渲染隊列"
-    },
     "HDR 增益图合成": {
       "zh": "HDR 增益图合成",
       "en": "HDR gain map composition",
       "zh-Hant": "HDR 增益圖合成"
     },
-    "无法加载 HDR 渲染配置：{GRAPH}": {
-      "zh": "无法加载 HDR 渲染配置：{GRAPH}",
-      "en": "Could not load the HDR render configuration: {GRAPH}",
-      "zh-Hant": "無法載入 HDR 渲染設定：{GRAPH}"
-    },
     "{label}失败（退出码 {returncode}）：{detail}\n日志：{log_path}": {
       "zh": "{label}失败（退出码 {returncode}）：{detail}\n日志：{log_path}",
       "en": "{label} failed (exit code {returncode}): {detail}\nLog: {log_path}",
-      "zh-Hant": "{label}失敗（結束代碼 {returncode}）：{detail}\n記錄：{log_path}"
-    },
-    "HDR 渲染配置缺少变量：{name}": {
-      "zh": "HDR 渲染配置缺少变量：{name}",
-      "en": "The HDR render configuration is missing a variable: {name}",
-      "zh-Hant": "HDR 渲染設定缺少變數：{name}"
-    },
-    "无法覆盖 HDR 任务变量：{name}": {
-      "zh": "无法覆盖 HDR 任务变量：{name}",
-      "en": "Could not override HDR job variable: {name}",
-      "zh-Hant": "無法覆寫 HDR 工作變數：{name}"
+      "zh-Hant": "{label}失敗（結束代碼 {returncode}）：{detail}\n記錄：{log_path}",
+      "zh-Hant-HK": "{label}失敗（結束代碼 {returncode}）：{detail}\n日誌：{log_path}"
     },
     "找不到 {key}：{value}": {
       "zh": "找不到 {key}：{value}",
       "en": "Cannot find {key}: {value}",
       "zh-Hant": "找不到 {key}：{value}"
-    },
-    "缺少控件：{path}；双次渲染期间请保持旧面板打开": {
-      "zh": "缺少控件：{path}；双次渲染期间请保持旧面板打开",
-      "en": "Missing widget: {path}. Keep the legacy panel open during the two-pass render.",
-      "zh-Hant": "缺少控制項：{path}；雙次渲染期間請保持舊面板開啟",
-      "zh-Hant-HK": "缺少控制項：{path}；雙次渲染期間請保持舊面板打開"
     },
     "{stage} 图片渲染": {
       "zh": "{stage} 图片渲染",
@@ -225,11 +160,6 @@
       "zh": "找不到输入图片：{value}",
       "en": "Input image not found: {value}",
       "zh-Hant": "找不到輸入影像：{value}"
-    },
-    "HDR 渲染未完整完成，未生成 JPG；本次缓存：{cache}": {
-      "zh": "HDR 渲染未完整完成，未生成 JPG；本次缓存：{cache}",
-      "en": "HDR rendering did not finish and no JPG was produced. Cache: {cache}",
-      "zh-Hant": "HDR 渲染未完整完成，未產生 JPG；本次快取：{cache}"
     },
     "HDR JPG 输出尺寸不符：{result}": {
       "zh": "HDR JPG 输出尺寸不符：{result}",
@@ -246,56 +176,20 @@
       "en": "HDR JPG complete",
       "zh-Hant": "HDR JPG 合成完成"
     },
-    "无法读取控件 {public_name}：{exc}": {
-      "zh": "无法读取控件 {public_name}：{exc}",
-      "en": "Could not read widget {public_name}: {exc}",
-      "zh-Hant": "無法讀取控制項 {public_name}：{exc}"
-    },
-    "HDR 双次渲染未完成；本次缓存：{cache}": {
-      "zh": "HDR 双次渲染未完成；本次缓存：{cache}",
-      "en": "The two-pass HDR render did not finish. Cache: {cache}",
-      "zh-Hant": "HDR 雙次渲染未完成；本次快取：{cache}"
-    },
-    "{name} 图片转换（裁剪尺寸 {width}×{height}，输入尺寸不可更小）": {
-      "zh": "{name} 图片转换（裁剪尺寸 {width}×{height}，输入尺寸不可更小）",
-      "en": "{name} image conversion (crop: {width}×{height}; the input cannot be smaller)",
-      "zh-Hant": "{name} 影像轉換（裁切尺寸 {width}×{height}，輸入尺寸不可更小）"
-    },
-    "未生成完整的 SDR/HDR 输入，请检查 MRQ 编码日志及缓存：{cache}": {
-      "zh": "未生成完整的 SDR/HDR 输入，请检查 MRQ 编码日志及缓存：{cache}",
-      "en": "Complete SDR/HDR inputs were not produced. Check the MRQ encoder logs and cache: {cache}",
-      "zh-Hant": "未產生完整的 SDR/HDR 輸入，請檢查 MRQ 編碼記錄與快取：{cache}"
-    },
     "HDR JPG 已生成，但结束处理失败：{exc}": {
       "zh": "HDR JPG 已生成，但结束处理失败：{exc}",
       "en": "The HDR JPG was produced, but finalization failed: {exc}",
       "zh-Hant": "HDR JPG 已產生，但結束處理失敗：{exc}"
-    },
-    "HDR 渲染结束后刷新导播台失败：{exc}": {
-      "zh": "HDR 渲染结束后刷新导播台失败：{exc}",
-      "en": "Could not refresh the director after HDR rendering: {exc}",
-      "zh-Hant": "HDR 渲染結束後重新整理導播台失敗：{exc}",
-      "zh-Hant-HK": "HDR 渲染結束後刷新導播台失敗：{exc}"
     },
     "{stage} 未生成唯一有效图片：{folder}": {
       "zh": "{stage} 未生成唯一有效图片：{folder}",
       "en": "{stage} did not produce exactly one valid image: {folder}",
       "zh-Hant": "{stage} 未產生唯一有效影像：{folder}"
     },
-    "恢复旧面板状态失败：{error}": {
-      "zh": "恢复旧面板状态失败：{error}",
-      "en": "Could not restore the legacy panel state: {error}",
-      "zh-Hant": "恢復舊面板狀態失敗：{error}"
-    },
     "HDR JPG 已生成，但缓存清理失败：{exc}": {
       "zh": "HDR JPG 已生成，但缓存清理失败：{exc}",
       "en": "The HDR JPG was produced, but cache cleanup failed: {exc}",
       "zh-Hant": "HDR JPG 已產生，但快取清理失敗：{exc}"
-    },
-    "MRG 暂不支持旧面板的 3D 立体／分层渲染，请使用原“一键渲染动画”按钮（MRQ）": {
-      "zh": "MRG 暂不支持旧面板的 3D 立体／分层渲染，请使用原“一键渲染动画”按钮（MRQ）",
-      "en": "MRG does not yet support legacy 3D stereo or layer rendering. Use Render Animation · MRQ.",
-      "zh-Hant": "MRG 暫不支援舊面板的 3D 立體／分層渲染，請使用原「一鍵渲染動畫」按鈕（MRQ）"
     },
     "MRG 全景与 DLSS 不能共用同一个渲染器，请关闭 DLSS 或使用 MRQ": {
       "zh": "MRG 全景与 DLSS 不能共用同一个渲染器，请关闭 DLSS 或使用 MRQ",
@@ -396,11 +290,6 @@
       "en": "Could not read widget {PANEL}.{name}: {exc}",
       "zh-Hant": "無法讀取控制項 {PANEL}.{name}：{exc}"
     },
-    "无法加载旧流程需要的预设：{PRESET}": {
-      "zh": "无法加载旧流程需要的预设：{PRESET}",
-      "en": "Could not load the preset required by the legacy workflow: {PRESET}",
-      "zh-Hant": "無法載入舊流程所需的預設：{PRESET}"
-    },
     "MRG 动画渲染完成": {
       "zh": "MRG 动画渲染完成",
       "en": "MRG animation render complete",
@@ -411,121 +300,10 @@
       "en": "Rendering has ended, but finalization failed: {exc}",
       "zh-Hant": "渲染已結束，但結束處理失敗：{exc}"
     },
-    "RenderPanelHDRSettings.SDRQuality": {
-      "en": "SDR Image Quality",
-      "_native": "en",
-      "zh": "SDR 图像质量",
-      "zh-Hant": "SDR 影像品質"
-    },
-    "RenderPanelHDRSettings.category.RenderPanelHDRSettings": {
-      "en": "HDR Gain Map Settings",
-      "_native": "en",
-      "zh": "HDR 增益图设置",
-      "zh-Hant": "HDR 增益圖設定"
-    },
-    "RenderPanelHDRSettings.Quality": {
-      "en": "HDR Gain Map Quality",
-      "_native": "en",
-      "zh": "HDR 增益图质量",
-      "zh-Hant": "HDR 增益圖品質"
-    },
-    "RenderPanelHDRSettings.Gamma.tooltip": {
-      "zh": "仅用于原双通道流程的风格化调色；新的双次渲染与已有图片合成均不应用。",
-      "en": "Only used for stylized grading in the legacy dual-channel workflow. Not applied to two-pass rendering or composition of existing images.",
-      "zh-Hant": "僅用於原雙通道流程的風格化調色；新的雙次渲染與現有影像合成均不套用。"
-    },
-    "渲染当前动画": {
-      "zh": "渲染当前动画",
-      "en": "Render Current Animation",
-      "zh-Hant": "渲染目前動畫"
-    },
-    "先在旧“渲染输出子面板”调整参数，再选择渲染方式。": {
-      "zh": "先在旧“渲染输出子面板”调整参数，再选择渲染方式。",
-      "en": "Adjust settings in the legacy Render Output subpanel, then choose a render backend.",
-      "zh-Hant": "先在舊「渲染輸出子面板」調整參數，再選擇渲染方式。"
-    },
-    "默认方式 · 普通动画、立体与分层": {
-      "zh": "默认方式 · 普通动画、立体与分层",
-      "en": "Default · Standard animation, stereo and layers",
-      "zh-Hant": "預設方式 · 一般動畫、立體與分層"
-    },
-    "可选方式 · 普通动画、单目全景": {
-      "zh": "可选方式 · 普通动画、单目全景",
-      "en": "Optional · Standard animation and mono panorama",
-      "zh-Hant": "可選方式 · 一般動畫、單眼全景"
-    },
-    "渲染动画 · MRG": {
-      "zh": "渲染动画 · MRG",
-      "en": "Render Animation · MRG",
-      "zh-Hant": "渲染動畫 · MRG"
-    },
-    "需要连续渲染多份配置？": {
-      "zh": "需要连续渲染多份配置？",
-      "en": "Need to render several presets in sequence?",
-      "zh-Hant": "需要連續渲染多份設定？"
-    },
-    "前往批量队列 →": {
-      "zh": "前往批量队列 →",
-      "en": "Go to Batch Queue →",
-      "zh-Hant": "前往批次佇列 →",
-      "zh-Hant-HK": "前往批次隊列 →"
-    },
-    "1  保存配置": {
-      "zh": "1  保存配置",
-      "en": "1  Save Presets",
-      "zh-Hant": "1  儲存設定"
-    },
-    "从旧面板采集参数与当前序列。": {
-      "zh": "从旧面板采集参数与当前序列。",
-      "en": "Capture settings and the current sequence from the legacy panel.",
-      "zh-Hant": "從舊面板擷取參數與目前序列。"
-    },
-    "输入新配置名称": {
-      "zh": "输入新配置名称",
-      "en": "Enter a new preset name",
-      "zh-Hant": "輸入新設定名稱"
-    },
-    "渲染方式": {
-      "zh": "渲染方式",
-      "en": "Backend",
-      "zh-Hant": "渲染方式"
-    },
-    "已保存配置": {
-      "zh": "已保存配置",
-      "en": "Saved Presets",
-      "zh-Hant": "已儲存設定"
-    },
-    "加入队列 →": {
-      "zh": "加入队列 →",
-      "en": "Add to Queue →",
-      "zh-Hant": "加入佇列 →",
-      "zh-Hant-HK": "加入隊列 →"
-    },
-    "管理所选配置": {
-      "zh": "管理所选配置",
-      "en": "Manage Selected Preset",
-      "zh-Hant": "管理所選設定"
-    },
-    "重命名": {
-      "zh": "重命名",
-      "en": "Rename",
-      "zh-Hant": "重新命名"
-    },
-    "更新参数": {
-      "zh": "更新参数",
-      "en": "Update Settings",
-      "zh-Hant": "更新參數"
-    },
     "删除": {
       "zh": "删除",
       "en": "Delete",
       "zh-Hant": "刪除"
-    },
-    "2  渲染队列": {
-      "zh": "2  渲染队列",
-      "en": "2  Render Queue",
-      "zh-Hant": "2  渲染佇列",
-      "zh-Hant-HK": "2  渲染隊列"
     },
     "上移": {
       "zh": "上移",
@@ -542,11 +320,6 @@
       "en": "Remove",
       "zh-Hant": "移除"
     },
-    "重新排队": {
-      "zh": "重新排队",
-      "en": "Requeue",
-      "zh-Hant": "重新排隊"
-    },
     "清除已结束": {
       "zh": "清除已结束",
       "en": "Clear ended",
@@ -558,162 +331,20 @@
       "zh-Hant": "開啟輸出資料夾",
       "zh-Hant-HK": "打開輸出資料夾"
     },
-    "开始渲染": {
-      "zh": "开始渲染",
-      "en": "Start Rendering",
-      "zh-Hant": "開始渲染"
-    },
-    "本项结束后停止": {
-      "zh": "本项结束后停止",
-      "en": "Stop After This Job",
-      "zh-Hant": "本項結束後停止"
-    },
-    "HDR 增益图 JPG": {
-      "zh": "HDR 增益图 JPG",
-      "en": "HDR Gain Map JPG",
-      "zh-Hant": "HDR 增益圖 JPG"
-    },
-    "渲染当前帧": {
-      "zh": "渲染当前帧",
-      "en": "Render Current Frame",
-      "zh-Hant": "渲染目前影格",
-      "zh-Hant-HK": "渲染目前幀"
-    },
-    "自动切换 SDR / HDR，分别渲染再合成，无需伽马调色。": {
-      "zh": "自动切换 SDR / HDR，分别渲染再合成，无需伽马调色。",
-      "en": "Automatically switch SDR/HDR, render each image, then compose them without gamma grading.",
-      "zh-Hant": "自動切換 SDR / HDR，分別渲染再合成，無需伽馬調色。"
-    },
-    "分辨率、采样、暖场和输出名沿用旧面板；帧位置取时间线光标。渲染期间保持旧面板打开。": {
-      "zh": "分辨率、采样、暖场和输出名沿用旧面板；帧位置取时间线光标。渲染期间保持旧面板打开。",
-      "en": "Uses the legacy panel's resolution, samples, warm-up and output name at the timeline cursor frame. Keep the legacy panel open during rendering.",
-      "zh-Hant": "解析度、取樣、暖場與輸出名稱沿用舊面板；影格位置取時間軸游標。渲染期間保持舊面板開啟。",
-      "zh-Hant-HK": "解像度、採樣、暖場與輸出名稱沿用舊面板；幀位置取時間軸游標。渲染期間保持舊面板打開。"
-    },
-    "加入批量队列 →": {
-      "zh": "加入批量队列 →",
-      "en": "Add to Batch Queue →",
-      "zh-Hant": "加入批次佇列 →",
-      "zh-Hant-HK": "加入批次隊列 →"
-    },
-    "原双通道流程（展开/收起）": {
-      "zh": "原双通道流程（展开/收起）",
-      "en": "Legacy Dual-channel Workflow (Expand/Collapse)",
-      "zh-Hant": "原雙通道流程（展開/收合）"
-    },
-    "渲染当前帧为 HDR JPG（原流程）": {
-      "zh": "渲染 HDR JPG（原流程）",
-      "en": "Render HDR JPG (Legacy)",
-      "zh-Hant": "渲染 HDR JPG（原流程）"
-    },
     "合成已有图片": {
       "zh": "合成已有图片",
       "en": "Compose Existing Images",
       "zh-Hant": "合成現有影像"
-    },
-    "选择 SDR 与 HDR 图片，再选择 JPG 保存位置。": {
-      "zh": "选择 SDR 与 HDR 图片，再选择 JPG 保存位置。",
-      "en": "Select SDR and HDR images, then choose where to save the JPG.",
-      "zh-Hant": "選擇 SDR 與 HDR 影像，再選擇 JPG 儲存位置。"
-    },
-    "HDR 输入：PQ / Rec.2020，1000 nit。": {
-      "zh": "HDR 输入：PQ / Rec.2020，1000 nit。",
-      "en": "HDR input: PQ / Rec.2020, 1000 nit.",
-      "zh-Hant": "HDR 輸入：PQ / Rec.2020，1000 nit。"
-    },
-    "选择图片并合成": {
-      "zh": "选择图片并合成",
-      "en": "Select Images and Compose",
-      "zh-Hant": "選擇影像並合成"
     },
     "RenderPanel 任务正在运行，请先结束批次再重载；当前任务仍会继续": {
       "zh": "RenderPanel 任务正在运行，请先结束批次再重载；当前任务仍会继续",
       "en": "A RenderPanel job is running. Finish the batch before reloading; the current job will keep running.",
       "zh-Hant": "RenderPanel 工作正在執行，請先結束批次再重新載入；目前工作仍會繼續"
     },
-    "用旧面板的当前参数更新所选配置；已排队任务不受影响。": {
-      "zh": "用旧面板的当前参数更新所选配置；已排队任务不受影响。",
-      "en": "Update the selected preset from the legacy panel. Queued jobs are unaffected.",
-      "zh-Hant": "以舊面板的目前參數更新所選設定；已排入佇列的工作不受影響。",
-      "zh-Hant-HK": "以舊面板的目前參數更新所選設定；已排入隊列的工作不受影響。"
-    },
-    "立即取消请使用 UE 渲染窗口；取消后仍会等待部分视频编码结束。": {
-      "zh": "立即取消请使用 UE 渲染窗口；取消后仍会等待部分视频编码结束。",
-      "en": "For immediate cancellation, use the UE render window. Encoding of partially rendered video will still finish.",
-      "zh-Hant": "立即取消請使用 UE 渲染視窗；取消後仍會等待部分影片編碼結束。"
-    },
-    "SDR 图像质量": {
-      "zh": "SDR 图像质量",
-      "en": "SDR Image Quality",
-      "zh-Hant": "SDR 影像品質"
-    },
-    "HDR 增益图质量": {
-      "zh": "HDR 增益图质量",
-      "en": "HDR Gain Map Quality",
-      "zh-Hant": "HDR 增益圖品質"
-    },
-    "不转换普通线性 EXR；合成已有图片不应用渲染 HDR 伽马。": {
-      "zh": "不转换普通线性 EXR；合成已有图片不应用渲染 HDR 伽马。",
-      "en": "Regular linear EXR is not converted. Render HDR gamma is not applied when composing existing images.",
-      "zh-Hant": "不轉換一般線性 EXR；合成現有影像不套用渲染 HDR 伽馬。"
-    },
-    "请先选择一个已保存配置": {
-      "zh": "请先选择一个已保存配置",
-      "en": "Select a saved preset first.",
-      "zh-Hant": "請先選擇一個已儲存設定"
-    },
-    "请先选择一个任务": {
-      "zh": "请先选择一个任务",
-      "en": "Select a job first.",
-      "zh-Hant": "請先選擇一個工作"
-    },
-    "队列为空\n\n选择左侧配置，点击“加入队列 →”。": {
-      "zh": "队列为空\n\n选择左侧配置，点击“加入队列 →”。",
-      "en": "The queue is empty.\n\nSelect a preset on the left, then click “Add to Queue →”.",
-      "zh-Hant": "佇列為空\n\n選擇左側設定，點擊「加入佇列 →」。",
-      "zh-Hant-HK": "隊列為空\n\n選擇左側設定，點擊「加入隊列 →」。"
-    },
     "正在渲染…": {
       "zh": "正在渲染…",
       "en": "Rendering…",
       "zh-Hant": "正在渲染…"
-    },
-    "渲染动画 · MRQ": {
-      "zh": "渲染动画 · MRQ",
-      "en": "Render Animation · MRQ",
-      "zh-Hant": "渲染動畫 · MRQ"
-    },
-    "保存当前设置": {
-      "zh": "保存当前设置",
-      "en": "Save Current Settings",
-      "zh-Hant": "儲存目前設定"
-    },
-    "双次渲染 HDR JPG": {
-      "zh": "双次渲染 HDR JPG",
-      "en": "Render HDR JPG in Two Passes",
-      "zh-Hant": "雙次渲染 HDR JPG"
-    },
-    "还没有配置。\n先填写名称，点击“保存当前设置”。": {
-      "zh": "还没有配置。\n先填写名称，点击“保存当前设置”。",
-      "en": "No presets yet.\nEnter a name, then click “Save Current Settings”.",
-      "zh-Hant": "尚無設定。\n先填寫名稱，點擊「儲存目前設定」。"
-    },
-    "2  渲染队列 · {count} 项": {
-      "zh": "2  渲染队列 · {count} 项",
-      "en": "2  Render Queue · {count} jobs",
-      "zh-Hant": "2  渲染佇列 · {count} 項",
-      "zh-Hant-HK": "2  渲染隊列 · {count} 項"
-    },
-    "全部完成": {
-      "zh": "全部完成",
-      "en": "All done",
-      "zh-Hant": "全部完成"
-    },
-    "保存配置并加入队列后，即可开始渲染。": {
-      "zh": "保存配置并加入队列后，即可开始渲染。",
-      "en": "Save a preset and add it to the queue to start rendering.",
-      "zh-Hant": "儲存設定並加入佇列後，即可開始渲染。",
-      "zh-Hant-HK": "儲存設定並加入隊列後，即可開始渲染。"
     },
     "选择 SDR 图片": {
       "zh": "选择 SDR 图片",
@@ -725,67 +356,10 @@
       "en": "Select Color-managed HDR Image (PQ / Rec.2020, 1000 nit)",
       "zh-Hant": "選擇已校色的 HDR 影像（PQ / Rec.2020，1000 nit）"
     },
-    "保存 HDR 增益图 JPG": {
-      "zh": "保存 HDR 增益图 JPG",
-      "en": "Save HDR Gain Map JPG",
-      "zh-Hant": "儲存 HDR 增益圖 JPG"
-    },
-    "动画渲染": {
-      "zh": "动画渲染",
-      "en": "Animation",
-      "zh-Hant": "動畫渲染"
-    },
-    "批量队列": {
-      "zh": "批量队列",
-      "en": "Batch Queue",
-      "zh-Hant": "批次佇列",
-      "zh-Hant-HK": "批次隊列"
-    },
-    "{backend} · {width}×{height} · {sequence}\n输出：{name}": {
-      "zh": "{backend} · {width}×{height} · {sequence}\n输出：{name}",
-      "en": "{backend} · {width}×{height} · {sequence}\nOutput: {name}",
-      "zh-Hant": "{backend} · {width}×{height} · {sequence}\n輸出：{name}"
-    },
-    "地图：{map}\n序列：{sequence}\n采样：{spatial}×{temporal}": {
-      "zh": "地图：{map}\n序列：{sequence}\n采样：{spatial}×{temporal}",
-      "en": "Map: {map}\nSequence: {sequence}\nSamples: {spatial}×{temporal}",
-      "zh-Hant": "地圖：{map}\n序列：{sequence}\n取樣：{spatial}×{temporal}",
-      "zh-Hant-HK": "地圖：{map}\n序列：{sequence}\n採樣：{spatial}×{temporal}"
-    },
-    "开始渲染（{count} 项）": {
-      "zh": "开始渲染（{count} 项）",
-      "en": "Start Rendering ({count} jobs)",
-      "zh-Hant": "開始渲染（{count} 項）"
-    },
     "第 {index} / {total} 项 · {current}": {
       "zh": "第 {index} / {total} 项 · {current}",
       "en": "Job {index} / {total} · {current}",
       "zh-Hant": "第 {index} / {total} 項 · {current}"
-    },
-    "就绪 · {count} 项待渲染": {
-      "zh": "就绪 · {count} 项待渲染",
-      "en": "Ready · {count} pending jobs",
-      "zh-Hant": "就緒 · {count} 項待渲染"
-    },
-    "输出目录尚不存在：{folder}": {
-      "zh": "输出目录尚不存在：{folder}",
-      "en": "The output folder does not exist yet: {folder}",
-      "zh-Hant": "輸出目錄尚不存在：{folder}"
-    },
-    "SDR 图片": {
-      "zh": "SDR 图片",
-      "en": "SDR Images",
-      "zh-Hant": "SDR 影像"
-    },
-    "HDR 图片": {
-      "zh": "HDR 图片",
-      "en": "HDR Images",
-      "zh-Hant": "HDR 影像"
-    },
-    "JPEG 图片": {
-      "zh": "JPEG 图片",
-      "en": "JPEG Images",
-      "zh-Hant": "JPEG 影像"
     },
     "待渲染": {
       "zh": "待渲染",
@@ -896,32 +470,18 @@
     "静帧": {
       "zh": "静帧",
       "en": "Still",
-      "zh-Hant": "靜幀"
+      "zh-Hant": "靜圖",
+      "zh-Hant-HK": "靜幀"
     },
     "HDR JPG": {
       "zh": "HDR JPG",
       "en": "HDR JPG",
       "zh-Hant": "HDR JPG"
     },
-    "图片工具": {
-      "zh": "图片工具",
-      "en": "Image tools",
-      "zh-Hant": "圖片工具"
-    },
     "任务": {
       "zh": "任务",
       "en": "Task",
       "zh-Hant": "工作"
-    },
-    "MRQ：立体与分层；MRG：普通动画与单目全景。HDR JPG 固定使用 MRQ。": {
-      "zh": "MRQ：立体与分层；MRG：普通动画与单目全景。HDR JPG 固定使用 MRQ。",
-      "en": "MRQ: stereo and layers. MRG: animation and mono panorama. HDR JPG uses MRQ.",
-      "zh-Hant": "MRQ：立體與分層；MRG：一般動畫與單眼全景。HDR JPG 固定使用 MRQ。"
-    },
-    "刷新参数和光标帧": {
-      "zh": "刷新参数和光标帧",
-      "en": "Refresh settings and cursor frame",
-      "zh-Hant": "重新整理參數和游標影格"
     },
     "序列": {
       "zh": "序列",
@@ -933,42 +493,6 @@
       "en": "Output",
       "zh-Hant": "輸出名稱"
     },
-    "帧": {
-      "zh": "帧",
-      "en": "Frame",
-      "zh-Hant": "影格",
-      "zh-Hant-HK": "幀"
-    },
-    "光标": {
-      "zh": "光标",
-      "en": "Cursor",
-      "zh-Hant": "游標"
-    },
-    "使用时间线光标帧": {
-      "zh": "使用时间线光标帧",
-      "en": "Use the timeline cursor frame",
-      "zh-Hant": "使用時間軸游標影格"
-    },
-    "双次渲染并合成": {
-      "zh": "双次渲染并合成",
-      "en": "Two passes + compose",
-      "zh-Hant": "兩次渲染並合成"
-    },
-    "自动切换 SDR / HDR；渲染期间保持旧面板打开。": {
-      "zh": "自动切换 SDR / HDR；渲染期间保持旧面板打开。",
-      "en": "Switches SDR/HDR automatically. Keep the legacy panel open.",
-      "zh-Hant": "自動切換 SDR / HDR；渲染期間保持舊面板開啟。"
-    },
-    "保存预设": {
-      "zh": "保存预设",
-      "en": "Save preset",
-      "zh-Hant": "儲存預設"
-    },
-    "管理": {
-      "zh": "管理",
-      "en": "Manage",
-      "zh-Hant": "管理"
-    },
     "+ 加入队列": {
       "zh": "+ 加入队列",
       "en": "+ Queue",
@@ -979,11 +503,6 @@
       "zh": "立即渲染",
       "en": "Render now",
       "zh-Hant": "立即渲染"
-    },
-    "仅执行本次新任务，其他待渲染项保持排队。": {
-      "zh": "仅执行本次新任务，其他待渲染项保持排队。",
-      "en": "Run only this new job; leave other queued jobs pending.",
-      "zh-Hant": "僅執行本次新工作，其他待渲染項目繼續排隊。"
     },
     "预设名称": {
       "zh": "预设名称",
@@ -999,11 +518,6 @@
       "zh": "更新",
       "en": "Update",
       "zh-Hant": "更新"
-    },
-    "保存编辑区参数，队列副本不变。": {
-      "zh": "保存编辑区参数，队列副本不变。",
-      "en": "Save editor settings; queued copies stay unchanged.",
-      "zh-Hant": "儲存編輯區參數，佇列副本不變。"
     },
     "改名": {
       "zh": "改名",
@@ -1027,47 +541,22 @@
       "zh-Hant": "開始佇列",
       "zh-Hant-HK": "開始隊列"
     },
-    "当前设置": {
-      "zh": "当前设置",
-      "en": "Current settings",
-      "zh-Hant": "目前設定"
-    },
     "队列 · {count}": {
       "zh": "队列 · {count}",
       "en": "Queue · {count}",
       "zh-Hant": "佇列 · {count}",
       "zh-Hant-HK": "隊列 · {count}"
     },
-    "队列为空，调整上方任务后直接入队。": {
-      "zh": "队列为空，调整上方任务后直接入队。",
-      "en": "Queue empty. Add a job above.",
-      "zh-Hant": "佇列為空，調整上方工作後直接加入。",
-      "zh-Hant-HK": "隊列為空，調整上方工作後直接加入。"
-    },
     "待渲染 {count} 项": {
       "zh": "待渲染 {count} 项",
       "en": "{count} pending",
       "zh-Hant": "待渲染 {count} 項"
     },
-    "HDR 切换中，请使用预设或等待当前项结束": {
-      "zh": "HDR 切换中，请使用预设或等待当前项结束",
-      "en": "HDR switching: use a preset or wait for this job.",
-      "zh-Hant": "HDR 切換中，請使用預設或等待目前工作結束"
-    },
     "静帧渲染完成": {
       "zh": "静帧渲染完成",
       "en": "Still render complete",
-      "zh-Hant": "靜幀渲染完成"
-    },
-    "原双通道流程": {
-      "zh": "原双通道流程",
-      "en": "Legacy HDR",
-      "zh-Hant": "原雙通道流程"
-    },
-    "请先刷新参数或选择预设": {
-      "zh": "请先刷新参数或选择预设",
-      "en": "Refresh settings or select a preset.",
-      "zh-Hant": "請先重新整理參數或選擇預設"
+      "zh-Hant": "靜圖渲染完成",
+      "zh-Hant-HK": "靜幀渲染完成"
     },
     "复制任务": {
       "zh": "复制任务",
@@ -1079,38 +568,6 @@
       "en": "Retry",
       "zh-Hant": "重試"
     },
-    "来源": {
-      "zh": "来源",
-      "en": "Source",
-      "zh-Hant": "來源"
-    },
-    "预设管理": {
-      "zh": "预设管理",
-      "en": "Presets",
-      "zh-Hant": "預設管理"
-    },
-    "高级选项": {
-      "zh": "高级选项",
-      "en": "Options",
-      "zh-Hant": "進階選項"
-    },
-    "成功后移除": {
-      "zh": "成功后移除",
-      "en": "Remove on success",
-      "zh-Hant": "成功後移除"
-    },
-    "直接执行，不入队、不改名；已有文件沿用覆盖规则。": {
-      "zh": "直接执行，不入队、不改名；已有文件沿用覆盖规则。",
-      "en": "Run directly without queuing or renaming; existing overwrite rules apply.",
-      "zh-Hant": "直接執行，不加入佇列、不改名；既有檔案沿用覆寫規則。",
-      "zh-Hant-HK": "直接執行，不加入隊列、不改名；現有檔案沿用覆寫規則。"
-    },
-    "完整成功后移除队列项，失败或取消保留；在开始批次时固定此选项。": {
-      "zh": "完整成功后移除队列项，失败或取消保留；在开始批次时固定此选项。",
-      "en": "Remove successful queue jobs; keep failed or canceled jobs. Applied when a batch starts.",
-      "zh-Hant": "完整成功後移除佇列項目，失敗或取消則保留；開始批次時固定此選項。",
-      "zh-Hant-HK": "完整成功後移除隊列項目，失敗或取消則保留；開始批次時固定此選項。"
-    },
     "请选择序列": {
       "zh": "请选择序列",
       "en": "Select a sequence.",
@@ -1119,17 +576,20 @@
     "请编译 Mineprep C++ 插件并重启编辑器，以加载显示 HDR 设置": {
       "zh": "请编译 Mineprep C++ 插件并重启编辑器，以加载显示 HDR 设置",
       "en": "Build the Mineprep C++ plugin and restart the editor to load Display HDR.",
-      "zh-Hant": "請編譯 Mineprep C++ 外掛並重新啟動編輯器，以載入顯示 HDR 設定"
+      "zh-Hant": "請編譯 Mineprep C++ 外掛並重新啟動編輯器，以載入顯示 HDR 設定",
+      "zh-Hant-HK": "請編譯 Mineprep C++ 插件並重新啟動編輯器，以載入顯示 HDR 設定"
     },
     "分辨率须为两个正整数": {
       "zh": "分辨率须为两个正整数",
       "en": "Resolution must contain two positive integers.",
-      "zh-Hant": "解析度須為兩個正整數"
+      "zh-Hant": "解析度須為兩個正整數",
+      "zh-Hant-HK": "解像度須為兩個正整數"
     },
     "请打开或指定一个关卡序列": {
       "zh": "请打开或指定一个关卡序列",
       "en": "Open or specify a Level Sequence.",
-      "zh-Hant": "請開啟或指定一個關卡序列"
+      "zh-Hant": "請開啟或指定一個關卡序列",
+      "zh-Hant-HK": "請打開或指定一個關卡序列"
     },
     "显示 HDR 测试需要相机切换轨道": {
       "zh": "显示 HDR 测试需要相机切换轨道",
@@ -1139,17 +599,14 @@
     "帧号须为整数": {
       "zh": "帧号须为整数",
       "en": "Frame must be an integer.",
-      "zh-Hant": "影格編號須為整數"
-    },
-    "无法复制 HDR 显示参数：{error}": {
-      "zh": "无法复制 HDR 显示参数：{error}",
-      "en": "Cannot copy HDR display settings: {error}",
-      "zh-Hant": "無法複製 HDR 顯示參數：{error}"
+      "zh-Hant": "影格編號須為整數",
+      "zh-Hant-HK": "幀號須為整數"
     },
     "请先切换到空 MRQ 测试队列；现有任务已保留": {
       "zh": "请先切换到空 MRQ 测试队列；现有任务已保留",
       "en": "Switch to an empty MRQ test queue first; existing jobs were preserved.",
-      "zh-Hant": "請先切換至空的 MRQ 測試佇列；既有工作已保留"
+      "zh-Hant": "請先切換至空的 MRQ 測試佇列；既有工作已保留",
+      "zh-Hant-HK": "請先切換至空的 MRQ 測試隊列；既有工作已保留"
     },
     "请先保存当前地图，再准备 HDR 测试任务": {
       "zh": "请先保存当前地图，再准备 HDR 测试任务",
@@ -1166,21 +623,6 @@
       "en": "HDR paper white must be finite, positive and no greater than the peak.",
       "zh-Hant": "HDR 參考白須為正的有限數值，且不超過峰值"
     },
-    "Filmic HDR（临时）": {
-      "zh": "Filmic HDR（临时）",
-      "en": "Filmic HDR (test)",
-      "zh-Hant": "Filmic HDR（暫用）"
-    },
-    "单次动画：沿用当前序列、输出名、分辨率、帧率、采样和暖场；固定 MRQ、1000/203 nit、H.265 10-bit PQ，无音频。独立目录保留 EXR，不改旧 HDR 控件。": {
-      "zh": "单次动画：沿用当前序列、输出名、分辨率、帧率、采样和暖场；固定 MRQ、1000/203 nit、H.265 10-bit PQ，无音频。独立目录保留 EXR，不改旧 HDR 控件。",
-      "en": "One animation: current sequence, name, resolution, FPS, samples and warm-up. Fixed MRQ, 1000/203 nits, HEVC 10-bit PQ, no audio. Separate output keeps EXRs; legacy HDR controls stay unchanged.",
-      "zh-Hant": "單次動畫：沿用目前序列、輸出名稱、解析度、影格率、取樣與暖場；固定 MRQ、1000/203 nit、H.265 10-bit PQ，無音訊。獨立目錄保留 EXR，不改舊 HDR 控制項。"
-    },
-    "Filmic HDR 临时入口仅用于动画": {
-      "zh": "Filmic HDR 临时入口仅用于动画",
-      "en": "Temporary Filmic HDR is for animation only.",
-      "zh-Hant": "Filmic HDR 暫用入口僅供動畫使用"
-    },
     "Filmic HDR 临时入口仅支持普通动画，请关闭全景、立体和分层": {
       "zh": "Filmic HDR 临时入口仅支持普通动画，请关闭全景、立体和分层",
       "en": "Temporary Filmic HDR supports ordinary animation only. Disable panorama, stereo and layers.",
@@ -1194,22 +636,13 @@
     "Filmic HDR 渲染中": {
       "zh": "Filmic HDR 渲染中",
       "en": "Rendering Filmic HDR",
-      "zh-Hant": "Filmic HDR 算圖中"
+      "zh-Hant": "Filmic HDR 渲染中"
     },
     "EXR 帧不连续，已保留输出以便检查": {
       "zh": "EXR 帧不连续，已保留输出以便检查",
       "en": "EXR frames are not consecutive; output was kept for inspection.",
-      "zh-Hant": "EXR 影格不連續，已保留輸出供檢查"
-    },
-    "Filmic HDR 编码中": {
-      "zh": "Filmic HDR 编码中",
-      "en": "Encoding Filmic HDR",
-      "zh-Hant": "Filmic HDR 編碼中"
-    },
-    "Filmic HDR 编码": {
-      "zh": "Filmic HDR 编码",
-      "en": "Filmic HDR encoding",
-      "zh-Hant": "Filmic HDR 編碼"
+      "zh-Hant": "EXR 影格不連續，已保留輸出供檢查",
+      "zh-Hant-HK": "EXR 幀不連續，已保留輸出供檢查"
     },
     "编码未生成视频，请检查 encode.log": {
       "zh": "编码未生成视频，请检查 encode.log",
@@ -1219,93 +652,18 @@
     "渲染未完成，未生成可编码的 EXR": {
       "zh": "渲染未完成，未生成可编码的 EXR",
       "en": "Rendering was incomplete; no EXR frames are available to encode.",
-      "zh-Hant": "算圖未完成，未產生可編碼的 EXR"
+      "zh-Hant": "渲染未完成，未產生可編碼的 EXR",
+      "zh-Hant-HK": "渲染未完成，未生成可編碼的 EXR"
     },
     "Filmic HDR 视频完成": {
       "zh": "Filmic HDR 视频完成",
       "en": "Filmic HDR video complete",
       "zh-Hant": "Filmic HDR 影片完成"
     },
-    "第 {frame} 帧": {
-      "zh": "第 {frame} 帧",
-      "en": "Frame {frame}",
-      "zh-Hant": "第 {frame} 影格",
-      "zh-Hant-HK": "第 {frame} 幀"
-    },
-    "当前任务": {
-      "zh": "当前任务",
-      "en": "Current task",
-      "zh-Hant": "目前工作"
-    },
-    "采集": {
-      "zh": "采集",
-      "en": "Capture",
-      "zh-Hant": "擷取"
-    },
     "预设": {
       "zh": "预设",
       "en": "Presets",
       "zh-Hant": "預設"
-    },
-    "最近采集：{summary}": {
-      "zh": "最近采集：{summary}",
-      "en": "Last capture: {summary}",
-      "zh-Hant": "最近擷取：{summary}"
-    },
-    "启用": {
-      "zh": "启用",
-      "en": "On",
-      "zh-Hant": "啟用"
-    },
-    "类型 / 后端": {
-      "zh": "类型 / 后端",
-      "en": "Type / backend",
-      "zh-Hant": "類型 / 後端"
-    },
-    "规格": {
-      "zh": "规格",
-      "en": "Format",
-      "zh-Hant": "規格"
-    },
-    "状态": {
-      "zh": "状态",
-      "en": "Status",
-      "zh-Hant": "狀態"
-    },
-    "操作": {
-      "zh": "操作",
-      "en": "Actions",
-      "zh-Hant": "操作"
-    },
-    "复制": {
-      "zh": "复制",
-      "en": "Copy",
-      "zh-Hant": "複製"
-    },
-    "+ 特殊工具": {
-      "zh": "+ 特殊工具",
-      "en": "+ Special tools",
-      "zh-Hant": "+ 特殊工具"
-    },
-    "- 特殊工具": {
-      "zh": "- 特殊工具",
-      "en": "- Special tools",
-      "zh-Hant": "- 特殊工具"
-    },
-    "Filmic HDR 视频": {
-      "zh": "Filmic HDR 视频",
-      "en": "Filmic HDR video",
-      "zh-Hant": "Filmic HDR 影片"
-    },
-    "渲染 Filmic HDR 视频": {
-      "zh": "渲染 Filmic HDR 视频",
-      "en": "Render Filmic HDR video",
-      "zh-Hant": "渲染 Filmic HDR 影片"
-    },
-    "原 HDR 流程": {
-      "zh": "原 HDR 流程",
-      "en": "Legacy HDR",
-      "zh-Hant": "原 HDR 流程"
     },
     "后台编码 {count}": {
       "zh": "后台编码 {count}",
@@ -1325,7 +683,8 @@
     "frame 仅用于静帧，视频使用序列播放范围": {
       "zh": "frame 仅用于静帧，视频使用序列播放范围",
       "en": "frame is for still images; videos use the sequence playback range.",
-      "zh-Hant": "frame 僅用於靜態影格，影片使用序列播放範圍"
+      "zh-Hant": "frame 僅用於靜態影格，影片使用序列播放範圍",
+      "zh-Hant-HK": "frame 僅用於靜幀，影片使用序列播放範圍"
     },
     "fps 不能与 custom_fps／fps_value 同时指定": {
       "zh": "fps 不能与 custom_fps／fps_value 同时指定",
@@ -1340,7 +699,8 @@
     "帧率须为正整数": {
       "zh": "帧率须为正整数",
       "en": "Frame rate must be a positive integer.",
-      "zh-Hant": "影格率須為正整數"
+      "zh-Hant": "影格率須為正整數",
+      "zh-Hant-HK": "幀率須為正整數"
     },
     "指定序列没有相机切换轨道": {
       "zh": "指定序列没有相机切换轨道",
@@ -1355,7 +715,8 @@
     "帧号须为整数；临时视角只支持第 0 帧": {
       "zh": "帧号须为整数；临时视角只支持第 0 帧",
       "en": "Frame must be an integer; the temporary view only supports frame 0.",
-      "zh-Hant": "影格編號須為整數；臨時視角只支援第 0 影格"
+      "zh-Hant": "影格編號須為整數；臨時視角只支援第 0 影格",
+      "zh-Hant-HK": "幀號須為整數；臨時視角只支援第 0 幀"
     },
     "找不到唯一的渲染预设：{preset}": {
       "zh": "找不到唯一的渲染预设：{preset}",
@@ -1382,16 +743,6 @@
       "en": "Quick Video",
       "zh-Hant": "快速影片"
     },
-    "Filmic HDR 单次双分支 · 增益图 JPG": {
-      "zh": "Filmic HDR 单次双分支 · 增益图 JPG",
-      "en": "Filmic HDR single-pass · Gainmap JPG",
-      "zh-Hant": "Filmic HDR 單次雙分支 · 增益圖 JPG"
-    },
-    "使用 C++ Filmic HDR 单次输出 SDR/HDR，由 FFmpeg 9.1 合成增益图 JPG。": {
-      "zh": "使用 C++ Filmic HDR 单次输出 SDR/HDR，由 FFmpeg 9.1 合成增益图 JPG。",
-      "en": "Uses C++ Filmic HDR single-pass SDR/HDR output and FFmpeg 9.1 gainmap composition.",
-      "zh-Hant": "使用 C++ Filmic HDR 單次輸出 SDR/HDR，由 FFmpeg 9.1 合成增益圖 JPG。"
-    },
     "Filmic SDR/HDR 渲染中": {
       "zh": "Filmic SDR/HDR 渲染中",
       "en": "Filmic SDR/HDR rendering",
@@ -1399,415 +750,428 @@
     },
     "自定义": {
       "zh": "自定义",
-      "en": "Custom"
-    },
-    "GPU 渲染暖场": {
-      "zh": "GPU 渲染暖场",
-      "en": "GPU Render Warm-up"
-    },
-    "CPU 引擎暖场": {
-      "zh": "CPU 引擎暖场",
-      "en": "CPU Engine Warm-up"
-    },
-    "两组独立 (L/R)": {
-      "zh": "两组独立 (L/R)",
-      "en": "Separate (L/R)"
+      "en": "Custom",
+      "zh-Hant": "自訂"
     },
     "左右并排 (SBS)": {
       "zh": "左右并排 (SBS)",
-      "en": "Side by Side (SBS)"
+      "en": "Side by Side (SBS)",
+      "zh-Hant": "左右並排 (SBS)"
     },
     "上下并排 (TB)": {
       "zh": "上下并排 (TB)",
-      "en": "Top / Bottom (TB)"
+      "en": "Top / Bottom (TB)",
+      "zh-Hant": "上下並排 (TB)"
     },
     "红青立体 (Anaglyph)": {
       "zh": "红青立体 (Anaglyph)",
-      "en": "Anaglyph (Red-Cyan)"
+      "en": "Anaglyph (Red-Cyan)",
+      "zh-Hant": "紅青立體 (Anaglyph)"
     },
     "等距鱼眼 (Equidistant)": {
       "zh": "等距鱼眼 (Equidistant)",
-      "en": "Fisheye Equidistant"
+      "en": "Fisheye Equidistant",
+      "zh-Hant": "等距魚眼 (Equidistant)"
     },
     "等积鱼眼 (Equisolid)": {
       "zh": "等积鱼眼 (Equisolid)",
-      "en": "Fisheye Equisolid"
+      "en": "Fisheye Equisolid",
+      "zh-Hant": "等積魚眼 (Equisolid)"
     },
     "自定义经纬裁切 (ERP)": {
       "zh": "自定义经纬裁切 (ERP)",
-      "en": "Custom Equirectangular"
+      "en": "Custom Equirectangular",
+      "zh-Hant": "自訂經緯裁切 (ERP)",
+      "zh-Hant-HK": "自訂經緯裁剪 (ERP)"
     },
     "等角立方体单面 (EAC)": {
       "zh": "等角立方体单面 (EAC)",
-      "en": "Equiangular Cubemap Face"
+      "en": "Equiangular Cubemap Face",
+      "zh-Hant": "等角立方體單面 (EAC)"
     },
     "中心柱面 (Cylindrical)": {
       "zh": "中心柱面 (Cylindrical)",
-      "en": "Central Cylindrical"
+      "en": "Central Cylindrical",
+      "zh-Hant": "中心柱面 (Cylindrical)"
     },
     "镜面球 (Mirror Ball)": {
       "zh": "镜面球 (Mirror Ball)",
-      "en": "Mirror Ball"
+      "en": "Mirror Ball",
+      "zh-Hant": "鏡面球 (Mirror Ball)"
     },
     "质量 (66.7%)": {
       "zh": "质量 (66.7%)",
-      "en": "Quality (66.7%)"
+      "en": "Quality (66.7%)",
+      "zh-Hant": "品質 (66.7%)"
     },
     "平衡 (58%)": {
       "zh": "平衡 (58%)",
-      "en": "Balanced (58%)"
+      "en": "Balanced (58%)",
+      "zh-Hant": "平衡 (58%)"
     },
     "性能 (50%)": {
       "zh": "性能 (50%)",
-      "en": "Performance (50%)"
+      "en": "Performance (50%)",
+      "zh-Hant": "效能 (50%)",
+      "zh-Hant-HK": "性能 (50%)"
     },
     "超级性能 (33.3%)": {
       "zh": "超级性能 (33.3%)",
-      "en": "Ultra Performance (33.3%)"
+      "en": "Ultra Performance (33.3%)",
+      "zh-Hant": "超級效能 (33.3%)",
+      "zh-Hant-HK": "超級性能 (33.3%)"
     },
     "CPU 软件编码": {
       "zh": "CPU 软件编码",
-      "en": "CPU"
+      "en": "CPU",
+      "zh-Hant": "CPU 軟體編碼",
+      "zh-Hant-HK": "CPU 軟件編碼"
     },
     "低": {
       "zh": "低",
-      "en": "Low"
+      "en": "Low",
+      "zh-Hant": "低"
     },
     "中": {
       "zh": "中",
-      "en": "Medium"
+      "en": "Medium",
+      "zh-Hant": "中"
     },
     "高": {
       "zh": "高",
-      "en": "High"
+      "en": "High",
+      "zh-Hant": "高"
     },
     "极高": {
       "zh": "极高",
-      "en": "Ultra"
+      "en": "Ultra",
+      "zh-Hant": "極高"
     },
     "不转码": {
       "zh": "不转码",
-      "en": "None"
+      "en": "None",
+      "zh-Hant": "不轉碼"
     },
     "快速预览渲染模式": {
       "zh": "快速预览渲染模式",
-      "en": "Quick Preview GameMode"
+      "en": "Quick Preview GameMode",
+      "zh-Hant": "快速預覽渲染模式"
     },
     "不覆写（跟随关卡）": {
       "zh": "不覆写（跟随关卡）",
-      "en": "None (Level Default)"
+      "en": "None (Level Default)",
+      "zh-Hant": "不覆寫（跟隨關卡）"
     },
     "MRQ：全景、立体、Filmic HDR 与分层；MRG：普通动画与单目全景。": {
       "zh": "MRQ：全景、立体、Filmic HDR 与分层；MRG：普通动画与单目全景。",
-      "en": "MRQ: panorama, stereo, Filmic HDR & layers. MRG: flat & mono panorama."
+      "en": "MRQ: panorama, stereo, Filmic HDR & layers. MRG: flat & mono panorama.",
+      "zh-Hant": "MRQ：全景、立體、Filmic HDR 與分層；MRG：一般動畫與單眼全景。"
     },
     "更新当前预设参数（队列内已有副本不受影响）": {
       "zh": "更新当前预设参数（队列内已有副本不受影响）",
-      "en": "Update preset; queued copies stay unchanged."
+      "en": "Update preset; queued copies stay unchanged.",
+      "zh-Hant": "更新目前預設參數（佇列內既有副本不受影響）",
+      "zh-Hant-HK": "更新目前預設參數（隊列內既有副本不受影響）"
     },
     "取消编辑": {
       "zh": "取消编辑",
-      "en": "Cancel"
-    },
-    "同步当前": {
-      "zh": "同步当前",
-      "en": "Sync Seq"
+      "en": "Cancel",
+      "zh-Hant": "取消編輯"
     },
     "同步当前 Sequencer 中打开的关卡序列": {
       "zh": "同步当前 Sequencer 中打开的关卡序列",
-      "en": "Sync currently open Level Sequence"
+      "en": "Sync currently open Level Sequence",
+      "zh-Hant": "同步目前 Sequencer 中開啟的關卡序列",
+      "zh-Hant-HK": "同步目前 Sequencer 中打開的關卡序列"
     },
     "自动命名": {
       "zh": "自动命名",
-      "en": "Auto Name"
+      "en": "Auto Name",
+      "zh-Hant": "自動命名"
     },
     "按当前序列、分辨率、帧率、全景/3D/HDR 自动生成文件名": {
       "zh": "按当前序列、分辨率、帧率、全景/3D/HDR 自动生成文件名",
-      "en": "Generate name from sequence, resolution, FPS and mode"
+      "en": "Generate name from sequence, resolution, FPS and mode",
+      "zh-Hant": "依目前序列、解析度、影格率、全景/3D/HDR 自動產生檔案名稱",
+      "zh-Hant-HK": "按目前序列、解像度、幀率、全景/3D/HDR 自動生成文件名"
     },
     "帧号": {
       "zh": "帧号",
-      "en": "Frame"
+      "en": "Frame",
+      "zh-Hant": "影格編號",
+      "zh-Hant-HK": "幀號"
     },
     "时间线光标": {
       "zh": "时间线光标",
-      "en": "Cursor"
+      "en": "Cursor",
+      "zh-Hant": "時間軸游標",
+      "zh-Hant-HK": "時間軸光標"
     },
     "使用当前时间线光标所在帧": {
       "zh": "使用当前时间线光标所在帧",
-      "en": "Use current timeline cursor frame"
-    },
-    "基础渲染": {
-      "zh": "基础渲染",
-      "en": "Basic Output"
+      "en": "Use current timeline cursor frame",
+      "zh-Hant": "使用目前時間軸游標所在影格",
+      "zh-Hant-HK": "使用目前時間軸光標所在幀"
     },
     "分辨率": {
       "zh": "分辨率",
-      "en": "Resolution"
+      "en": "Resolution",
+      "zh-Hant": "解析度",
+      "zh-Hant-HK": "解像度"
     },
     "帧率": {
       "zh": "帧率",
-      "en": "Frame Rate"
+      "en": "Frame Rate",
+      "zh-Hant": "影格率",
+      "zh-Hant-HK": "幀率"
     },
     "采样数": {
       "zh": "采样数",
-      "en": "Samples"
+      "en": "Samples",
+      "zh-Hant": "取樣數",
+      "zh-Hant-HK": "採樣數"
     },
     "空间": {
       "zh": "空间",
-      "en": "Spatial"
+      "en": "Spatial",
+      "zh-Hant": "空間"
     },
     "时间": {
       "zh": "时间",
-      "en": "Temporal"
-    },
-    "暖场帧": {
-      "zh": "暖场帧",
-      "en": "Warm-up"
+      "en": "Temporal",
+      "zh-Hant": "時間"
     },
     "色彩 / HDR": {
       "zh": "色彩 / HDR",
-      "en": "Color / HDR"
+      "en": "Color / HDR",
+      "zh-Hant": "色彩 / HDR"
     },
     "普通 (sRGB)": {
       "zh": "普通 (sRGB)",
-      "en": "Standard (sRGB)"
-    },
-    "Filmic HDR (1000 nit PQ)": {
-      "zh": "Filmic HDR (1000 nit PQ)",
-      "en": "Filmic HDR (1000 nit PQ)"
-    },
-    "OCIO HDR (Rec.2100)": {
-      "zh": "OCIO HDR (Rec.2100)",
-      "en": "OCIO HDR (Rec.2100)"
+      "en": "Standard (sRGB)",
+      "zh-Hant": "一般 (sRGB)"
     },
     "Filmic 目标": {
       "zh": "Filmic 目标",
-      "en": "Filmic Target"
+      "en": "Filmic Target",
+      "zh-Hant": "Filmic 目標"
     },
     "峰值": {
       "zh": "峰值",
-      "en": "Peak"
+      "en": "Peak",
+      "zh-Hant": "峰值"
     },
     "参考白": {
       "zh": "参考白",
-      "en": "White"
-    },
-    "未检测到 Mineprep C++ 插件：Filmic HDR 选项已自动屏蔽。": {
-      "zh": "未检测到 Mineprep C++ 插件：Filmic HDR 选项已自动屏蔽。",
-      "en": "Mineprep C++ plugin not loaded: Filmic HDR is hidden."
-    },
-    "画面与全景 3D": {
-      "zh": "画面与全景 3D",
-      "en": "View / Panorama & 3D"
+      "en": "White",
+      "zh-Hant": "參考白"
     },
     "画面模式": {
       "zh": "画面模式",
-      "en": "View Mode"
+      "en": "View Mode",
+      "zh-Hant": "畫面模式"
     },
     "普通平面 (2D)": {
       "zh": "普通平面 (2D)",
-      "en": "Standard Flat (2D)"
-    },
-    "平面 3D 立体": {
-      "zh": "平面 3D 立体",
-      "en": "Flat 3D Stereo"
+      "en": "Standard Flat (2D)",
+      "zh-Hant": "一般平面 (2D)"
     },
     "360° 单目全景": {
       "zh": "360° 单目全景",
-      "en": "360° Mono Panorama"
+      "en": "360° Mono Panorama",
+      "zh-Hant": "360° 單眼全景"
     },
     "鱼眼 / 自定义投影": {
       "zh": "鱼眼 / 自定义投影",
-      "en": "Fisheye / Custom Projection"
+      "en": "Fisheye / Custom Projection",
+      "zh-Hant": "魚眼 / 自訂投影"
     },
     "3D 格式": {
       "zh": "3D 格式",
-      "en": "Stereo Format"
-    },
-    "眼距 IPD": {
-      "zh": "眼距 IPD",
-      "en": "Eye IPD"
+      "en": "Stereo Format",
+      "zh-Hant": "3D 格式"
     },
     "会聚": {
       "zh": "会聚",
-      "en": "Conv"
+      "en": "Conv",
+      "zh-Hant": "會聚"
     },
     "零视差平面距离（cm）；默认 1e9 表示平行光轴（无穷远会聚）": {
       "zh": "零视差平面距离（cm）；默认 1e9 表示平行光轴（无穷远会聚）",
-      "en": "Zero-parallax distance in cm (1e9 = parallel/infinity)"
+      "en": "Zero-parallax distance in cm (1e9 = parallel/infinity)",
+      "zh-Hant": "零視差平面距離（cm）；預設 1e9 表示平行光軸（無窮遠會聚）"
     },
     "投影类型": {
       "zh": "投影类型",
-      "en": "Projection"
+      "en": "Projection",
+      "zh-Hant": "投影類型"
     },
     "鱼眼 FOV": {
       "zh": "鱼眼 FOV",
-      "en": "Fisheye FOV"
+      "en": "Fisheye FOV",
+      "zh-Hant": "魚眼 FOV"
     },
     "经度范围": {
       "zh": "经度范围",
-      "en": "Longitude"
+      "en": "Longitude",
+      "zh-Hant": "經度範圍"
     },
     "纬度范围": {
       "zh": "纬度范围",
-      "en": "Latitude"
-    },
-    "捕获布局": {
-      "zh": "捕获布局",
-      "en": "Capture Layout"
-    },
-    "ODS 步数": {
-      "zh": "ODS 步数",
-      "en": "ODS Steps"
+      "en": "Latitude",
+      "zh-Hant": "緯度範圍"
     },
     "水平": {
       "zh": "水平",
-      "en": "H"
+      "en": "H",
+      "zh-Hant": "水平"
     },
     "垂直": {
       "zh": "垂直",
-      "en": "V"
-    },
-    "真极点合并": {
-      "zh": "真极点合并",
-      "en": "Pole Merge"
-    },
-    "超分与显存优化": {
-      "zh": "超分与显存优化",
-      "en": "Upscaler & VRAM"
+      "en": "V",
+      "zh-Hant": "垂直"
     },
     "超分档位": {
       "zh": "超分档位",
-      "en": "Quality"
-    },
-    "输出与视频编码": {
-      "zh": "输出与视频编码",
-      "en": "Output & Encoding"
+      "en": "Quality",
+      "zh-Hant": "超解析度檔位",
+      "zh-Hant-HK": "超解像度檔位"
     },
     "图片序列": {
       "zh": "图片序列",
-      "en": "Image Seq"
+      "en": "Image Seq",
+      "zh-Hant": "圖片序列"
     },
     "多层EXR": {
       "zh": "多层EXR",
-      "en": "Multi-EXR"
+      "en": "Multi-EXR",
+      "zh-Hant": "多層 EXR"
     },
     "输出视频": {
       "zh": "输出视频",
-      "en": "Video"
+      "en": "Video",
+      "zh-Hant": "輸出影片"
     },
     "后台编码": {
       "zh": "后台编码",
-      "en": "Background"
+      "en": "Background",
+      "zh-Hant": "背景編碼"
     },
     "删除原图": {
       "zh": "删除原图",
-      "en": "Delete Src"
+      "en": "Delete Src",
+      "zh-Hant": "刪除原圖"
     },
     "音频": {
       "zh": "音频",
-      "en": "Audio"
+      "en": "Audio",
+      "zh-Hant": "音訊"
     },
     "编码 / 封装": {
       "zh": "编码 / 封装",
-      "en": "Codec / Box"
+      "en": "Codec / Container",
+      "zh-Hant": "編碼 / 封裝"
     },
     "硬件 / 质量": {
       "zh": "硬件 / 质量",
-      "en": "HW / Quality"
+      "en": "HW / Quality",
+      "zh-Hant": "硬體 / 品質",
+      "zh-Hant-HK": "硬件 / 品質"
     },
     "色度抽样": {
       "zh": "色度抽样",
-      "en": "Chroma"
+      "en": "Chroma",
+      "zh-Hant": "色度取樣",
+      "zh-Hant-HK": "色度採樣"
     },
     "图片转码": {
       "zh": "图片转码",
-      "en": "Transcode"
+      "en": "Transcode",
+      "zh-Hant": "圖片轉碼"
     },
     "高级与分层": {
       "zh": "高级与分层",
-      "en": "Advanced & Layers"
+      "en": "Advanced & Layers",
+      "zh-Hant": "進階與分層",
+      "zh-Hant-HK": "高級與分層"
     },
     "游戏模式": {
       "zh": "游戏模式",
-      "en": "GameMode"
+      "en": "GameMode",
+      "zh-Hant": "遊戲模式"
     },
     "分层渲染": {
       "zh": "分层渲染",
-      "en": "Layers"
+      "en": "Layers",
+      "zh-Hant": "分層渲染"
     },
     "单独渲染原图": {
       "zh": "单独渲染原图",
-      "en": "Main Pass"
+      "en": "Main Pass",
+      "zh-Hant": "單獨渲染原圖"
     },
     "单独渲染其他Actor": {
       "zh": "单独渲染其他Actor",
-      "en": "Default Layer"
+      "en": "Default Layer",
+      "zh-Hant": "單獨渲染其他 Actor"
     },
     "直接执行当前参数，不入队不改名": {
       "zh": "直接执行当前参数，不入队不改名",
-      "en": "Run directly without queuing"
-    },
-    "保存回队列": {
-      "zh": "保存回队列",
-      "en": "Save to Queue"
+      "en": "Run directly without queuing",
+      "zh-Hant": "直接執行目前參數，不加入佇列不改名",
+      "zh-Hant-HK": "直接執行目前參數，不加入隊列不改名"
     },
     "完整成功后自动移除队列项，失败或取消保留": {
       "zh": "完整成功后自动移除队列项，失败或取消保留",
-      "en": "Remove completed jobs automatically"
-    },
-    "启": {
-      "zh": "启",
-      "en": "On"
-    },
-    "队列为空，调整左侧参数后点击「+ 加入队列」即可批量渲染。": {
-      "zh": "队列为空，调整左侧参数后点击「+ 加入队列」即可批量渲染。",
-      "en": "Queue is empty. Click \"+ Queue\" on the left."
+      "en": "Remove completed jobs automatically",
+      "zh-Hant": "完整成功後自動移除佇列項目，失敗或取消則保留",
+      "zh-Hant-HK": "完整成功後自動移除隊列項目，失敗或取消則保留"
     },
     "立即取消请使用 UE 渲染窗口": {
       "zh": "立即取消请使用 UE 渲染窗口",
-      "en": "Use UE render window for immediate cancel"
-    },
-    "+ 图片工具（增益图合成）": {
-      "zh": "+ 图片工具（增益图合成）",
-      "en": "+ Image Tools (Gainmap)"
+      "en": "Use UE render window for immediate cancel",
+      "zh-Hant": "立即取消請使用 UE 渲染視窗"
     },
     "将本地 SDR + HDR (PQ Rec.2020) 合成 Ultra HDR 增益图 JPG": {
       "zh": "将本地 SDR + HDR (PQ Rec.2020) 合成 Ultra HDR 增益图 JPG",
-      "en": "Compose local SDR + HDR (PQ Rec.2020) into Ultra HDR gainmap JPG"
-    },
-    "自定义参数": {
-      "zh": "自定义参数",
-      "en": "Custom Settings"
+      "en": "Compose local SDR + HDR (PQ Rec.2020) into Ultra HDR gainmap JPG",
+      "zh-Hant": "將本機 SDR + HDR (PQ Rec.2020) 合成 Ultra HDR 增益圖 JPG",
+      "zh-Hant-HK": "將本地 SDR + HDR (PQ Rec.2020) 合成 Ultra HDR 增益圖 JPG"
     },
     "presets.813da4c0.name": {
       "zh": "2K 120fps",
-      "en": "2K 120fps"
+      "en": "2K 120fps",
+      "zh-Hant": "2K 120fps"
     },
     "presets.813da4c1.name": {
       "zh": "2K 120fps HDR",
-      "en": "2K 120fps HDR"
+      "en": "2K 120fps HDR",
+      "zh-Hant": "2K 120fps HDR"
     },
     "presets.813da4c2.name": {
       "zh": "4K 60fps",
-      "en": "4K 60fps"
+      "en": "4K 60fps",
+      "zh-Hant": "4K 60fps"
     },
     "presets.813da4c3.name": {
       "zh": "2K 平面 3D",
-      "en": "2K Flat 3D"
+      "en": "2K Flat 3D",
+      "zh-Hant": "2K 平面 3D"
     },
     "presets.813da4c4.name": {
       "zh": "VR360 8K HDRI 全景",
-      "en": "VR360 8K HDRI"
+      "en": "VR360 8K HDRI",
+      "zh-Hant": "VR360 8K HDRI 全景"
     },
     "presets.813da4c5.name": {
       "zh": "4K HDR JPG图片",
-      "en": "4K HDR JPG Image"
+      "en": "4K HDR JPG Image",
+      "zh-Hant": "4K HDR JPG 圖片"
     },
     "presets.813da4c6.name": {
       "zh": "512×512 透明动图",
-      "en": "512×512 Transparent WebP"
+      "en": "512×512 Transparent WebP",
+      "zh-Hant": "512×512 透明動圖"
     },
     "presets.d5e6f701.name": {
       "zh": "VR180 8K 立体",
@@ -1816,213 +1180,208 @@
     },
     "后台": {
       "zh": "后台",
-      "en": "Background"
-    },
-    "默认": {
-      "zh": "默认"
+      "en": "Background",
+      "zh-Hant": "背景"
     },
     "地图": {
       "zh": "地图",
-      "en": "Map"
+      "en": "Map",
+      "zh-Hant": "地圖"
     },
     "编辑": {
       "zh": "编辑",
-      "en": "Edit"
+      "en": "Edit",
+      "zh-Hant": "編輯"
     },
     "载入到左栏编辑参数": {
       "zh": "载入到左栏编辑参数",
-      "en": "Load into left editor"
-    },
-    "复": {
-      "zh": "复",
-      "en": "Dup"
+      "en": "Load into left editor",
+      "zh-Hant": "載入至左欄編輯參數"
     },
     "正在编辑队列项 #{idx} · {name}": {
       "zh": "正在编辑队列项 #{idx} · {name}",
-      "en": "Editing queue #{idx} · {name}"
+      "en": "Editing queue #{idx} · {name}",
+      "zh-Hant": "正在編輯佇列項目 #{idx} · {name}",
+      "zh-Hant-HK": "正在編輯隊列項目 #{idx} · {name}"
     },
     "360° 立体全景": {
       "zh": "360° 立体全景",
-      "en": "360° Stereo Panorama"
+      "en": "360° Stereo Panorama",
+      "zh-Hant": "360° 立體全景"
     },
     "竖屏 9:16": {
       "zh": "竖屏 9:16",
-      "en": "Portrait 9:16"
+      "en": "Portrait 9:16",
+      "zh-Hant": "直向 9:16",
+      "zh-Hant-HK": "豎屏 9:16"
     },
     "新建、更新、改名或删除预设；旧蓝图面板点击「更新配置」也会自动同步参数到此面板": {
       "zh": "新建、更新、改名或删除预设；旧蓝图面板点击「更新配置」也会自动同步参数到此面板",
-      "en": "Manage presets. Clicking \"Update Config\" in the legacy panel also syncs settings here."
+      "en": "Manage presets. Clicking \"Update Config\" in the legacy panel also syncs settings here.",
+      "zh-Hant": "新增、更新、重新命名或刪除預設；舊藍圖面板點擊「更新設定」也會自動同步參數至此面板"
     },
     "Filmic 单次双分支 · 增益图": {
       "zh": "Filmic 单次双分支 · 增益图",
-      "en": "Filmic single-pass · Gainmap"
+      "en": "Filmic single-pass · Gainmap",
+      "zh-Hant": "Filmic 單次雙分支 · 增益圖"
     },
     "平面 3D": {
       "zh": "平面 3D",
-      "en": "Flat 3D"
+      "en": "Flat 3D",
+      "zh-Hant": "平面 3D"
     },
     "VR180 立体": {
       "zh": "VR180 立体",
-      "en": "VR180 Stereo"
+      "en": "VR180 Stereo",
+      "zh-Hant": "VR180 立體"
     },
     "360° 立体 (ODS)": {
       "zh": "360° 立体 (ODS)",
-      "en": "360° Stereo (ODS)"
-    },
-    "VR180 立体默认采用固定双目 10 面 Cubemap；360° 立体默认采用 ODS 网格 + 真极点合并": {
-      "zh": "VR180 立体默认采用固定双目 10 面 Cubemap；360° 立体默认采用 ODS 网格 + 真极点合并",
-      "en": "VR180 defaults to 10-face fixed-stereo Cubemap; 360° stereo defaults to ODS + pole merge."
-    },
-    "Cubemap：单目 6 面 / VR180 固定双目 10 面（速度最快）；PaneGrid：多视角 ODS 立体网格": {
-      "zh": "Cubemap：单目 6 面 / VR180 固定双目 10 面（速度最快）；PaneGrid：多视角 ODS 立体网格",
-      "en": "Cubemap: 6-face mono / 10-face fixed-stereo VR180 (fastest); PaneGrid: ODS stereo grid."
+      "en": "360° Stereo (ODS)",
+      "zh-Hant": "360° 立體 (ODS)"
     },
     "极点合并": {
       "zh": "极点合并",
-      "en": "Pole Merge"
-    },
-    "启用共光心天顶/天底采样面，按纬度平滑过渡到严格零眼距，避免极点立体翻转": {
-      "zh": "启用共光心天顶/天底采样面，按纬度平滑过渡到严格零眼距，避免极点立体翻转",
-      "en": "Render co-located zenith/nadir caps and crossfade by latitude to true zero pole disparity."
+      "en": "Pole Merge",
+      "zh-Hant": "極點合併"
     },
     "纬度": {
       "zh": "纬度",
-      "en": "Lat"
+      "en": "Lat",
+      "zh-Hant": "緯度"
     },
     "跟随导播台": {
       "zh": "跟随导播台",
-      "en": "Follow Director"
+      "en": "Follow Director",
+      "zh-Hant": "跟隨導播台"
     },
     "渲染后端": {
       "zh": "渲染后端",
-      "en": "Backend"
-    },
-    "在旧蓝图面板配置分层后点击「更新配置」可同步到此处。": {
-      "zh": "在旧蓝图面板配置分层后点击「更新配置」可同步到此处。"
+      "en": "Backend",
+      "zh-Hant": "渲染後端"
     },
     "序列 {fps} fps": {
       "zh": "序列 {fps} fps",
-      "en": "Sequence {fps} fps"
+      "en": "Sequence {fps} fps",
+      "zh-Hant": "序列 {fps} fps"
     },
     "分层": {
       "zh": "分层",
-      "en": "Layers"
+      "en": "Layers",
+      "zh-Hant": "分層"
     },
     "当前 Sequencer 未打开关卡序列": {
       "zh": "当前 Sequencer 未打开关卡序列",
-      "en": "No level sequence is open in Sequencer."
+      "en": "No level sequence is open in Sequencer.",
+      "zh-Hant": "目前 Sequencer 未開啟關卡序列",
+      "zh-Hant-HK": "目前 Sequencer 未打開關卡序列"
     },
     "默认（跟随导播台）": {
       "zh": "默认（跟随导播台）",
-      "en": "Default (Director)"
+      "en": "Default (Director)",
+      "zh-Hant": "預設（跟隨導播台）"
     },
     "原生 (DLAA)": {
       "zh": "原生 (DLAA)",
-      "en": "Native (DLAA)"
+      "en": "Native (DLAA)",
+      "zh-Hant": "原生 (DLAA)"
     },
     "显存优化": {
       "zh": "显存优化",
-      "en": "VRAM Opt"
+      "en": "VRAM Opt",
+      "zh-Hant": "顯示記憶體最佳化",
+      "zh-Hant-HK": "顯存優化"
     },
     "低显存 TSR 变量优化": {
       "zh": "低显存 TSR 变量优化",
-      "en": "Low-VRAM TSR CVars"
+      "en": "Low-VRAM TSR CVars",
+      "zh-Hant": "低顯示記憶體 TSR 變數最佳化",
+      "zh-Hant-HK": "低顯存 TSR 變量優化"
     },
     "低显存": {
       "zh": "低显存",
-      "en": "Low VRAM"
-    },
-    "- 图片工具（增益图合成）": {
-      "zh": "- 图片工具（增益图合成）",
-      "en": "- Image Tools (Gainmap)"
+      "en": "Low VRAM",
+      "zh-Hant": "低顯示記憶體",
+      "zh-Hant-HK": "低顯存"
     },
     "MRG 不支持鱼眼 / VR180 / 自定义投影，请使用 MRQ": {
       "zh": "MRG 不支持鱼眼 / VR180 / 自定义投影，请使用 MRQ",
-      "en": "Use MRQ for fisheye, VR180 or custom projections."
+      "en": "Use MRQ for fisheye, VR180 or custom projections.",
+      "zh-Hant": "MRG 不支援魚眼 / VR180 / 自訂投影，請使用 MRQ"
     },
     "MRG 不支持显式超分档位（TSR / DLSS / FSR），请使用 MRQ 或改为默认（跟随导播台）": {
-      "zh": "MRG 不支持显式超分档位（TSR / DLSS / FSR），请使用 MRQ 或改为默认（跟随导播台）"
+      "zh": "MRG 不支持显式超分档位（TSR / DLSS / FSR），请使用 MRQ 或改为默认（跟随导播台）",
+      "en": "MRG does not support explicit upscaler modes (TSR / DLSS / FSR). Use MRQ or set to Default (Follow Director).",
+      "zh-Hant": "MRG 不支援顯式超解析度檔位（TSR / DLSS / FSR），請使用 MRQ 或改為預設（跟隨導播台）",
+      "zh-Hant-HK": "MRG 不支援顯式超解像度檔位（TSR / DLSS / FSR），請使用 MRQ 或改為預設（跟隨導播台）"
     },
     "HDR JPG 增益图目前仅支持普通平面 (2D)，不支持全景或 3D 立体": {
-      "zh": "HDR JPG 增益图目前仅支持普通平面 (2D)，不支持全景或 3D 立体"
+      "zh": "HDR JPG 增益图目前仅支持普通平面 (2D)，不支持全景或 3D 立体",
+      "en": "HDR JPG gainmap currently supports Standard Flat (2D) only, not panorama or 3D stereo.",
+      "zh-Hant": "HDR JPG 增益圖目前僅支援一般平面 (2D)，不支援全景或 3D 立體"
     },
     "当前经纬范围将请求 {face}×{face} 单面纹理（超过上限 {limit}）；请将经度跨度增至 ≥ {lon}°、纬度跨度增至 ≥ {lat}°，或降低输出分辨率。": {
-      "zh": "当前经纬范围将请求 {face}×{face} 单面纹理（超过上限 {limit}）；请将经度跨度增至 ≥ {lon}°、纬度跨度增至 ≥ {lat}°，或降低输出分辨率。"
+      "zh": "当前经纬范围将请求 {face}×{face} 单面纹理（超过上限 {limit}）；请将经度跨度增至 ≥ {lon}°、纬度跨度增至 ≥ {lat}°，或降低输出分辨率。",
+      "en": "Current longitude/latitude range requires a {face}×{face} face texture (exceeds {limit}). Increase longitude span to ≥ {lon}°, latitude span to ≥ {lat}°, or reduce output resolution.",
+      "zh-Hant": "目前經緯範圍將請求 {face}×{face} 單面紋理（超過上限 {limit}）；請將經度跨度增至 ≥ {lon}°、緯度跨度增至 ≥ {lat}°，或降低輸出解析度。",
+      "zh-Hant-HK": "目前經緯範圍將請求 {face}×{face} 單面紋理（超過上限 {limit}）；請將經度跨度增至 ≥ {lon}°、緯度跨度增至 ≥ {lat}°，或降低輸出解像度。"
     },
     "HDR JPG 增益图目前仅支持普通平面 (2D)，全景与 3D 选项已自动锁定为平面输出。": {
       "zh": "HDR JPG 增益图目前仅支持普通平面 (2D)，全景与 3D 选项已自动锁定为平面输出。",
-      "en": "HDR JPG gainmap currently supports Standard Flat (2D) only."
-    },
-    "Cubemap 单面视场角（默认 96°）。超出 90° 的部分用于相邻面边缘羽化混合（96° ≈ 11% 重叠，92.8° ≈ 5%，100° ≈ 19%）；角度越大过渡越柔和但单面分辨率略增。": {
-      "zh": "Cubemap 单面视场角（默认 96°）。超出 90° 的部分用于相邻面边缘羽化混合（96° ≈ 11% 重叠，92.8° ≈ 5%，100° ≈ 19%）；角度越大过渡越柔和但单面分辨率略增。",
-      "en": "Cubemap single-face FOV (default 96°). Degrees above 90° provide inter-face feather blending (96° ≈ 11% overlap)."
-    },
-    "单面 FOV": {
-      "zh": "单面 FOV",
-      "en": "Face FOV"
+      "en": "HDR JPG gainmap currently supports Standard Flat (2D) only.",
+      "zh-Hant": "HDR JPG 增益圖目前僅支援一般平面 (2D)，全景與 3D 選項已自動鎖定為平面輸出。"
     },
     "默认：继承导播台/项目设置；TSR / DLSS / FSR：显式指定抗锯齿与渲染比例": {
       "zh": "默认：继承导播台/项目设置；TSR / DLSS / FSR：显式指定抗锯齿与渲染比例",
-      "en": "Default inherits Director/Project settings; TSR/DLSS/FSR explicitly sets AA & screen percentage."
+      "en": "Default inherits Director/Project settings; TSR/DLSS/FSR explicitly sets AA & screen percentage.",
+      "zh-Hant": "預設：繼承導播台/專案設定；TSR / DLSS / FSR：顯式指定抗鋸齒與渲染比例"
     },
     "MRQ：全景、立体、Filmic HDR、显式超分与分层；MRG：普通平面动画与基础单目全景。": {
       "zh": "MRQ：全景、立体、Filmic HDR、显式超分与分层；MRG：普通平面动画与基础单目全景。",
-      "en": "MRQ: panorama, stereo, Filmic HDR, explicit upscalers & layers. MRG: flat & basic mono panorama."
+      "en": "MRQ: panorama, stereo, Filmic HDR, explicit upscalers & layers. MRG: flat & basic mono panorama.",
+      "zh-Hant": "MRQ：全景、立體、Filmic HDR、顯式超解析度與分層；MRG：一般平面動畫與基礎單眼全景。",
+      "zh-Hant-HK": "MRQ：全景、立體、Filmic HDR、顯式超解像度與分層；MRG：一般平面動畫與基礎單眼全景。"
     },
     "鱼眼/全景": {
       "zh": "鱼眼/全景",
-      "en": "Fisheye / Panorama"
+      "en": "Fisheye / Panorama",
+      "zh-Hant": "魚眼/全景"
     },
     "MRG 不支持 3D 立体渲染，请使用 MRQ": {
       "zh": "MRG 不支持 3D 立体渲染，请使用 MRQ",
-      "en": "Use MRQ for stereo rendering."
+      "en": "Use MRQ for stereo rendering.",
+      "zh-Hant": "MRG 不支援 3D 立體渲染，請使用 MRQ"
     },
     "每眼": {
       "zh": "每眼",
-      "en": "Per eye"
-    },
-    "独立 L/R (2文件)": {
-      "zh": "独立 L/R (2文件)"
+      "en": "Per eye",
+      "zh-Hant": "每眼"
     },
     "HDR JPG 增益图使用独立渲染路径，请在任务类型中选择并由系统自动调度": {
-      "zh": "HDR JPG 增益图使用独立渲染路径，请在任务类型中选择并由系统自动调度"
+      "zh": "HDR JPG 增益图使用独立渲染路径，请在任务类型中选择并由系统自动调度",
+      "en": "HDR JPG gainmap uses a dedicated render path. Select it as the task type for automatic scheduling.",
+      "zh-Hant": "HDR JPG 增益圖使用獨立渲染路徑，請在工作類型中選擇並由系統自動排程",
+      "zh-Hant-HK": "HDR JPG 增益圖使用獨立渲染路徑，請在工作類型中選擇並由系統自動調度"
     },
     "HDR JPG 增益图": {
       "zh": "HDR JPG 增益图",
-      "en": "HDR JPEG gain map"
+      "en": "HDR JPEG gain map",
+      "zh-Hant": "HDR JPG 增益圖"
     },
     "平面 2D · 增益图": {
       "zh": "平面 2D · 增益图",
-      "en": "2D · Gain map"
+      "en": "2D · Gain map",
+      "zh-Hant": "平面 2D · 增益圖"
     },
     "平面 2D": {
       "zh": "平面 2D",
-      "en": "2D"
-    },
-    "CPU + GPU 暖场": {
-      "zh": "CPU + GPU 暖场",
-      "en": "CPU + GPU Warm-up",
-      "zh-Hant": "CPU + GPU 暖場"
-    },
-    "MRQ 暖场设为 0 可跳过。CPU 推进模拟，GPU 重复渲染首帧，CPU + GPU 每帧模拟并渲染一次。": {
-      "zh": "MRQ 暖场设为 0 可跳过。CPU 推进模拟，GPU 重复渲染首帧，CPU + GPU 每帧模拟并渲染一次。",
-      "en": "Set to 0 to skip MRQ warm-up. CPU ticks simulation, GPU repeats the first frame, CPU + GPU renders each tick.",
-      "zh-Hant": "MRQ 暖場設為 0 可跳過。CPU 推進模擬，GPU 重複算繪首幀，CPU + GPU 每幀模擬並算繪一次。"
+      "en": "2D",
+      "zh-Hant": "平面 2D"
     },
     "仅对 TSR 生效。选择 DLSS 或 FSR 时保留设置，暂停应用。": {
       "zh": "仅对 TSR 生效。选择 DLSS 或 FSR 时保留设置，暂停应用。",
       "en": "Only affects TSR. DLSS and FSR keep this preference inactive.",
       "zh-Hant": "僅對 TSR 生效。選擇 DLSS 或 FSR 時保留設定，暫停套用。"
-    },
-    "GPU 暖场": {
-      "zh": "GPU 暖场",
-      "en": "GPU Render Warm-up",
-      "zh-Hant": "GPU 暖場"
-    },
-    "CPU 暖场": {
-      "zh": "CPU 暖场",
-      "en": "CPU Engine Warm-up",
-      "zh-Hant": "CPU 暖場"
     },
     "左右眼分开输出": {
       "zh": "左右眼分开输出",
@@ -2036,7 +1395,7 @@
     },
     "保存修改": {
       "zh": "保存修改",
-      "en": "Save to Queue",
+      "en": "Save Changes",
       "zh-Hant": "儲存變更"
     },
     "基础设置": {
@@ -2047,7 +1406,8 @@
     "暖场帧数": {
       "zh": "暖场帧数",
       "en": "Warm-up",
-      "zh-Hant": "暖場影格數"
+      "zh-Hant": "暖場影格數",
+      "zh-Hant-HK": "暖場幀數"
     },
     "全景与立体": {
       "zh": "全景与立体",
@@ -2068,11 +1428,6 @@
       "zh": "捕获方式",
       "en": "Capture Layout",
       "zh-Hant": "擷取方式"
-    },
-    "VR180 推荐 Cubemap。360° 立体推荐 ODS 网格。": {
-      "zh": "VR180 推荐 Cubemap。360° 立体推荐 ODS 网格。",
-      "en": "Use Cubemap for VR180 and ODS for stereo 360°.",
-      "zh-Hant": "VR180 建議使用 Cubemap。360° 立體建議使用 ODS 網格。"
     },
     "建议 96°。角度越大，重叠区域越宽，显存占用也越高。": {
       "zh": "建议 96°。角度越大，重叠区域越宽，显存占用也越高。",
@@ -2112,7 +1467,8 @@
     "只提高正前方的采样密度，输出尺寸不变。": {
       "zh": "只提高正前方的采样密度，输出尺寸不变。",
       "en": "Increase front sampling without changing output size.",
-      "zh-Hant": "只提高正前方的取樣密度，輸出尺寸不變。"
+      "zh-Hant": "只提高正前方的取樣密度，輸出尺寸不變。",
+      "zh-Hant-HK": "只提高正前方的採樣密度，輸出尺寸不變。"
     },
     "网格步数": {
       "zh": "网格步数",
@@ -2126,8 +1482,9 @@
     },
     "超分辨率": {
       "zh": "超分辨率",
-      "en": "Upscaler & VRAM",
-      "zh-Hant": "超解析度"
+      "en": "Super Resolution",
+      "zh-Hant": "超解析度",
+      "zh-Hant-HK": "超解像度"
     },
     "输出与编码": {
       "zh": "输出与编码",
@@ -2142,12 +1499,13 @@
     "队列为空。点击「加入队列」添加任务。": {
       "zh": "队列为空。点击「加入队列」添加任务。",
       "en": "Queue is empty. Click \"+ Queue\" on the left.",
-      "zh-Hant": "佇列為空。按「加入佇列」新增工作。"
+      "zh-Hant": "佇列為空。按「加入佇列」新增工作。",
+      "zh-Hant-HK": "隊列為空。按「加入隊列」新增工作。"
     },
     "▶ 合成HDR JPG图片": {
       "zh": "▶ 合成HDR JPG图片",
       "en": "▶ Compose HDR JPG",
-      "zh-Hant": "▶ 合成 HDR 圖片"
+      "zh-Hant": "▶ 合成 HDR JPG 圖片"
     },
     "每眼尺寸": {
       "zh": "每眼尺寸",
@@ -2192,7 +1550,7 @@
     "▼ 合成HDR JPG图片": {
       "zh": "▼ 合成HDR JPG图片",
       "en": "▼ Compose HDR JPG",
-      "zh-Hant": "▼ 合成 HDR 圖片"
+      "zh-Hant": "▼ 合成 HDR JPG 圖片"
     },
     "MRG 不支持 Cubemap 捕获布局，请使用 MRQ 或改选 PaneGrid": {
       "zh": "MRG 不支持 Cubemap 捕获布局，请使用 MRQ 或改选 PaneGrid",
@@ -2212,7 +1570,8 @@
     "当前配置将请求 {face}×{face} 单面纹理（超过上限 {limit}），请降低输出分辨率或单面 FOV。": {
       "zh": "当前配置将请求 {face}×{face} 单面纹理（超过上限 {limit}），请降低输出分辨率或单面 FOV。",
       "en": "Face {face}×{face} exceeds {limit}. Reduce the output size or face FOV.",
-      "zh-Hant": "單面 {face}×{face} 超過上限 {limit}，請降低輸出解析度或單面視角。"
+      "zh-Hant": "單面 {face}×{face} 超過上限 {limit}，請降低輸出解析度或單面視角。",
+      "zh-Hant-HK": "單面 {face}×{face} 超過上限 {limit}，請降低輸出解像度或單面視角。"
     },
     "单面尺寸超限": {
       "zh": "单面尺寸超限",
@@ -2221,178 +1580,546 @@
     },
     "红青立体": {
       "zh": "红青立体",
-      "en": "Red/Cyan"
+      "en": "Red/Cyan",
+      "zh-Hant": "紅青立體"
     },
     "左右 SBS": {
       "zh": "左右 SBS",
-      "en": "Side by side"
+      "en": "Side by side",
+      "zh-Hant": "左右 SBS"
     },
     "上下 TB": {
       "zh": "上下 TB",
-      "en": "Top/bottom"
+      "en": "Top/bottom",
+      "zh-Hant": "上下 TB"
     },
     "MRG 不支持低显存 TSR 变量优化，请使用 MRQ 或关闭显存优化": {
       "zh": "MRG 不支持低显存 TSR 变量优化，请使用 MRQ 或关闭显存优化",
-      "en": "Use MRQ or turn off low-VRAM TSR settings for MRG."
+      "en": "Use MRQ or turn off low-VRAM TSR settings for MRG.",
+      "zh-Hant": "MRG 不支援低顯示記憶體 TSR 變數最佳化，請使用 MRQ 或關閉顯示記憶體最佳化",
+      "zh-Hant-HK": "MRG 不支援低顯存 TSR 變量優化，請使用 MRQ 或關閉顯存優化"
     },
     "保留原帧": {
       "zh": "保留原帧",
-      "en": "Keep original"
+      "en": "Keep original",
+      "zh-Hant": "保留原影格",
+      "zh-Hant-HK": "保留原幀"
     },
     "用第二帧替换": {
       "zh": "用第二帧替换",
-      "en": "Replace with second frame"
+      "en": "Replace with second frame",
+      "zh-Hant": "以第二影格替換",
+      "zh-Hant-HK": "用第二幀替換"
     },
     "跳过首帧": {
       "zh": "跳过首帧",
-      "en": "Skip first frame"
+      "en": "Skip first frame",
+      "zh-Hant": "略過首影格",
+      "zh-Hant-HK": "跳過首幀"
     },
     "暖场数": {
       "zh": "暖场数",
-      "en": "Warm-up"
+      "en": "Warm-up",
+      "zh-Hant": "暖場數"
     },
     "引擎": {
       "zh": "引擎",
-      "en": "Engine"
+      "en": "Engine",
+      "zh-Hant": "引擎"
     },
     "推进世界模拟，让布料和粒子稳定。": {
       "zh": "推进世界模拟，让布料和粒子稳定。",
-      "en": "Tick the world to settle cloth and particles."
+      "en": "Tick the world to settle cloth and particles.",
+      "zh-Hant": "推進世界模擬，讓布料與粒子穩定。"
     },
     "渲染": {
       "zh": "渲染",
-      "en": "Render"
+      "en": "Render",
+      "zh-Hant": "渲染"
     },
     "重复渲染首帧，积累时序历史。": {
       "zh": "重复渲染首帧，积累时序历史。",
-      "en": "Render repeated samples to build temporal history."
+      "en": "Render repeated samples to build temporal history.",
+      "zh-Hant": "重複渲染首影格，累積時序歷史。",
+      "zh-Hant-HK": "重複渲染首幀，累積時序歷史。"
     },
     "引擎暖场时同步渲染": {
       "zh": "引擎暖场时同步渲染",
-      "en": "Render during engine warm-up"
+      "en": "Render during engine warm-up",
+      "zh-Hant": "引擎暖場時同步渲染"
     },
     "用于 GPU 粒子。最后一次引擎暖场至少渲染一次。": {
       "zh": "用于 GPU 粒子。最后一次引擎暖场至少渲染一次。",
-      "en": "For GPU particles. The last engine tick renders at least one sample."
+      "en": "For GPU particles. The last engine tick renders at least one sample.",
+      "zh-Hant": "用於 GPU 粒子。最後一次引擎暖場至少渲染一次。"
     },
     "模拟首帧运动模糊": {
       "zh": "模拟首帧运动模糊",
-      "en": "Emulate first-frame motion blur"
+      "en": "Emulate first-frame motion blur",
+      "zh-Hant": "模擬首影格動態模糊",
+      "zh-Hant-HK": "模擬首幀動態模糊"
     },
     "勾选后停在首帧暖场，关闭时从镜头开始前逐帧推进。": {
       "zh": "勾选后停在首帧暖场，关闭时从镜头开始前逐帧推进。",
-      "en": "Hold the first frame during warm-up. Otherwise play from before the shot."
+      "en": "Hold the first frame during warm-up. Otherwise play from before the shot.",
+      "zh-Hant": "勾選後停在首影格暖場，關閉時從鏡頭開始前逐影格推進。",
+      "zh-Hant-HK": "勾選後停在首幀暖場，關閉時從鏡頭開始前逐幀推進。"
     },
     "首帧处理": {
       "zh": "首帧处理",
-      "en": "First frame"
+      "en": "First frame",
+      "zh-Hant": "首影格處理",
+      "zh-Hant-HK": "首幀處理"
     },
     "仅处理成品开头。替换保持时长，跳过会同步裁剪视频音频。原始图片不变。": {
       "zh": "仅处理成品开头。替换保持时长，跳过会同步裁剪视频音频。原始图片不变。",
-      "en": "Applies once per output. Replace keeps duration. Skip trims video and audio. Source images stay intact."
+      "en": "Applies once per output. Replace keeps duration. Skip trims video and audio. Source images stay intact.",
+      "zh-Hant": "僅處理成品開頭。替換保持時長，略過會同步裁切影片與音訊。原始圖片不變。",
+      "zh-Hant-HK": "僅處理成品開頭。替換保持時長，跳過會同步裁剪影片與音訊。原始圖片不變。"
     },
     "MRG 不支持分层渲染，请使用 MRQ": {
       "zh": "MRG 不支持分层渲染，请使用 MRQ",
-      "en": "Use MRQ for render layers."
+      "en": "Use MRQ for render layers.",
+      "zh-Hant": "MRG 不支援分層渲染，請使用 MRQ"
     },
     "# r.TSR.AlphaChannel 跳过（当前含 Alpha 通道）": {
       "zh": "# r.TSR.AlphaChannel 跳过（当前含 Alpha 通道）",
-      "en": "# r.TSR.AlphaChannel skipped (alpha enabled)"
+      "en": "# r.TSR.AlphaChannel skipped (alpha enabled)",
+      "zh-Hant": "# r.TSR.AlphaChannel 略過（目前含 Alpha 通道）",
+      "zh-Hant-HK": "# r.TSR.AlphaChannel 跳過（目前含 Alpha 通道）"
     },
     "渲染缓存": {
       "zh": "渲染缓存",
-      "en": "Render cache"
+      "en": "Render cache",
+      "zh-Hant": "渲染快取"
     },
     "刷新": {
       "zh": "刷新",
-      "en": "Refresh"
+      "en": "Refresh",
+      "zh-Hant": "重新整理",
+      "zh-Hant-HK": "刷新"
     },
     "清空缓存": {
       "zh": "清空缓存",
-      "en": "Clear cache"
+      "en": "Clear cache",
+      "zh-Hant": "清空快取"
     },
     "视频": {
       "zh": "视频",
-      "en": "Video"
+      "en": "Video",
+      "zh-Hant": "影片"
     },
     "暂无缓存": {
       "zh": "暂无缓存",
-      "en": "Cache is empty"
+      "en": "Cache is empty",
+      "zh-Hant": "暫無快取"
     },
     "{count} 项 · {size}": {
       "zh": "{count} 项 · {size}",
-      "en": "{count} jobs · {size}"
+      "en": "{count} jobs · {size}",
+      "zh-Hant": "{count} 項 · {size}"
     },
     "打开目录": {
       "zh": "打开目录",
-      "en": "Open folder"
+      "en": "Open folder",
+      "zh-Hant": "開啟目錄",
+      "zh-Hant-HK": "打開目錄"
     },
     "重新编码": {
       "zh": "重新编码",
-      "en": "Re-encode"
+      "en": "Re-encode",
+      "zh-Hant": "重新編碼"
     },
     "使用左侧编码设置，保留原帧率和缓存。输出到 MovieRenders/Recovered。": {
       "zh": "使用左侧编码设置，保留原帧率和缓存。输出到 MovieRenders/Recovered。",
-      "en": "Use the current encoder settings and original frame rate. Keep the cache and export to MovieRenders/Recovered."
+      "en": "Use the current encoder settings and original frame rate. Keep the cache and export to MovieRenders/Recovered.",
+      "zh-Hant": "使用左側編碼設定，保留原影格率與快取。輸出至 MovieRenders/Recovered。",
+      "zh-Hant-HK": "使用左側編碼設定，保留原幀率與快取。輸出至 MovieRenders/Recovered。"
     },
     "清理": {
       "zh": "清理",
-      "en": "Clear"
+      "en": "Clear",
+      "zh-Hant": "清理"
     },
     "渲染或编码中，暂不可清理": {
       "zh": "渲染或编码中，暂不可清理",
-      "en": "Busy. Cleanup paused."
+      "en": "Busy. Cleanup paused.",
+      "zh-Hant": "渲染或編碼中，暫時無法清理"
     },
     "启用任务": {
       "zh": "启用任务",
-      "en": "Enable job"
+      "en": "Enable job",
+      "zh-Hant": "啟用工作"
     },
     "自动": {
       "zh": "自动",
-      "en": "Auto"
+      "en": "Auto",
+      "zh-Hant": "自動"
     },
     "线性 (Linear)": {
       "zh": "线性 (Linear)",
-      "en": "Linear"
+      "en": "Linear",
+      "zh-Hant": "線性 (Linear)"
     },
     "重新检测编码器": {
       "zh": "重新检测编码器",
-      "en": "Detect encoder again"
+      "en": "Detect encoder again",
+      "zh-Hant": "重新偵測編碼器"
     },
     "检测中…": {
       "zh": "检测中…",
-      "en": "Detecting…"
+      "en": "Detecting…",
+      "zh-Hant": "偵測中…"
     },
     "MRG 动画路径不支持 Filmic HDR，请使用 MRQ": {
-      "zh": "MRG 动画路径不支持 Filmic HDR，请使用 MRQ"
+      "zh": "MRG 动画路径不支持 Filmic HDR，请使用 MRQ",
+      "en": "MRG animation does not support Filmic HDR. Use MRQ.",
+      "zh-Hant": "MRG 動畫路徑不支援 Filmic HDR，請使用 MRQ"
     },
     "Filmic HDR 不可用，已切换至 ACES HDR。": {
       "zh": "Filmic HDR 不可用，已切换至 ACES HDR。",
-      "en": "Filmic HDR unavailable. Using ACES HDR."
+      "en": "Filmic HDR unavailable. Using ACES HDR.",
+      "zh-Hant": "Filmic HDR 無法使用，已切換至 ACES HDR。"
     },
     "渲染已中断，已导出部分视频，原图保留在 {path}": {
       "zh": "渲染已中断，已导出部分视频，原图保留在 {path}",
-      "en": "Render interrupted. Partial video saved. Source frames kept in {path}"
+      "en": "Render interrupted. Partial video saved. Source frames kept in {path}",
+      "zh-Hant": "渲染已中斷，已匯出部分影片，原圖保留於 {path}"
     },
     "清理渲染缓存": {
       "zh": "清理渲染缓存",
-      "en": "Clear render cache"
+      "en": "Clear render cache",
+      "zh-Hant": "清理渲染快取"
     },
     "删除 {n} 项缓存中的原图和日志？成品不会删除。此操作无法撤销。": {
       "zh": "删除 {n} 项缓存中的原图和日志？成品不会删除。此操作无法撤销。",
-      "en": "Delete source frames and logs for {n} jobs? Outputs will be kept. This cannot be undone."
+      "en": "Delete source frames and logs for {n} jobs? Outputs will be kept. This cannot be undone.",
+      "zh-Hant": "刪除 {n} 項快取中的原圖與記錄？成品不會刪除。此操作無法復原。",
+      "zh-Hant-HK": "刪除 {n} 項快取中的原圖與日誌？成品不會刪除。此操作無法撤銷。"
     },
     "VR180 推荐 Cubemap。PaneGrid 可调整网格密度，单目捕获适合 HDRI，360° 立体捕获使用 ODS。": {
       "zh": "VR180 推荐 Cubemap。PaneGrid 可调整网格密度，单目捕获适合 HDRI，360° 立体捕获使用 ODS。",
-      "en": "Use Cubemap for VR180. PaneGrid offers adjustable grid density, a single viewpoint for HDRIs and ODS for stereo 360°."
+      "en": "Use Cubemap for VR180. PaneGrid offers adjustable grid density, a single viewpoint for HDRIs and ODS for stereo 360°.",
+      "zh-Hant": "VR180 建議使用 Cubemap。PaneGrid 可調整網格密度，單眼擷取適合 HDRI，360° 立體擷取使用 ODS。"
     },
     "全景渲染耗时且占用较多显存，建议在 MC 导播台将影视级画质降至极高。\n若体积雾出现拼接缝，可尝试 PaneGrid，或输入 r.VolumetricFog 0 关闭体积雾。": {
       "zh": "全景渲染耗时且占用较多显存，建议在 MC 导播台将影视级画质降至极高。\n若体积雾出现拼接缝，可尝试 PaneGrid，或输入 r.VolumetricFog 0 关闭体积雾。",
-      "en": "Panoramas take longer to render and use more VRAM. Try lowering quality from Cinematic to Epic in MC Director.\nIf fog seams appear, try PaneGrid or disable volumetric fog with r.VolumetricFog 0."
+      "en": "Panoramas take longer to render and use more VRAM. Try lowering quality from Cinematic to Epic in MC Director.\nIf fog seams appear, try PaneGrid or disable volumetric fog with r.VolumetricFog 0.",
+      "zh-Hant": "全景渲染耗時且佔用較多顯示記憶體，建議在 MC 導播台將影視級畫質降至極高。\n若體積霧出現拼接縫，可嘗試 PaneGrid，或輸入 r.VolumetricFog 0 關閉體積霧。",
+      "zh-Hant-HK": "全景渲染耗時且佔用較多顯存，建議在 MC 導播台將影視級畫質降至極高。\n若體積霧出現拼接縫，可嘗試 PaneGrid，或輸入 r.VolumetricFog 0 關閉體積霧。"
     },
     "请选择不同的 SDR 和 HDR 图片。": {
       "zh": "请选择不同的 SDR 和 HDR 图片。",
-      "en": "Select different SDR and HDR images."
+      "en": "Select different SDR and HDR images.",
+      "zh-Hant": "請選擇不同的 SDR 與 HDR 圖片。"
+    },
+    "同步旧面板参数到渲染面板失败：{exc}": {
+      "zh": "同步旧面板参数到渲染面板失败：{exc}",
+      "en": "Failed to sync legacy panel settings to Render Panel: {exc}",
+      "zh-Hant": "同步舊面板參數至渲染面板失敗：{exc}"
+    },
+    "未知的首帧处理方式": {
+      "zh": "未知的首帧处理方式",
+      "en": "Unknown first-frame mode",
+      "zh-Hant": "未知的首影格處理方式",
+      "zh-Hant-HK": "未知的首幀處理方式"
+    },
+    "找不到 FFmpeg，请检查路径。": {
+      "zh": "找不到 FFmpeg，请检查路径。",
+      "en": "Check the FFmpeg path.",
+      "zh-Hant": "找不到 FFmpeg，請檢查路徑。"
+    },
+    "没有可用的硬件编码器，使用 CPU 编码。": {
+      "zh": "没有可用的硬件编码器，使用 CPU 编码。",
+      "en": "No hardware encoder available. Using CPU.",
+      "zh-Hant": "沒有可用的硬體編碼器，改用 CPU 編碼。",
+      "zh-Hant-HK": "沒有可用的硬件編碼器，改用 CPU 編碼。"
+    },
+    "增益图 HDR 峰值须在 203～10000 nit 之间": {
+      "zh": "增益图 HDR 峰值须在 203～10000 nit 之间",
+      "en": "Gainmap peak must be between 203 and 10000 nits.",
+      "zh-Hant": "增益圖 HDR 峰值須介於 203～10000 nit"
+    },
+    "参考白须为正数且不超过峰值": {
+      "zh": "参考白须为正数且不超过峰值",
+      "en": "Paper white must be positive and no greater than the peak.",
+      "zh-Hant": "參考白須為正數且不超過峰值"
+    },
+    "输出 JPG 路径不能与输入图片相同": {
+      "zh": "输出 JPG 路径不能与输入图片相同",
+      "en": "The output JPEG must have a different path from the inputs.",
+      "zh-Hant": "輸出 JPG 路徑不能與輸入圖片相同"
+    },
+    "不支持的增益图模式：{mode}": {
+      "zh": "不支持的增益图模式：{mode}",
+      "en": "Unsupported gainmap mode: {mode}",
+      "zh-Hant": "不支援的增益圖模式：{mode}"
+    },
+    "未检测到 C++ Filmic HDR 节点，已自动回退为纯 Python 双次渲染": {
+      "zh": "未检测到 C++ Filmic HDR 节点，已自动回退为纯 Python 双次渲染",
+      "en": "C++ Filmic HDR node not found; falling back to pure-Python two-pass rendering",
+      "zh-Hant": "未偵測到 C++ Filmic HDR 節點，已自動回退為純 Python 雙次渲染"
+    },
+    "HDR 渲染未完成；本次缓存：{cache}": {
+      "zh": "HDR 渲染未完成；本次缓存：{cache}",
+      "en": "HDR render incomplete; cache kept at: {cache}",
+      "zh-Hant": "HDR 渲染未完成；本次快取：{cache}"
+    },
+    "恢复导播台状态失败：{error}": {
+      "zh": "恢复导播台状态失败：{error}",
+      "en": "Failed to restore director state: {error}",
+      "zh-Hant": "恢復導播台狀態失敗：{error}"
+    },
+    "SDR 和 HDR 质量须为 1～100 的整数": {
+      "zh": "SDR 和 HDR 质量须为 1～100 的整数",
+      "en": "SDR and HDR quality must be integers from 1 to 100.",
+      "zh-Hant": "SDR 與 HDR 品質須為 1～100 的整數"
+    },
+    "请编译 Mineprep C++ 插件并重启编辑器，以加载 Filmic HDR 渲染图节点": {
+      "zh": "请编译 Mineprep C++ 插件并重启编辑器，以加载 Filmic HDR 渲染图节点",
+      "en": "Build the Mineprep C++ plugin and restart the editor to load the Filmic HDR graph node.",
+      "zh-Hant": "請編譯 Mineprep C++ 外掛並重新啟動編輯器，以載入 Filmic HDR 渲染圖節點",
+      "zh-Hant-HK": "請編譯 Mineprep C++ 插件並重新啟動編輯器，以載入 Filmic HDR 渲染圖節點"
+    },
+    "Filmic 增益图仅支持普通延迟渲染，请关闭全景、立体和分层": {
+      "zh": "Filmic 增益图仅支持普通延迟渲染，请关闭全景、立体和分层",
+      "en": "Filmic gainmap rendering supports ordinary Deferred images. Disable panorama, stereo and layers.",
+      "zh-Hant": "Filmic 增益圖僅支援一般延遲渲染，請關閉全景、立體與分層"
+    },
+    "增益图宽高须为大于等于 2 的整数": {
+      "zh": "增益图宽高须为大于等于 2 的整数",
+      "en": "Gainmap dimensions must be integers >= 2.",
+      "zh-Hant": "增益圖寬高須為大於等於 2 的整數"
+    },
+    "SDR 和 HDR 输入图片必须同时存在": {
+      "zh": "SDR 和 HDR 输入图片必须同时存在",
+      "en": "Both SDR and HDR image files must exist.",
+      "zh-Hant": "SDR 與 HDR 輸入圖片必須同時存在"
+    },
+    "SDR 和 HDR 输入须为一致且不小于 2 的尺寸": {
+      "zh": "SDR 和 HDR 输入须为一致且不小于 2 的尺寸",
+      "en": "SDR and HDR inputs must have identical dimensions >= 2.",
+      "zh-Hant": "SDR 與 HDR 輸入尺寸須一致且不小於 2"
+    },
+    "Filmic 增益图合成中": {
+      "zh": "Filmic 增益图合成中",
+      "en": "Filmic gainmap composition",
+      "zh-Hant": "Filmic 增益圖合成中"
+    },
+    "Filmic HDR 增益图": {
+      "zh": "Filmic HDR 增益图",
+      "en": "Filmic HDR gainmap",
+      "zh-Hant": "Filmic HDR 增益圖"
+    },
+    "Filmic 增益图": {
+      "zh": "Filmic 增益图",
+      "en": "Filmic gainmap",
+      "zh-Hant": "Filmic 增益圖"
+    },
+    "渲染的 SDR/HDR 尺寸与请求尺寸不符": {
+      "zh": "渲染的 SDR/HDR 尺寸与请求尺寸不符",
+      "en": "Rendered SDR/HDR dimensions do not match the requested dimensions.",
+      "zh-Hant": "渲染的 SDR/HDR 尺寸與請求尺寸不符"
+    },
+    "Filmic 增益图合成完成": {
+      "zh": "Filmic 增益图合成完成",
+      "en": "Filmic gainmap complete",
+      "zh-Hant": "Filmic 增益圖合成完成"
+    },
+    "{branch} 未生成唯一有效图片": {
+      "zh": "{branch} 未生成唯一有效图片",
+      "en": "Expected exactly one completed {branch} image.",
+      "zh-Hant": "{branch} 未產生唯一有效圖片",
+      "zh-Hant-HK": "{branch} 未生成唯一有效圖片"
+    },
+    "缺少 ACES_OCIO 色彩配置。": {
+      "zh": "缺少 ACES_OCIO 色彩配置。",
+      "en": "Missing ACES_OCIO color configuration.",
+      "zh-Hant": "缺少 ACES_OCIO 色彩設定。"
+    },
+    "正面增强需要新版全景插件": {
+      "zh": "正面增强需要新版全景插件",
+      "en": "Front detail boost requires the updated panoramic plugin.",
+      "zh-Hant": "正面增強需要新版全景外掛",
+      "zh-Hant-HK": "正面增強需要新版全景插件"
+    },
+    "当前全景插件不支持所选投影": {
+      "zh": "当前全景插件不支持所选投影",
+      "en": "The active panoramic plugin does not support this projection.",
+      "zh-Hant": "目前全景外掛不支援所選投影",
+      "zh-Hant-HK": "目前全景插件不支援所選投影"
+    },
+    "未安装 DLSS MoviePipeline 插件，请改选其他超分或 TSR 模式": {
+      "zh": "未安装 DLSS MoviePipeline 插件，请改选其他超分或 TSR 模式",
+      "en": "DLSS MoviePipeline plugin is not installed. Choose another upscaler or TSR.",
+      "zh-Hant": "未安裝 DLSS MoviePipeline 外掛，請改選其他超解析度或 TSR 模式",
+      "zh-Hant-HK": "未安裝 DLSS MoviePipeline 插件，請改選其他超解像度或 TSR 模式"
+    },
+    "未安装 FSR MoviePipeline 插件，请改选 DLSS 或 TSR 模式": {
+      "zh": "未安装 FSR MoviePipeline 插件，请改选 DLSS 或 TSR 模式",
+      "en": "FSR MoviePipeline plugin is not installed. Choose DLSS or TSR.",
+      "zh-Hant": "未安裝 FSR MoviePipeline 外掛，請改選 DLSS 或 TSR 模式",
+      "zh-Hant-HK": "未安裝 FSR MoviePipeline 插件，請改選 DLSS 或 TSR 模式"
+    },
+    "无法加载渲染游戏模式：{path}": {
+      "zh": "无法加载渲染游戏模式：{path}",
+      "en": "Could not load render game mode: {path}",
+      "zh-Hant": "無法載入渲染遊戲模式：{path}"
+    },
+    "当前显卡或驱动不支持 DLSS 档位：{mode}": {
+      "zh": "当前显卡或驱动不支持 DLSS 档位：{mode}",
+      "en": "Current GPU or driver does not support DLSS mode: {mode}",
+      "zh-Hant": "目前顯示卡或驅動程式不支援 DLSS 檔位：{mode}",
+      "zh-Hant-HK": "目前顯示卡或驅動不支援 DLSS 檔位：{mode}"
+    },
+    "未生成视频，请检查本次缓存：{path}": {
+      "zh": "未生成视频，请检查本次缓存：{path}",
+      "en": "No video produced. Check the job cache: {path}",
+      "zh-Hant": "未產生影片，請檢查本次快取：{path}",
+      "zh-Hant-HK": "未生成影片，請檢查本次快取：{path}"
+    },
+    "cache.image_seq": {
+      "zh": "图片序列",
+      "en": "Image sequence",
+      "zh-Hant": "圖片序列"
+    },
+    "Python 双次渲染 · 增益图": {
+      "zh": "Python 双次渲染 · 增益图",
+      "en": "Python two-pass · Gainmap",
+      "zh-Hant": "Python 雙次渲染 · 增益圖"
+    },
+    "未检测到全景渲染插件（MoviePipelineMaskRenderPass），全景与 3D 选项已自动屏蔽。": {
+      "zh": "未检测到全景渲染插件（MoviePipelineMaskRenderPass），全景与 3D 选项已自动屏蔽。",
+      "en": "Panoramic plugin (MoviePipelineMaskRenderPass) not detected; panorama and 3D options are hidden.",
+      "zh-Hant": "未偵測到全景渲染外掛（MoviePipelineMaskRenderPass），全景與 3D 選項已自動隱藏。",
+      "zh-Hant-HK": "未偵測到全景渲染插件（MoviePipelineMaskRenderPass），全景與 3D 選項已自動隱藏。"
+    },
+    "正在编辑队列任务，已保留当前编辑内容。": {
+      "zh": "正在编辑队列任务，已保留当前编辑内容。",
+      "en": "Editing a queued job; current edits have been kept.",
+      "zh-Hant": "正在編輯佇列工作，已保留目前編輯內容。",
+      "zh-Hant-HK": "正在編輯隊列工作，已保留目前編輯內容。"
+    },
+    "当前任务正在运行，无法编辑": {
+      "zh": "当前任务正在运行，无法编辑",
+      "en": "Cannot edit while this job is running.",
+      "zh-Hant": "目前工作正在執行，無法編輯"
+    },
+    "未加载全景插件，已回退为普通平面 (2D)": {
+      "zh": "未加载全景插件，已回退为普通平面 (2D)",
+      "en": "Panoramic plugin not loaded; fell back to Standard Flat (2D).",
+      "zh-Hant": "未載入全景外掛，已回退為一般平面 (2D)",
+      "zh-Hant-HK": "未載入全景插件，已回退為一般平面 (2D)"
+    },
+    "请等待后台编码完成。": {
+      "zh": "请等待后台编码完成。",
+      "en": "Wait for background encoding to finish.",
+      "zh-Hant": "請等待背景編碼完成。"
+    },
+    "请先加载参数或选择预设": {
+      "zh": "请先加载参数或选择预设",
+      "en": "Load settings or select a preset.",
+      "zh-Hant": "請先載入參數或選擇預設"
+    },
+    "当前为引擎基础全景插件（未加载 Mineprep 升级版 C++），VR180 / Cubemap / 真极点合并等高级选项已屏蔽。": {
+      "zh": "当前为引擎基础全景插件（未加载 Mineprep 升级版 C++），VR180 / Cubemap / 真极点合并等高级选项已屏蔽。",
+      "en": "Using stock engine panoramic plugin (Mineprep C++ upgrade not loaded); VR180, Cubemap and Pole Merge are hidden.",
+      "zh-Hant": "目前為引擎基礎全景外掛（未載入 Mineprep 升級版 C++），VR180 / Cubemap / 真極點合併等進階選項已隱藏。",
+      "zh-Hant-HK": "目前為引擎基礎全景插件（未載入 Mineprep 升級版 C++），VR180 / Cubemap / 真極點合併等高級選項已隱藏。"
+    },
+    "当前未加载升级版全景 C++，已回退为基础全景模式": {
+      "zh": "当前未加载升级版全景 C++，已回退为基础全景模式",
+      "en": "Upgraded panoramic C++ plugin not loaded; fell back to basic panorama mode.",
+      "zh-Hant": "目前未載入升級版全景 C++，已回退為基礎全景模式"
+    },
+    "当前环境未安装 FSR 插件，已自动切换为备选方案": {
+      "zh": "当前环境未安装 FSR 插件，已自动切换为备选方案",
+      "en": "FSR plugin is not installed; switched to fallback automatically.",
+      "zh-Hant": "目前環境未安裝 FSR 外掛，已自動切換為備選方案",
+      "zh-Hant-HK": "目前環境未安裝 FSR 插件，已自動切換為備選方案"
+    },
+    "找不到 FFmpeg": {
+      "zh": "找不到 FFmpeg",
+      "en": "FFmpeg missing",
+      "zh-Hant": "找不到 FFmpeg"
+    },
+    "当前环境无可用 DLSS，已自动切换为 {fallback}": {
+      "zh": "当前环境无可用 DLSS，已自动切换为 {fallback}",
+      "en": "DLSS is unavailable; switched to {fallback} automatically.",
+      "zh-Hant": "目前環境無可用 DLSS，已自動切換為 {fallback}"
+    },
+    "已保留分层列表：{al} 个 Actor 层 / {dl} 个数据层。": {
+      "zh": "已保留分层列表：{al} 个 Actor 层 / {dl} 个数据层。",
+      "en": "Kept render layers: {al} Actor layer(s) / {dl} Data layer(s).",
+      "zh-Hant": "已保留分層清單：{al} 個 Actor 層 / {dl} 個資料層。",
+      "zh-Hant-HK": "已保留分層清單：{al} 個 Actor 層 / {dl} 個數據層。"
+    },
+    "输出目录不存在：{folder}": {
+      "zh": "输出目录不存在：{folder}",
+      "en": "Output folder does not exist: {folder}",
+      "zh-Hant": "輸出目錄不存在：{folder}"
+    },
+    "调优 TSR": {
+      "zh": "调优 TSR",
+      "en": "Tuned TSR",
+      "zh-Hant": "調校 TSR",
+      "zh-Hant-HK": "調優 TSR"
+    },
+    "输出名与队列中已有待渲染项冲突：{name}": {
+      "zh": "输出名与队列中已有待渲染项冲突：{name}",
+      "en": "Output name conflicts with a pending queue job: {name}",
+      "zh-Hant": "輸出名稱與佇列中既有的待渲染項目衝突：{name}",
+      "zh-Hant-HK": "輸出名稱與隊列中既有的待渲染項目衝突：{name}"
+    },
+    "视场角须在 0° 与 180° 之间": {
+      "zh": "视场角须在 0° 与 180° 之间",
+      "en": "Field of view must be between 0° and 180°.",
+      "zh-Hant": "視場角須介於 0° 與 180°"
+    },
+    "视角覆盖不足，请增加网格步数或视场角，垂直至少 3 步": {
+      "zh": "视角覆盖不足，请增加网格步数或视场角，垂直至少 3 步",
+      "en": "Insufficient angular coverage; increase grid steps or FOV (at least 3 vertical steps).",
+      "zh-Hant": "視角覆蓋不足，請增加網格步數或視場角，垂直至少 3 步"
+    },
+    "帧率必须是大于 0 的有限数值": {
+      "zh": "帧率必须是大于 0 的有限数值",
+      "en": "Frame rate must be a finite number greater than 0.",
+      "zh-Hant": "影格率必須是大於 0 的有限數值",
+      "zh-Hant-HK": "幀率必須是大於 0 的有限數值"
+    },
+    "经纬度上限必须大于下限": {
+      "zh": "经纬度上限必须大于下限",
+      "en": "Upper longitude/latitude bound must exceed lower bound.",
+      "zh-Hant": "經緯度上限必須大於下限"
+    },
+    "网格单面 {w}×{h} 超过 8192，请扩大经度范围或降低分辨率": {
+      "zh": "网格单面 {w}×{h} 超过 8192，请扩大经度范围或降低分辨率",
+      "en": "Grid face {w}×{h} exceeds 8192; widen longitude range or lower resolution.",
+      "zh-Hant": "網格單面 {w}×{h} 超過 8192，請擴大經度範圍或降低解析度",
+      "zh-Hant-HK": "網格單面 {w}×{h} 超過 8192，請擴大經度範圍或降低解像度"
+    },
+    "经度/纬度范围无效：上限必须大于下限": {
+      "zh": "经度/纬度范围无效：上限必须大于下限",
+      "en": "Invalid longitude/latitude range: upper bound must exceed lower bound.",
+      "zh-Hant": "經度/緯度範圍無效：上限必須大於下限"
+    },
+    "请在渲染和编码结束后刷新缓存。": {
+      "zh": "请在渲染和编码结束后刷新缓存。",
+      "en": "Refresh the cache once rendering and encoding finish.",
+      "zh-Hant": "請在渲染與編碼結束後重新整理快取。",
+      "zh-Hant-HK": "請在渲染與編碼結束後刷新快取。"
+    },
+    "缓存中没有可用的连续帧。": {
+      "zh": "缓存中没有可用的连续帧。",
+      "en": "No usable frames in this cache.",
+      "zh-Hant": "快取中沒有可用的連續影格。",
+      "zh-Hant-HK": "快取中沒有可用的連續幀。"
+    },
+    "硬件编码器初始化失败，用原图重试 CPU 编码。": {
+      "zh": "硬件编码器初始化失败，用原图重试 CPU 编码。",
+      "en": "Hardware encoder initialization failed. Retrying on CPU.",
+      "zh-Hant": "硬體編碼器初始化失敗，改用原圖重試 CPU 編碼。",
+      "zh-Hant-HK": "硬件編碼器初始化失敗，改用原圖重試 CPU 編碼。"
     }
   }
 }

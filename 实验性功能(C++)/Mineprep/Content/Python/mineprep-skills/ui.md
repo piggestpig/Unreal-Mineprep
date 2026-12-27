@@ -13,7 +13,7 @@ self.movie = self.layout.video(path, size=480, autoplay=True, loop=True, control
 self.view = self.layout.viewport(mesh, size=(480, 260), animation=clip)
 ```
 
-- `video` accepts a local file or MediaSource, plays silently, and fits scalar size to the decoded aspect ratio. Explicit (width, height) fixes the display size. Opening is asynchronous. Use `play()`, `pause()`, `seek(seconds)`, `open(source)`, `time`, `duration`, `playing`, `error`, `player` and `texture`. Codecs and seeking depend on the UE media backend.
+- `video` accepts a local file, direct stream/file URL (`http(s)://`, `rtsp://`, `mms://`, `file://`), or `MediaSource` asset/path; plays silently, uses `EditorUtilitySlider` for scrubbing, and fits scalar size to the decoded aspect ratio. Explicit (width, height) fixes the display size. Opening is asynchronous. Use `play()`, `pause()`, `seek(seconds)`, `open(source)`, `time`, `duration`, `playing`, `error`, `player` and `texture`. Codecs, URL schemes and seeking depend on the UE media backend (HTML web pages are not video streams).
 - `viewport` wraps experimental UViewport. It accepts a StaticMesh or SkeletalMesh (asset or path), optional AnimSequence, `orbit=True`, `lighting=False`, and linear RGB `background`. Drag to orbit and double click to refocus. Forward wheel deltas to `view.zoom(delta)` when `view.border.target.is_hovered()`. Use `set_mesh(mesh, animation=clip)`, `spawn(mesh)`, `focus(actor)`, `clear()`, `actor`, `component` and `target`. Use the preview world's spawn method, never the level actor subsystem.
 - Slate widget screenshots work with playing MediaTextures and live UViewports. Check that the entire target rectangle fits inside the window before calling `widget_screenshot`. A widget in the visible Slate tree can still extend beyond the backbuffer, especially inside a ScrollBox. Capture a fully visible child or use OS window capture if the bounds are uncertain.
 
@@ -92,6 +92,7 @@ Unknown names forward to the UWidget: `pages.set_active_widget_index(i)`, not `p
 | `button` / `operator` | `on_clicked` / `on_hovered` / `on_unhovered`, all zero-argument (`partial` to bind values); default `EditorUtilityButton`. Empty `text` skips the inner label. When a `sizebox` limits button width, prefer `text_scaling=True` to fit long labels |
 | `checkbox` | `on_check_state_changed`; default `EditorUtilityCheckBox` |
 | `spinbox` | `on_value_changed` / `on_value_committed`; default `EditorUtilitySpinBox` |
+| `slider` | `value=0.0`, `min=0.0`, `max=1.0`, `step=0.0`, `on_value_changed` / `on_mouse_capture_begin` / `on_mouse_capture_end`; default `EditorUtilitySlider` |
 | `textbox` | `hint` / `on_text_changed` / `on_text_committed`; default `EditorUtilityMultiLineEditableTextBox` (multiline widget type) |
 | `combo` | ComboBoxKey; `options` is a list (`key=str(item)`) or `{key: text}`; a label may be `unreal.Text`; generate defaults to `make_combo_text`; callbacks get `str`; `on_selection_changed` / `on_opening`; default `EditorUtilityComboBoxKey`; the down arrow is hidden |
 | `prop(data, property=None, text=None, categories=None, properties=None, searching=False, on_property_changed=None, pass_rootname=False)` | Omit `property` → full DetailsView. Set `property` → SinglePropertyView for a simple value or supported struct header; use full Details for containers and paired inline toggles. Filters/search apply only to the full view; see **prop** below |
@@ -105,7 +106,7 @@ Unknown names forward to the UWidget: `pages.set_active_widget_index(i)`, not `p
 | `get` / `set` | Editor properties on the widget |
 | `parent` / `outer` / `children` / `path` | Hierarchy |
 
-Interactive builders default to **Editor Utility** subclasses (`EditorUtilityButton`, `EditorUtilityCheckBox`, `EditorUtilitySpinBox`, `EditorUtilityMultiLineEditableTextBox`, `EditorUtilityComboBoxKey`). They use the editor Slate style. For `layout.custom`, pick `unreal.EditorUtility…` over the raw UMG type when it exists. Override with `subclass=` only when needed.
+Interactive builders default to **Editor Utility** subclasses (`EditorUtilityButton`, `EditorUtilityCheckBox`, `EditorUtilitySpinBox`, `EditorUtilitySlider`, `EditorUtilityMultiLineEditableTextBox`, `EditorUtilityComboBoxKey`). They use the editor Slate style. For `layout.custom`, pick `unreal.EditorUtility…` over the raw UMG type when it exists. Override with `subclass=` only when needed.
 
 Prefer `layout.combo` (`{key: unreal.Text}`) for localized combo labels. If you must construct `EditorUtilityComboBoxString` via `layout.custom`, call `add_option` before parenting and pass `font`, `foreground_color`, and `selected_option` in `props=`.
 

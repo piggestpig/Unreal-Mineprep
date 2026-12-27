@@ -18,7 +18,8 @@
     "把截图放进 image/ 后重新打开。": {
       "zh": "把截图放进 image/ 后重新打开。",
       "en": "Put screenshots in image/ and reopen.",
-      "zh-Hant": "把截圖放進 image/ 後重新打開。"
+      "zh-Hant": "把截圖放進 image/ 後重新開啟。",
+      "zh-Hant-HK": "把截圖放進 image/ 後重新打開。"
     },
     "上一张": {
       "zh": "上一张",

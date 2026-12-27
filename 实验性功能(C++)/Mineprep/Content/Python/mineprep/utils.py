@@ -437,13 +437,8 @@ def _i18n(*args, **kwargs):
 
 
 def _dialog_default(name, title, message, default):
-    if type(default) is not bool:
-        raise TypeError('default 必须为 bool')
-    if getattr(mcvars, 'PyUseDialogDefaults', False):
-        text = ' '.join(f'{title}: {message}'.split())
-        unreal.log_warning(f'{name} automatic default: {"Yes" if default else "No"} | {text}')
-        return default
-    return None
+    from mineprep import dialogs
+    return dialogs.resolve_python_dialog(name, title, message, default)
 
 
 def panic(title, message='', *, default=False):
@@ -460,8 +455,8 @@ def panic(title, message='', *, default=False):
         throw(f'{title}: {message} NO.\n')
 
 
-def dialog(title, message='', *, default=True):
-    """询问 Yes/No；PyUseDialogDefaults 开启时直接返回 default。"""
+def dialog(title, message='', *, default=False):
+    """询问 Yes/No；PyUseDialogDefaults 开启时直接返回 default（默认保守 False）。"""
     if not message:
         message = title
         title = _i18n('提示', 'Information', key='dialog.info')
@@ -579,55 +574,41 @@ def uasset(input):
     return None
 
 
-def uclass(input):
-    """从蓝图路径、引擎内置类或对象中获取自身类"""
-    if isinstance(input, (type, unreal.Class)):
-        return input
-    elif isinstance(input, str):
-        asset = unreal.load_asset(input)
-        if isinstance(asset, unreal.Blueprint):
-            return unreal.EditorAssetLibrary.load_blueprint_class(input)
-        return type(asset)
-    elif isinstance(input, unreal.Blueprint):
-        return unreal.EditorAssetLibrary.load_blueprint_class(input.get_path_name())
-    elif isinstance(input, unreal.Object):
-        return type(input)
-    return None
+def uclass(input) -> unreal.Class | None:
+    """解析 UE 类型、类路径、资产、实例或单对象句柄。蓝图资产取生成类。"""
+    if input is None or unreal is Lazy:
+        return None
+    if isinstance(input, type):
+        return input.static_class() if issubclass(input, unreal.Object) else None
+    if isinstance(input, str):
+        if not input:
+            return None
+        # 完整对象路径也可指向原生类；包路径由 load_asset 查找主资产。
+        input = unreal.load_object(None, input) if '.' in input else unreal.load_asset(input)
+    elif not isinstance(input, unreal.Object):
+        from .handles import MineprepAPIHandle
+        if not isinstance(input, MineprepAPIHandle) or input._collection:
+            return None
+        input = input.target
 
-
-def bpclass(input):
-    """从蓝图路径、引擎内置类或对象中获取资产类"""
-    if isinstance(input, (type, unreal.Class)):
+    # UClass 自身也是 UObject，不能对类对象再取一次 get_class()。
+    if isinstance(input, unreal.Class):
         return input
-    elif isinstance(input, str):
-        asset = unreal.load_asset(input)
-        if isinstance(asset, unreal.Blueprint):
-            return unreal.EditorAssetLibrary.load_blueprint_class(input)
-        return type(asset)
-    elif isinstance(input, unreal.Object):
+    if isinstance(input, unreal.Blueprint):
+        return input.generated_class()
+    if isinstance(input, unreal.Object):
         return input.get_class()
     return None
 
 
 def cast(input, target):
-    """判断输入对象是否为指定类（支持蓝图类和对象类），或输入类是否为子类"""
+    """检查实例或子类，匹配时返回原输入。蓝图资产作为被检查对象时保留资产身份。"""
     target_cls = uclass(target)
     if target_cls is None:
         return None
-
-    input_cls = input.get_class() if isinstance(input, unreal.Object) else uclass(input)
-    if input_cls is None:
-        return None
-
-    if isinstance(input_cls, unreal.Class) and isinstance(target_cls, unreal.Class):
-        return input if unreal.MathLibrary.class_is_child_of(input_cls, target_cls) else None
-
-    if isinstance(target_cls, type):
-        if isinstance(input, unreal.Object):
-            return input if isinstance(input, target_cls) else None
-        if isinstance(input_cls, type):
-            return input if issubclass(input_cls, target_cls) else None
-
+    input_cls = input.get_class() if isinstance(input, unreal.Blueprint) else uclass(input)
+    if input_cls is not None and unreal.MathLibrary.class_is_child_of(input_cls, target_cls):
+        return input
     return None
 
 
@@ -671,7 +652,10 @@ def get_hotkey_object(reload=False):
 
 def construct(cls, outer=None):
     """构造对象实例（调用蓝图的Construct方法，垃圾回收更安全）"""
-    return get_hotkey_object().call_method('Construct', (bpclass(cls), outer))
+    resolved = uclass(cls)
+    if resolved is None:
+        raise TypeError(f'无法解析要构造的 UE 类: {cls!r}')
+    return get_hotkey_object().call_method('Construct', (resolved, outer))
 
 
 @lru_cache(maxsize=1)

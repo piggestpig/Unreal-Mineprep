@@ -109,6 +109,8 @@ def reset_session() -> None:
 def _async_view(runner) -> dict[str, Any]:
     """把尚未跑完或已经结束的 asynctask 句柄收成可序列化的状态。"""
     view = {'pending': not runner.done, 'name': runner.func_name}
+    if getattr(runner, 'dialogs', None):
+        view['dialogs'] = list(runner.dialogs)
     if not runner.done:
         return view
     if runner.error:
@@ -118,8 +120,7 @@ def _async_view(runner) -> dict[str, Any]:
     return view
 
 
-def _capture_async(ns: dict[str, Any], result: Any, before: set) -> Any:
-    """表达式结果是 runner，或赋值启动了唯一任务时，记下 _async 并返回状态。"""
+def _find_async_runner(result: Any, before: set):
     from mineprep import parallel
 
     runner = result if isinstance(result, parallel.AsyncTaskRunner) else None
@@ -127,6 +128,12 @@ def _capture_async(ns: dict[str, Any], result: Any, before: set) -> Any:
         started = [item for item in parallel._active_async if item not in before]
         if len(started) == 1:
             runner = started[0]
+    return runner
+
+
+def _capture_async(ns: dict[str, Any], result: Any, before: set) -> Any:
+    """表达式结果是 runner，或赋值启动了唯一任务时，记下 _async 并返回状态。"""
+    runner = _find_async_runner(result, before)
     if runner is None:
         return result
     ns['_async'] = runner
@@ -181,12 +188,21 @@ def _json_ready(value: Any, depth: int = 0, *, truncations=None, path='result') 
         return preview('depth_limit')
 
     target = getattr(value, 'target', None)
+    if type(value).__module__ == 'mineprep.lighting.environment' and type(value).__name__ == 'Environment':
+        packed = {'mode': value.mode, 'mc': child(value.mc, 'mc')}
+        for slot in ('sun', 'skylight', 'fog', 'atmosphere', 'cloud'):
+            try:
+                packed[slot] = child(getattr(value, slot), slot)
+            except ValueError as exc:
+                packed[slot] = {'error': str(exc)}
+        return packed
     if (
         target is not None
         and target is not value
         and type(value).__module__ in (
             'mineprep', 'mineprep.handles', 'mineprep.widgets',
-            'mineprep.editor_tools', 'mineprep.rig', 'mineprep.utils',
+            'mineprep.editor_tools', 'mineprep.rig', 'mineprep.utils', 'mineprep.lighting',
+            'mineprep.lighting.lights', 'mineprep.lighting.environment',
         )
     ):
         packed = {'handle': type(value).__name__, 'target': child(target, 'target')}
@@ -387,7 +403,8 @@ def _trim_logs(logs: list[str], truncations=None) -> list[str]:
     return trimmed
 
 
-def _pack(ok: bool, result: Any, logs: list[str], error: str | None, truncations=None) -> str:
+def _pack(ok: bool, result: Any, logs: list[str], error: str | None,
+          truncations=None, dialogs: list[dict[str, Any]] | None = None) -> str:
     if truncations is None:
         truncations = _Truncations()
     payload = {
@@ -396,6 +413,8 @@ def _pack(ok: bool, result: Any, logs: list[str], error: str | None, truncations
         'logs': _trim_logs(logs, truncations),
         'error': error,
     }
+    if dialogs:
+        payload['dialogs'] = _json_ready(dialogs, truncations=truncations, path='dialogs')
     truncations.apply(payload)
     def encode(value):
         return json.dumps(value, ensure_ascii=False, allow_nan=False,
@@ -404,7 +423,8 @@ def _pack(ok: bool, result: Any, logs: list[str], error: str | None, truncations
     text = encode(payload)
     if len(text) > _MAX_JSON:
         # 先缩短最大的字段，再重新编码，避免截断 JSON 结构。
-        for field in sorted(('result', 'logs', 'error'),
+        shrinkable = tuple(k for k in ('result', 'logs', 'error', 'dialogs') if k in payload)
+        for field in sorted(shrinkable,
                             key=lambda key: len(encode(payload[key])), reverse=True):
             if len(encode(payload)) <= _MAX_JSON:
                 break
@@ -414,7 +434,7 @@ def _pack(ok: bool, result: Any, logs: list[str], error: str | None, truncations
             truncations.apply(payload)
             def replace(size):
                 value = preview[:size] + ' ... <truncated>'
-                payload[field] = [value] if field == 'logs' else value
+                payload[field] = [value] if field in ('logs', 'dialogs') else value
                 if detail is not None:
                     detail['retained'] = size
             replace(0)
@@ -433,8 +453,8 @@ def _pack(ok: bool, result: Any, logs: list[str], error: str | None, truncations
     return text
 
 
-def run_code(code: str, loglevel: int = 1) -> str:
-    """执行编辑器 Python，返回包含 ok、result、logs 和 error 的 JSON。"""
+def run_code(code: str, loglevel: int = 1, dialog_answers: str = 'default') -> str:
+    """执行编辑器 Python，返回包含 ok、result、logs、error 及可选 dialogs 的 JSON。"""
     level = _clamp_loglevel(loglevel)
     if not code or not str(code).strip():
         return _pack(False, None, [], 'empty code')
@@ -455,13 +475,19 @@ def run_code(code: str, loglevel: int = 1) -> str:
     result = None
     error = None
     ok = True
-    import mcvars
-    previous_dialog_defaults = getattr(mcvars, 'PyUseDialogDefaults', False)
-    mcvars.PyUseDialogDefaults = True
+    captured_dialogs: list[dict[str, Any]] = []
+    captured_runner = None
     try:
-        from mineprep import parallel
-        before = set(parallel._active_async)
-        result = _capture_async(ns, execute_snippet(str(code), ns), before)
+        from mineprep import dialogs, parallel
+        with dialogs.suppress_dialogs(dialog_answers, sink=captured_dialogs):
+            before = set(parallel._active_async)
+            raw_result = execute_snippet(str(code), ns)
+            captured_runner = _find_async_runner(raw_result, before)
+            if captured_runner is not None:
+                ns['_async'] = captured_runner
+                result = _async_view(captured_runner)
+            else:
+                result = raw_result
     except Exception as exc:
         ok = False
         tb = traceback.format_exc().rstrip()
@@ -471,12 +497,16 @@ def run_code(code: str, loglevel: int = 1) -> str:
         except Exception:
             pass
     finally:
-        mcvars.PyUseDialogDefaults = previous_dialog_defaults
         unreal.log(end)
+
+    # 仅对本次确实捕获到的异步任务去除已嵌入 result.dialogs 的首帧记录，不影响普通返回值。
+    if ok and captured_runner is not None and getattr(captured_runner, 'dialogs', None):
+        embedded = {id(item) for item in captured_runner.dialogs}
+        captured_dialogs = [item for item in captured_dialogs if id(item) not in embedded]
 
     truncations = _Truncations()
     logs = _capture_logs(begin, end, start_pos, log_path, level, truncations)
-    return _pack(ok, result if ok else None, logs, error, truncations)
+    return _pack(ok, result if ok else None, logs, error, truncations, dialogs=captured_dialogs)
 
 
 _DEFAULT_CAPTURE_ANNOTATIONS = {
@@ -561,11 +591,32 @@ def capture_viewport_to_file(
     else:
         annotations = dict(_DEFAULT_CAPTURE_ANNOTATIONS)
 
-    capture = _exec_editor_tool('CaptureViewport', {
-        'bShowUI': bool(show_ui),
-        'captureTransform': {'location': loc_dict, 'rotation': rot_dict},
-        'annotations': annotations,
-    })
+    # CaptureViewport only hides selection and transform widgets. Game View also hides sprites.
+    level = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
+    key = level.get_active_viewport_config_key()
+    if str(key) in ('', 'None'):
+        raise RuntimeError('没有活动的关卡视口')
+    previous = level.editor_get_game_view(key)
+    editor_sub = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem)
+    world = editor_sub.get_editor_world() if editor_sub else None
+    prev_motion_blur = unreal.SystemLibrary.get_console_variable_int_value('ShowFlag.MotionBlur')
+    try:
+        if not show_ui and not previous:
+            level.editor_set_game_view(True, key)
+        if prev_motion_blur != 0:
+            unreal.SystemLibrary.execute_console_command(world, 'ShowFlag.MotionBlur 0')
+        capture = _exec_editor_tool('CaptureViewport', {
+            'bShowUI': bool(show_ui),
+            'captureTransform': {'location': loc_dict, 'rotation': rot_dict},
+            'annotations': annotations,
+        })
+    finally:
+        try:
+            if prev_motion_blur != 0:
+                unreal.SystemLibrary.execute_console_command(world, f'ShowFlag.MotionBlur {prev_motion_blur}')
+        finally:
+            if not show_ui and not previous:
+                level.editor_set_game_view(previous, key)
     img_info = capture.get('image') if isinstance(capture, dict) else None
     b64_data = img_info.get('data', '') if isinstance(img_info, dict) else ''
     if not b64_data:
@@ -597,6 +648,7 @@ def capture_viewport_to_file(
         'cameraLocation': capture.get('cameraLocation', loc_dict),
         'cameraRotation': capture.get('cameraRotation', rot_dict),
         'cameraFOV': capture.get('cameraFOV'),
+        'viewportKey': str(key),
         'labeledActors': capture.get('labeledActors', []),
     }
 
@@ -607,22 +659,37 @@ class PythonTools(unreal.ToolsetDefinition):
 
     @toolset_registry.tool_call
     @staticmethod
-    def run(code: str = '', loglevel: int = 1) -> str:
+    def inspect_all(detail: str = 'summary') -> str:
+        """只读检查工程、API 版本、地图和曝光配置，返回 JSON。
+
+        Args:
+            detail: 默认 summary，传 verbose 增加视口、序列、灯光排查和每类最多 8 个样本。
+        """
+        import mineprep
+        return json.dumps(mineprep.inspect_all(detail), ensure_ascii=False, allow_nan=False)
+
+    @toolset_registry.tool_call
+    @staticmethod
+    def run(code: str = '', loglevel: int = 1, dialog_answers: str = 'default') -> str:
         """在编辑器中执行 Python，返回结果和日志。
         
         自动提供 unreal 和 mineprep，每次调用更新模块引用。变量保留到 reset()。
-        同步执行时启用 panic/dialog 的默认答案，并在结束时恢复设置；后续异步回调不继承。
+        执行期间自动拦截引擎模态弹窗（需可选 C++ 插件）及 mineprep.dialog/panic，
+        未预设规则时返回安全默认值并在返回 JSON 的 dialogs 字段中列出标题、正文和可选按钮；
+        @asynctask / @delay 异步回调会自动继承规则并将拦截记录挂在 runner.dialogs（如 _async.dialogs）。
         
         Args:
             code: Python 代码。最后一条表达式的值作为 result 返回。
             loglevel: 日志级别。0 仅警告、错误及后续行（排除 LogSlate* 警告）；1 默认加上 Python、Temp、
                 BlueprintUserMessages；2 过滤 Slate、HTTP、MCP 等杂项；3 不过滤。
+            dialog_answers: 可选弹窗预设规则。默认 'default' 全部保守；仅支持 JSON 规则对象，如
+                '{"TextureRenderTarget2D": "Yes"}'（按标题/正文最长子串匹配，不支持通配符或顺序队列）。
         
         Returns:
-            JSON，包含 ok、result、logs 和 error。UObject 返回路径和可用的名称。
-            print 和引擎日志统一放在 logs 中；内容截断时附带 truncated 和截断详情。
+            JSON，包含 ok、result、logs、error，以及有弹窗被拦截时的 dialogs 列表。
+            UObject 返回路径和可用的名称。print 和引擎日志统一放在 logs 中；内容截断时附带 truncated 和截断详情。
             结果是 asynctask 句柄时返回 pending 状态，并把句柄存在 _async。"""
-        return run_code(code, loglevel)
+        return run_code(code, loglevel, dialog_answers)
 
     @toolset_registry.tool_call
     @staticmethod
@@ -641,7 +708,7 @@ class PythonTools(unreal.ToolsetDefinition):
             output_path: 保存路径（.png）。默认 'auto'（或留空）时自动保存到 Saved/Screenshots/MCP/。
             location: 可选机位坐标，支持 'x,y,z' 或 JSON '{"x":..,"y":..,"z":..}'；默认 'current' 沿用当前视口相机。
             rotation: 可选机位旋转，支持 'pitch,yaw,roll' 或 JSON '{"pitch":..,"yaw":..,"roll":..}'；默认 'current' 沿用当前视口相机。
-            show_ui: 是否保留编辑器 UI 覆层（默认 False）。
+            show_ui: 默认 False 临时切换游戏视图隐藏图标；True 保持当前视图用于诊断。
             annotations_json: 可选 ViewportAnnotationConfig JSON 字符串；默认 'none' 关闭网格与标签。
 
         Returns:

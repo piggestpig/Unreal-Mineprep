@@ -2,35 +2,46 @@
   "AutomationTest": {
     "自动化测试": {
       "zh": "自动化测试",
-      "en": "Automation Test"
+      "en": "Automation Test",
+      "zh-Hant": "自動化測試"
     },
     "运行编辑器自动化测试项目": {
       "zh": "运行编辑器自动化测试项目",
-      "en": "Run editor automation tests"
+      "en": "Run editor automation tests",
+      "zh-Hant": "執行編輯器自動化測試項目",
+      "zh-Hant-HK": "運行編輯器自動化測試項目"
     },
     "运行所有项目": {
       "zh": "运行所有项目",
-      "en": "Run all tests"
+      "en": "Run all tests",
+      "zh-Hant": "執行所有項目",
+      "zh-Hant-HK": "運行所有項目"
     },
     "未测试": {
       "zh": "未测试",
-      "en": "Not tested"
+      "en": "Not tested",
+      "zh-Hant": "未測試"
     },
     "运行中…": {
       "zh": "运行中…",
-      "en": "Running…"
+      "en": "Running…",
+      "zh-Hant": "執行中…",
+      "zh-Hant-HK": "運行中…"
     },
     "通过": {
       "zh": "通过",
-      "en": "Passed"
+      "en": "Passed",
+      "zh-Hant": "通過"
     },
     "已取消": {
       "zh": "已取消",
-      "en": "Cancelled"
+      "en": "Cancelled",
+      "zh-Hant": "已取消"
     },
     "失败": {
       "zh": "失败",
-      "en": "Failed"
+      "en": "Failed",
+      "zh-Hant": "失敗"
     }
   }
 }

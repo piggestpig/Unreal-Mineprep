@@ -2,6 +2,8 @@ SafeBroadcast = True
 DebugMode = False
 PythonTooltips = False
 PyUseDialogDefaults = False
+# Scoped to a new editor world. Never persist a map creation request in config.
+NewMapPostProcess = None
 ModsInitialized = False
 EnabledMods = set()
 RegisteredMods = {}

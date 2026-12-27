@@ -30,6 +30,7 @@ Read only the sections relevant to the task, then inspect source as needed.
 |------|-----------|----------------------|
 | Overview / installation | [intro.md](intro.md) | Product overview, links, and live GitHub facts |
 | Core API / handles / prep / reload | [api.md](api.md) | Handles, spawn, `merge_skm`, textures, prep, reload |
+| Inspect scene / new map / lighting / sky / MegaLights | [lighting.md](lighting.md) | `inspect_all()`, `new_map()`, `lighting.inspect(target=...)`, `lighting.environment()`, `light_subject()`, `light_strip()`, `lighting.check_placement()`, `sky()`, `post_process()` |
 | Sequencer / Control Rig / `play_anim` | [sequencer.md](sequencer.md), [pitfalls/anim.md](pitfalls/anim.md) | Sequences, cameras, keyframes, `Rig`, face/body/physics rigs |
 | Creature physics / Ragdoll / baking | [physics.md](physics.md) | Native PA overlay controls, collision requirements, baking |
 | Character motion / Bedrock biped clips | [anim-biped.md](anim-biped.md), [pitfalls/anim.md](pitfalls/anim.md) | Coordinate signs, contact craft, dict authoring & MCAnimConverter |
@@ -39,7 +40,7 @@ Read only the sections relevant to the task, then inspect source as needed.
 | PropertyGroup metadata / native conditions | [property-metadata.md](property-metadata.md) | Metadata keys and Python declaration limits |
 | Multilingual UI / translation | [localization.md](localization.md) | Optional `i18n`, PropertyGroup translations and offline inspection |
 | NBT / schematic / procedural blocks / bake | [structure.md](structure.md), [pitfalls/structure.md](pitfalls/structure.md) | `Blocks`, `spawn_structure`, `Blocks.bake`, coordinates |
-| Sparse GPU animation textures (`Texture2DArray`) | [motion.md](motion.md) | `SparseMotion`, DX10 `.dds` `TC_HDR_F32`, Hermite/SLERP curves, Niagara & ISM/VAT WPO |
+| Sparse GPU animation textures (`Texture2DArray`) | [motion.md](motion.md) | `SparseMotion` v2 (`sparse-motion-f32-2`), `add_batch`, `error_scale`, relative clips, BRT-RS, Niagara GPU |
 | Low-poly and skeletal box modeling | [modelling.md](modelling.md) | `LowPolyModel`, `SkeletalModel`, groups, skinning, PNG UVs, GLB |
 | Terrain / biomes / composed buildings | [worldgenerator.md](worldgenerator.md) | WorldGenerator public API, batch building, grounding & placement |
 | Kept tool / callable Mod operations | [mods.md](mods.md) | Start from `mods/minimal.py` or `mods/template.py`; split as needed |

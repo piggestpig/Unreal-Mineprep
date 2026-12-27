@@ -43,7 +43,7 @@ Mineprep 1.0 預計在2027年釋出。我們正透過Python進行大型底層重
 - 在命令列中執行[Mineprep_installer.py](./Mineprep_installer.py)指令碼
 - 以下是推薦範例，這會安裝效能最佳化後的精簡版外掛：  
 ```
-Mineprep_installer.py new [目标文件夹] [--name 工程文件名] --experimental 12 --lite 1 --optimize --gbuffer 0 --open
+Mineprep_installer.py new [目标文件夹] [--name 工程文件名] --experimental 12 --lite --optimize --gbuffer 0 --open
 ```
 - 使用`--dry-run`列印將要安裝的內容並估算所需空間；各種參數的用法都寫在指令碼開頭了
 

@@ -20,6 +20,15 @@ ANIM_BP_PATH = '/Game/Mineprep/生物模型rigs/Core/ABP_MC_NPC'
 ANIM_SET_CLASS_PATH = '/Game/Mineprep/生物模型rigs/Core/PDA_NPCAnimSet'
 ANIM_SET_DIR = '/Game/Mineprep/生物模型rigs/Anim/AnimSets'
 BUILTIN_MOB_ROOT = '/Game/Mineprep/生物模型rigs/Mob'
+BUILTIN_NPC_BP_DIR = '/Game/Mineprep/生物模型rigs/NPC'
+BUILTIN_NPC_PRESETS: tuple[tuple[str, str], ...] = (
+    ('pig', '猪_NPC'),
+    ('cow', '牛_NPC'),
+    ('sheep', '羊_NPC'),
+    ('horse', '马_NPC'),
+    ('chicken', '鸡_NPC'),
+    ('villager', '村民_NPC'),
+)
 BUILTIN_ANIM_DIR = '/Game/Mineprep/生物模型rigs/Anim'
 BUILTIN_VANILLA_ANIM_DIR = f'{BUILTIN_ANIM_DIR}/原版'
 DEFAULT_NPC_EXPORT_FPS = 30
@@ -62,15 +71,31 @@ _F_SPRINT = '3快速冲刺_58_13C78C4B49322609632EF587453031B0'
 _F_RATES = '03播放速度_57_719BB810493E0130DC2D468C00745EBE'
 _F_CURVE = '移动速度->动画索引03_62_ADACD75D43F59F6E1FFDA5BA180F9428'
 
-# `NPC行为结构体` 成员显示名（直接通过 UE Python `StructBase.set_editor_properties` 读写，不依赖 GUID 或字符串拼接）。
-_B_MOVE_MODE = '运动模式'
-_B_ROT_SPEED = '旋转速度'
-_B_JUMP = '跳跃速度/最大连跳/长按时间'
-_B_GRAVITY = '重力XYZ'
-_B_AVOID = '自动跳跃,攀爬,避障模式'
-_B_IDLE = '待机概率(%)/时长±随机数'
-_B_WANDER_DIST = '游荡距离/偏转角/俯仰角'
-_B_WANDER_TIME = '游荡时间±随机数'
+# V2 三结构体成员显示名（直接通过 UE Python `StructBase.set_editor_properties` 读写，不依赖 GUID 或字符串拼接）。
+# 1. `S_MC移动配置`（挂在 `Mover角色模板.移动配置`）
+_M_MOVE_MODE = '移动模式'
+_M_WALK = '行走速度'
+_M_RUN = '奔跑速度'
+_M_CROUCH = '潜行速度'
+_M_TURN = '转向速度'
+_M_JUMP_BLOCKS = '最大跳跃高度_格'
+_M_GRAVITY = '重力覆盖'
+# 2. `S_MC障碍处理`（挂在 `Mover角色模板.障碍处理`）
+_O_ENABLE = '启用障碍处理'
+_O_AUTO_JUMP = '自动跳跃'
+_O_AVOID_CLIFF = '避免跌落'
+_O_MAX_DROP = '最大跌落高度_格'
+_O_DETOUR = '允许局部绕行'
+_O_STUCK = '卡住超时'
+_O_JUMP_CD = '跳跃冷却'
+# 3. `S_MC_NPC行为`（挂在 `通用NPC.NPC行为配置`）
+_N_DEFAULT = '默认行为'
+_N_NAV = '导航模式'
+_N_RADIUS = '活动半径'
+_N_IDLE_PROB = '待机概率'
+_N_IDLE_DUR = '待机时长范围'
+_N_WANDER_DUR = '游荡时长范围'
+_N_PITCH = '立体游荡俯仰角'
 
 _BEND_SUFFIX_RE = re.compile(r'_(smooth|sharp|segment)$', re.IGNORECASE)
 _EXPORT_SUFFIX_RE = re.compile(r'_(2d|3d|raw|extrude\w*|bevel\d+(?:_\d+)?)$', re.IGNORECASE)
@@ -202,64 +227,98 @@ _LOCOMOTION_SPECIES_SPEEDS: dict[str, tuple[float, float, float]] = {
 
 @dataclass(frozen=True)
 class NPCBehaviorProfile:
-    """`Mover角色模板` 的 `NPC行为` 结构体预设（对齐旧版鱼/鸟/飞行/攀爬/低重力 NPC 配置）。"""
+    """`Mover角色模板` / `通用NPC` 的 V2 三结构体物种预设（移动配置 / 障碍处理 / NPC行为配置）。"""
 
     name: str
     movement_mode: str | None = None
-    rotation_speed: tuple[float, float, float] | None = None
-    jump_params: tuple[float, float, float] | None = None
-    gravity: tuple[float, float, float] | None = None
-    avoid_mode: str | None = None  # 显示名（如 '避障' / '攀爬' / '跳跃'）
-    idle_chance_duration: tuple[float, float, float] | None = None
-    wander_dist_angles: tuple[float, float, float] | None = None
-    wander_time: tuple[float, float] | None = None
+    turning_rate: float | None = None
+    max_jump_height_blocks: float | None = None
+    gravity_override: tuple[float, float, float] | None = None
+    enable_obstacle: bool | None = None
+    auto_jump: bool | None = None
+    avoid_cliff: bool | None = None
+    max_drop_height_blocks: float | None = None
+    allow_detour: bool | None = None
+    default_behavior: str | None = None  # E_MC行为模式 显示名（如 '游荡' / '待机'）
+    nav_mode: str | None = None          # E_MC导航模式 显示名（如 '自动' / '直接移动' / '导航网格'）
+    wander_radius: float | None = None
+    idle_chance: float | None = None
+    idle_duration: tuple[float, float] | None = None
+    wander_duration: tuple[float, float] | None = None
+    wander_pitch_deg: float | None = None
 
 
 BEHAVIOR_PROFILES: dict[str, NPCBehaviorProfile] = {
-    # 小型灵动飞行生物（对齐旧 悦灵_NPC / 鹦鹉_NPC）
+    # 小型灵动飞行生物（悦灵 / 鹦鹉 / 蜜蜂 / 蝙蝠 / 恼鬼 / 幻翼）
     'flyer_agile': NPCBehaviorProfile(
         name='flyer_agile',
         movement_mode='MOVE_FLYING',
-        rotation_speed=(0.0, 0.0, 90.0),
-        idle_chance_duration=(0.0, 5.0, 5.0),
-        wander_dist_angles=(3000.0, 100.0, 30.0),
-        wander_time=(3.0, 3.0),
+        turning_rate=300.0,
+        auto_jump=False,
+        avoid_cliff=False,
+        allow_detour=True,
+        nav_mode='直接移动',
+        wander_radius=2400.0,
+        idle_chance=0.0,
+        wander_duration=(5.0, 10.0),
+        wander_pitch_deg=30.0,
     ),
-    # 大型漂浮飞行生物（对齐旧 恶魂_NPC / 快乐恶魂_NPC / 小恶魂_NPC）
+    # 大型漂浮飞行生物（恶魂 / 快乐恶魂 / 小恶魂 / 末影龙）
     'flyer_float': NPCBehaviorProfile(
         name='flyer_float',
         movement_mode='MOVE_FLYING',
-        rotation_speed=(0.0, 0.0, 90.0),
-        idle_chance_duration=(0.0, 5.0, 5.0),
-        wander_dist_angles=(3000.0, 90.0, 30.0),
-        wander_time=(7.0, 3.0),
+        turning_rate=180.0,
+        auto_jump=False,
+        avoid_cliff=False,
+        allow_detour=True,
+        nav_mode='直接移动',
+        wander_radius=3000.0,
+        idle_chance=0.0,
+        wander_duration=(7.0, 14.0),
+        wander_pitch_deg=25.0,
     ),
-    # 悬停 Boss（对齐旧 凋灵_NPC：可空中待机）
+    # 悬停 Boss（凋灵：可空中待机）
     'flyer_hover': NPCBehaviorProfile(
         name='flyer_hover',
         movement_mode='MOVE_FLYING',
+        turning_rate=220.0,
+        auto_jump=False,
+        avoid_cliff=False,
+        allow_detour=True,
+        nav_mode='直接移动',
+        wander_radius=2400.0,
+        idle_chance=0.25,
+        wander_duration=(6.0, 12.0),
+        wander_pitch_deg=25.0,
     ),
-    # 鱼类/水生 3D 游动生物（对齐旧 鲑鱼_NPC / 鳕鱼_NPC / 热带鱼_NPC：Flying + 俯仰滚转 + 避障模式）
+    # 鱼类/水生 3D 游动生物（鲑鱼 / 鳕鱼 / 热带鱼 / 海豚 / 鱿鱼 / 守卫者）
     'swimmer': NPCBehaviorProfile(
         name='swimmer',
         movement_mode='MOVE_FLYING',
-        rotation_speed=(30.0, 30.0, 120.0),
-        avoid_mode='避障',
-        idle_chance_duration=(0.0, 5.0, 5.0),
-        wander_dist_angles=(3000.0, 180.0, 20.0),
-        wander_time=(5.0, 3.0),
+        turning_rate=270.0,
+        auto_jump=False,
+        avoid_cliff=False,
+        allow_detour=True,
+        nav_mode='直接移动',
+        wander_radius=2400.0,
+        idle_chance=0.0,
+        wander_duration=(6.0, 12.0),
+        wander_pitch_deg=20.0,
     ),
-    # 攀爬生物（对齐旧 蜘蛛_NPC / 洞穴蜘蛛_NPC）
+    # 攀爬/高跳生物（蜘蛛 / 洞穴蜘蛛：更高跨越能力，不畏常规落差）
     'climber': NPCBehaviorProfile(
         name='climber',
-        rotation_speed=(0.0, 0.0, 90.0),
-        jump_params=(10.0, 1.0, 0.0),
-        avoid_mode='攀爬',
+        turning_rate=300.0,
+        max_jump_height_blocks=2.0,
+        auto_jump=True,
+        avoid_cliff=False,
     ),
-    # 低重力漂浮陆地生物（对齐旧 烈焰人_NPC）
+    # 低重力漂浮陆地生物（烈焰人 / 旋风人）
     'low_gravity': NPCBehaviorProfile(
         name='low_gravity',
-        gravity=(0.0, 0.0, -200.0),
+        max_jump_height_blocks=1.5,
+        gravity_override=(0.0, 0.0, -200.0),
+        avoid_cliff=False,
     ),
 }
 
@@ -320,45 +379,78 @@ def resolve_enum_by_display_name(enum_cls, target: str):
     raise ValueError(f'枚举 {getattr(enum_cls, "__name__", enum_cls)} 中找不到成员: {target!r}')
 
 
-def build_behavior_property_updates(
+def build_npc_config_updates(
     profile: NPCBehaviorProfile | None,
     *,
+    speeds: tuple[float, float, float] | None = None,
     movement_enum_cls=None,
-    avoid_enum_cls=None,
+    behavior_enum_cls=None,
+    nav_enum_cls=None,
     vec3_cls=None,
     vec2_cls=None,
-) -> dict[str, object]:
-    """将 ``NPCBehaviorProfile`` 转为可直接传入 ``behavior.set_editor_properties(...)`` 的强类型字典。"""
+) -> tuple[dict[str, object], dict[str, object], dict[str, object]]:
+    """将 ``NPCBehaviorProfile`` 与物种速度转为 V2 三结构体属性字典：``(移动配置, 障碍处理, NPC行为配置)``。"""
+    move_upd: dict[str, object] = {}
+    obs_upd: dict[str, object] = {}
+    beh_upd: dict[str, object] = {}
+
+    if speeds is not None:
+        crouch_spd, walk_spd, run_spd = (float(s) for s in speeds)
+        move_upd[_M_CROUCH] = crouch_spd
+        move_upd[_M_WALK] = walk_spd
+        move_upd[_M_RUN] = run_spd
+
     if profile is None:
-        return {}
-    updates: dict[str, object] = {}
+        return move_upd, obs_upd, beh_upd
+
     if profile.movement_mode is not None:
-        val = (
+        move_upd[_M_MOVE_MODE] = (
             getattr(movement_enum_cls, profile.movement_mode.upper())
             if movement_enum_cls is not None
             else profile.movement_mode
         )
-        updates[_B_MOVE_MODE] = val
-    if profile.rotation_speed is not None:
-        updates[_B_ROT_SPEED] = vec3_cls(*profile.rotation_speed) if vec3_cls else tuple(profile.rotation_speed)
-    if profile.jump_params is not None:
-        updates[_B_JUMP] = vec3_cls(*profile.jump_params) if vec3_cls else tuple(profile.jump_params)
-    if profile.gravity is not None:
-        updates[_B_GRAVITY] = vec3_cls(*profile.gravity) if vec3_cls else tuple(profile.gravity)
-    if profile.avoid_mode is not None:
-        val = (
-            resolve_enum_by_display_name(avoid_enum_cls, profile.avoid_mode)
-            if avoid_enum_cls is not None
-            else profile.avoid_mode
+    if profile.turning_rate is not None:
+        move_upd[_M_TURN] = float(profile.turning_rate)
+    if profile.max_jump_height_blocks is not None:
+        move_upd[_M_JUMP_BLOCKS] = float(profile.max_jump_height_blocks)
+    if profile.gravity_override is not None:
+        move_upd[_M_GRAVITY] = vec3_cls(*profile.gravity_override) if vec3_cls else tuple(profile.gravity_override)
+
+    if profile.enable_obstacle is not None:
+        obs_upd[_O_ENABLE] = bool(profile.enable_obstacle)
+    if profile.auto_jump is not None:
+        obs_upd[_O_AUTO_JUMP] = bool(profile.auto_jump)
+    if profile.avoid_cliff is not None:
+        obs_upd[_O_AVOID_CLIFF] = bool(profile.avoid_cliff)
+    if profile.max_drop_height_blocks is not None:
+        obs_upd[_O_MAX_DROP] = float(profile.max_drop_height_blocks)
+    if profile.allow_detour is not None:
+        obs_upd[_O_DETOUR] = bool(profile.allow_detour)
+
+    if profile.default_behavior is not None:
+        beh_upd[_N_DEFAULT] = (
+            resolve_enum_by_display_name(behavior_enum_cls, profile.default_behavior)
+            if behavior_enum_cls is not None
+            else profile.default_behavior
         )
-        updates[_B_AVOID] = val
-    if profile.idle_chance_duration is not None:
-        updates[_B_IDLE] = vec3_cls(*profile.idle_chance_duration) if vec3_cls else tuple(profile.idle_chance_duration)
-    if profile.wander_dist_angles is not None:
-        updates[_B_WANDER_DIST] = vec3_cls(*profile.wander_dist_angles) if vec3_cls else tuple(profile.wander_dist_angles)
-    if profile.wander_time is not None:
-        updates[_B_WANDER_TIME] = vec2_cls(*profile.wander_time) if vec2_cls else tuple(profile.wander_time)
-    return updates
+    if profile.nav_mode is not None:
+        beh_upd[_N_NAV] = (
+            resolve_enum_by_display_name(nav_enum_cls, profile.nav_mode)
+            if nav_enum_cls is not None
+            else profile.nav_mode
+        )
+    if profile.wander_radius is not None:
+        beh_upd[_N_RADIUS] = float(profile.wander_radius)
+    if profile.idle_chance is not None:
+        beh_upd[_N_IDLE_PROB] = float(profile.idle_chance)
+    if profile.idle_duration is not None:
+        beh_upd[_N_IDLE_DUR] = vec2_cls(*profile.idle_duration) if vec2_cls else tuple(profile.idle_duration)
+    if profile.wander_duration is not None:
+        beh_upd[_N_WANDER_DUR] = vec2_cls(*profile.wander_duration) if vec2_cls else tuple(profile.wander_duration)
+    if profile.wander_pitch_deg is not None:
+        beh_upd[_N_PITCH] = float(profile.wander_pitch_deg)
+
+    return move_upd, obs_upd, beh_upd
 
 
 @dataclass(frozen=True)
@@ -1437,21 +1529,34 @@ def ensure_anim_set_for_mesh(
     return None, {'source': 'none', 'key': eff_mob_id, 'path': None}
 
 
-def _npc_behavior(actor, profile: NPCBehaviorProfile):
-    """在副本上配置行为，随其他 Actor 属性一次写入。"""
+def _npc_v2_struct_settings(
+    actor,
+    profile: NPCBehaviorProfile | None,
+    *,
+    speeds: tuple[float, float, float] | None = None,
+) -> dict[str, object]:
+    """在副本上配置 V2 三结构体（`移动配置` / `障碍处理` / `NPC行为配置`），随其他 Actor 属性一次写入。"""
     import unreal
 
-    behavior = actor.get_editor_property('NPC行为').copy()
-    avoid_enum_cls = type(behavior.get_editor_property(_B_AVOID)) if profile.avoid_mode is not None else None
-    updates = build_behavior_property_updates(
+    beh_sample = actor.get_editor_property('NPC行为配置')
+    behavior_enum_cls = type(beh_sample.get_editor_property(_N_DEFAULT)) if (profile and profile.default_behavior) else None
+    nav_enum_cls = type(beh_sample.get_editor_property(_N_NAV)) if (profile and profile.nav_mode) else None
+    move_upd, obs_upd, beh_upd = build_npc_config_updates(
         profile,
+        speeds=speeds,
         movement_enum_cls=unreal.MovementMode,
-        avoid_enum_cls=avoid_enum_cls,
+        behavior_enum_cls=behavior_enum_cls,
+        nav_enum_cls=nav_enum_cls,
         vec3_cls=unreal.Vector,
         vec2_cls=unreal.Vector2D,
     )
-    behavior.set_editor_properties(updates)
-    return behavior
+    out = {}
+    for field, updates in (('移动配置', move_upd), ('障碍处理', obs_upd), ('NPC行为配置', beh_upd)):
+        value = (beh_sample if field == 'NPC行为配置' else actor.get_editor_property(field)).copy()
+        if updates:
+            value.set_editor_properties(updates)
+        out[field] = value
+    return out
 
 
 def compute_floor_hover_offset(
@@ -1501,6 +1606,503 @@ def fit_npc_collision(
     return info
 
 
+_STYLE_SUFFIX_MAP: dict[str, str] = {
+    'default': '',
+    '默认': '',
+    '默认动画': '',
+    'vanilla': 'Vanilla',
+    '原版': 'Vanilla',
+    'trailer': 'Trailer',
+    '宣传片': 'Trailer',
+    'mocap': 'Mocap',
+    '动捕': 'Mocap',
+}
+
+
+def npc_blueprint_suffix_tokens(
+    *,
+    face_mode: str = 'none',
+    bend_mode: str = 'none',
+    bevel: float = 0.0,
+    extrude_mode: str = 'none',
+    raw_rig: bool = False,
+    split_head: bool = False,
+    style: str = 'default',
+    baby: bool = False,
+) -> list[str]:
+    """按 VanillaMobLoader 骨骼网格体命名规范生成语义后缀列表（供 NPC 蓝图命名与冲突消解复用）。"""
+    tokens: list[str] = []
+    bend_key = str(bend_mode or 'none').strip().lower()
+    if bend_key in ('smooth', 'sharp', 'segment'):
+        tokens.append(bend_key.capitalize())
+    face_key = str(face_mode or 'none').strip().lower()
+    if face_key in ('2d', '3d'):
+        tokens.append(face_key.upper())
+    if float(bevel or 0.0) > 0.0:
+        tokens.append('Bevel')
+    ext_key = str(extrude_mode or 'none').strip().lower()
+    if ext_key == 'all':
+        tokens.append('Extrude')
+    elif ext_key == 'head':
+        tokens.append('ExtrudeHead')
+    elif ext_key == 'body':
+        tokens.append('ExtrudeBody')
+    if raw_rig:
+        tokens.append('Raw')
+    if split_head:
+        tokens.append('Split')
+    if baby:
+        tokens.append('Baby')
+    style_tok = _STYLE_SUFFIX_MAP.get(str(style or 'default').strip().lower(), '')
+    if style_tok:
+        tokens.append(style_tok)
+    return tokens
+
+
+def _strip_bp_npc_affixes(name: str) -> str:
+    stem = str(name or '').strip()
+    if stem.startswith(('SKM_', 'BP_')):
+        stem = stem.split('_', 1)[1]
+    if stem.endswith('_NPC'):
+        stem = stem[:-4]
+    return stem.strip('_') or 'Mob'
+
+
+def resolve_unique_npc_blueprint_path(
+    folder: str,
+    base_name: str,
+    *,
+    exists_fn,
+    overwrite: bool = False,
+    use_bp_prefix: bool = True,
+    face_mode: str = 'none',
+    bend_mode: str = 'none',
+    bevel: float = 0.0,
+    extrude_mode: str = 'none',
+    raw_rig: bool = False,
+    split_head: bool = False,
+    style: str = 'default',
+    baby: bool = False,
+) -> tuple[str, str]:
+    """解析 NPC 蓝图资产名与路径；`overwrite=False` 时遇同名冲突优先追加骨骼网格体规范语义后缀，仍冲突再追加数字后缀。"""
+    clean_folder = str(folder or '').rstrip('/')
+    if not clean_folder:
+        raise ValueError('必须提供有效的蓝图保存目录')
+
+    if use_bp_prefix:
+        stem = _strip_bp_npc_affixes(base_name)
+        def _fmt(s: str) -> str:
+            return f'BP_{s}_NPC'
+    else:
+        stem = str(base_name or '').strip() or 'Mob_NPC'
+        def _fmt(s: str) -> str:
+            return s
+
+    primary_name = _fmt(stem)
+    primary_path = f'{clean_folder}/{primary_name}'
+    if overwrite or not exists_fn(primary_path):
+        return primary_name, primary_path
+
+    # 冲突时按 VanillaMobLoader 网格命名规则依次追加缺失的语义后缀（bend/face/bevel/extrude/raw/split/baby/style）
+    existing_parts = {p.casefold() for p in stem.split('_') if p}
+    extra_tokens = [
+        tok for tok in npc_blueprint_suffix_tokens(
+            face_mode=face_mode,
+            bend_mode=bend_mode,
+            bevel=bevel,
+            extrude_mode=extrude_mode,
+            raw_rig=raw_rig,
+            split_head=split_head,
+            style=style,
+            baby=baby,
+        )
+        if tok.casefold() not in existing_parts
+    ]
+
+    candidate_stem = stem
+    if extra_tokens:
+        if use_bp_prefix:
+            candidate_stem = f'{stem}_{"_".join(extra_tokens)}'
+        elif stem.endswith('_NPC'):
+            candidate_stem = f'{stem[:-4]}_{"_".join(extra_tokens)}_NPC'
+        else:
+            candidate_stem = f'{stem}_{"_".join(extra_tokens)}'
+        cand_name = _fmt(candidate_stem)
+        cand_path = f'{clean_folder}/{cand_name}'
+        if not exists_fn(cand_path):
+            return cand_name, cand_path
+
+    # 语义后缀完全一致且仍存在时，按皮肤命名规则追加 _1, _2, ...
+    idx = 1
+    while True:
+        if use_bp_prefix:
+            num_name = f'BP_{candidate_stem}_NPC_{idx}'
+        else:
+            num_name = f'{candidate_stem}_{idx}'
+        num_path = f'{clean_folder}/{num_name}'
+        if not exists_fn(num_path):
+            return num_name, num_path
+        idx += 1
+
+
+def _resolve_npc_assembly(
+    target,
+    *,
+    mob_id: str | None = None,
+    head_mesh=None,
+    scale=None,
+    baby: bool = False,
+    anim_set=None,
+    style: str = 'default',
+    enable_look_at: bool | None = None,
+    blink_interval: float | None = None,
+    stride_rate: float | None = None,
+    head_scale: float | None = None,
+    auto_export_anims: bool = False,
+    require_anim: bool = True,
+    fps: int = DEFAULT_NPC_EXPORT_FPS,
+):
+    """解析 `place_npc` 与 `create_npc_blueprint` 共享的网格、动作集、尺寸与参数字典。"""
+    import unreal
+    from mineprep import editor_tools
+
+    mesh = _load_mesh(target, baby=baby)
+    resolved_head = _load_mesh(head_mesh) if head_mesh is not None else None
+    eff_head_scale = (
+        float(head_scale)
+        if (head_scale is not None and math.isfinite(float(head_scale)) and float(head_scale) > 0.0)
+        else 1.0
+    )
+    anatomy = inspect_mob_mesh(mesh, mob_id=mob_id, baby=baby, head_mesh=resolved_head, head_scale=eff_head_scale)
+
+    if isinstance(anim_set, str):
+        resolved_anim_set = unreal.load_asset(anim_set)
+        if resolved_anim_set is None:
+            raise ValueError(f'找不到指定动作集: {anim_set}')
+    elif anim_set is not None:
+        resolved_anim_set = anim_set
+    else:
+        resolved_anim_set, _meta = ensure_anim_set_for_mesh(
+            mesh,
+            anatomy=anatomy,
+            auto_export_anims=auto_export_anims,
+            fps=fps,
+        )
+
+    if require_anim and resolved_anim_set is None:
+        raise ValueError(f'{anatomy.mob_id or mesh.get_name()}: 当前生物暂无可用 NPC 动画，无法作为 NPC 装配')
+
+    bp_path = SPLIT_NPC_BP_PATH if resolved_head is not None else NPC_BP_PATH
+    npc_cls = unreal.load_class(None, f'{bp_path}.{bp_path.rsplit("/", 1)[-1]}_C')
+    if npc_cls is None:
+        raise RuntimeError(f'找不到通用 NPC 蓝图: {bp_path}')
+
+    behavior_profile = get_behavior_profile(anatomy.mob_id)
+    scale_vec = editor_tools._as_vector(scale, default=unreal.Vector(1.0, 1.0, 1.0))
+    floor_hover_world, floor_hover_local = compute_floor_hover_offset(behavior_profile, scale_z=scale_vec.z)
+
+    enum_type = type(unreal.get_default_object(npc_cls).get_editor_property('动画风格'))
+    style_enum = getattr(enum_type, normalize_style_key(style))
+
+    ref_leg = 75.0
+    if resolved_anim_set is not None:
+        try:
+            ref_leg = float(resolved_anim_set.get_editor_property('参考腿高') or 75.0)
+        except Exception:
+            ref_leg = 75.0
+    eff_leg_height = anatomy.leg_height * max(0.05, float(scale_vec.z))
+    eff_stride = (
+        float(stride_rate)
+        if stride_rate is not None
+        else compute_stride_rate(eff_leg_height, ref_leg)
+    )
+    eff_look_at = anatomy.has_head if enable_look_at is None else bool(enable_look_at)
+    if blink_interval is None:
+        eff_blink_interval = DEFAULT_BLINK_INTERVAL if anatomy.has_face2d else 0.0
+    else:
+        eff_blink_interval = max(0.0, float(blink_interval))
+
+    anim_speeds: tuple[float, float, float] | None = None
+    if resolved_anim_set is not None:
+        try:
+            sv = resolved_anim_set.get_editor_property('潜行走路跑步速度')
+            if sv is not None and float(sv.y) > 1.0:
+                anim_speeds = (float(sv.x), float(sv.y), float(sv.z))
+        except Exception:
+            anim_speeds = None
+
+    return {
+        'mesh': mesh,
+        'head_mesh': resolved_head,
+        'head_scale': eff_head_scale,
+        'anatomy': anatomy,
+        'anim_set': resolved_anim_set,
+        'parent_bp_path': bp_path,
+        'parent_cls': npc_cls,
+        'behavior_profile': behavior_profile,
+        'scale_vec': scale_vec,
+        'floor_hover_world': floor_hover_world,
+        'floor_hover_local': floor_hover_local,
+        'style_enum': style_enum,
+        'stride_rate': eff_stride,
+        'enable_look_at': eff_look_at,
+        'blink_interval': eff_blink_interval,
+        'anim_speeds': anim_speeds,
+    }
+
+
+def _build_npc_actor_settings(target_obj, assembly: dict) -> dict[str, object]:
+    """构造写入 `通用NPC` 实例或子蓝图 CDO 的全部属性字典。"""
+    resolved_anim_set = assembly['anim_set']
+    settings: dict[str, object] = {
+        '动作集': resolved_anim_set,
+        '动画风格': assembly['style_enum'],
+        '启用注视': assembly['enable_look_at'],
+        '自动眨眼间隔': assembly['blink_interval'],
+        '步频倍率': assembly['stride_rate'],
+    }
+    settings.update(_npc_v2_struct_settings(
+        target_obj,
+        assembly['behavior_profile'],
+        speeds=assembly['anim_speeds'],
+    ))
+    if resolved_anim_set is not None:
+        try:
+            fwd_g = resolved_anim_set.get_editor_property('正面起身动画')
+            bwd_g = resolved_anim_set.get_editor_property('背面起身动画')
+            if fwd_g is not None:
+                settings['俯卧起身动画'] = fwd_g
+            if bwd_g is not None:
+                settings['仰卧起身动画'] = bwd_g
+        except Exception:
+            pass
+    return settings
+
+
+def _find_blueprint_own_components(bp) -> dict[str, object]:
+    """通过 `SubobjectDataSubsystem` 解析子蓝图自身的组件模板（不触碰父类模板）。"""
+    import unreal
+
+    sub = unreal.get_engine_subsystem(unreal.SubobjectDataSubsystem)
+    lib = unreal.SubobjectDataBlueprintFunctionLibrary
+    cls_name = bp.generated_class().get_name()
+    found: dict[str, object] = {}
+    for handle in sub.k2_gather_subobject_data_for_blueprint(bp):
+        data = sub.k2_find_subobject_data_from_handle(handle)
+        comp = lib.get_object_for_blueprint(data, bp)
+        if comp is None:
+            continue
+        outer = comp.get_outer().get_name()
+        if outer not in (cls_name, 'Default__' + cls_name):
+            continue
+        var_name = str(lib.get_variable_name(data))
+        if var_name and var_name != 'None' and var_name not in found:
+            found[var_name] = comp
+    return found
+
+
+def create_npc_blueprint(
+    target,
+    *,
+    folder: str,
+    bp_name: str | None = None,
+    use_bp_prefix: bool = True,
+    mob_id: str | None = None,
+    head_mesh=None,
+    scale=None,
+    baby: bool = False,
+    anim_set=None,
+    style: str = 'default',
+    enable_look_at: bool | None = None,
+    blink_interval: float | None = None,
+    stride_rate: float | None = None,
+    head_scale: float | None = None,
+    auto_export_anims: bool = False,
+    require_anim: bool = True,
+    fps: int = DEFAULT_NPC_EXPORT_FPS,
+    overwrite: bool = False,
+    save: bool = True,
+    sync_browser: bool = False,
+    face_mode: str = 'none',
+    bend_mode: str = 'none',
+    bevel: float = 0.0,
+    extrude_mode: str = 'none',
+    raw_rig: bool = False,
+    display_name: str | None = None,
+) -> dict[str, object]:
+    """生成轻量纯数据 NPC 子蓝图资产（继承自 `通用NPC` 或 `通用头身分离NPC`，可直接拖入场景与 PCG 散布器）。
+
+    默认 `overwrite=False`：同名冲突时不覆盖，优先按 VanillaMobLoader 网格命名规范追加语义后缀，仍冲突再追加数字后缀。
+    """
+    import unreal
+    from mineprep import editor_tools
+
+    if unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_game_world() is not None:
+        raise RuntimeError('PIE 运行期间无法创建或编译 NPC 蓝图，请先停止播放')
+
+    asm = _resolve_npc_assembly(
+        target,
+        mob_id=mob_id,
+        head_mesh=head_mesh,
+        scale=scale,
+        baby=baby,
+        anim_set=anim_set,
+        style=style,
+        enable_look_at=enable_look_at,
+        blink_interval=blink_interval,
+        stride_rate=stride_rate,
+        head_scale=head_scale,
+        auto_export_anims=auto_export_anims,
+        require_anim=require_anim,
+        fps=fps,
+    )
+    mesh = asm['mesh']
+    resolved_head = asm['head_mesh']
+    anatomy: MobAnatomy = asm['anatomy']
+    scale_vec = asm['scale_vec']
+    eff_head_scale = asm['head_scale']
+    parent_cls = asm['parent_cls']
+    parent_bp_path = asm['parent_bp_path']
+
+    eal = unreal.EditorAssetLibrary
+    bel = unreal.BlueprintEditorLibrary
+    raw_name = str(bp_name or mesh.get_name())
+    final_name, asset_path = resolve_unique_npc_blueprint_path(
+        folder,
+        raw_name,
+        exists_fn=eal.does_asset_exist,
+        overwrite=overwrite,
+        use_bp_prefix=use_bp_prefix,
+        face_mode=face_mode,
+        bend_mode=bend_mode,
+        bevel=bevel,
+        extrude_mode=extrude_mode,
+        raw_rig=raw_rig,
+        split_head=resolved_head is not None,
+        style=style,
+        baby=baby,
+    )
+    clean_folder = str(folder).rstrip('/')
+
+    created = False
+    if eal.does_asset_exist(asset_path):
+        bp = eal.load_asset(asset_path)
+        if not isinstance(bp, unreal.Blueprint):
+            raise ValueError(f'目标路径已被非蓝图资产占用: {asset_path}')
+        cur_parent = bel.get_blueprint_parent_class(bp)
+        if cur_parent != parent_cls:
+            bel.reparent_blueprint(bp, parent_cls)
+    else:
+        factory = unreal.BlueprintFactory()
+        factory.set_editor_property('parent_class', parent_cls)
+        bp = unreal.AssetToolsHelpers.get_asset_tools().create_asset(
+            final_name, clean_folder, unreal.Blueprint, factory,
+        )
+        if not isinstance(bp, unreal.Blueprint):
+            raise RuntimeError(f'创建 NPC 蓝图失败: {asset_path}')
+        created = True
+
+    def _apply_templates_and_cdo():
+        comps = _find_blueprint_own_components(bp)
+        cap = comps.get('Capsule')
+        skm = comps.get('SkeletalMesh')
+        head_comp = comps.get('Head')
+        if skm is None or cap is None:
+            raise RuntimeError(f'无法获取子蓝图自有组件模板: {asset_path}')
+
+        cap.modify()
+        cap.set_capsule_size(float(anatomy.capsule_radius), float(anatomy.capsule_half_height), False)
+        cap.set_editor_property('relative_scale3d', scale_vec)
+
+        skm.modify()
+        _clear_mesh_material_overrides(skm)
+        skm.set_skeletal_mesh_asset(mesh)
+        skm.set_editor_property(
+            'relative_location',
+            unreal.Vector(
+                float(anatomy.mesh_rel_x),
+                0.0,
+                round(float(anatomy.mesh_rel_z) - float(asm['floor_hover_local']), 3),
+            ),
+        )
+
+        if resolved_head is not None:
+            if head_comp is None:
+                raise RuntimeError(f'头身分离 NPC 子蓝图缺少 Head 组件模板: {asset_path}')
+            head_comp.modify()
+            _clear_mesh_material_overrides(head_comp)
+            head_comp.set_skeletal_mesh_asset(resolved_head)
+            head_comp.set_editor_property('relative_location', unreal.Vector(0.0, 0.0, 0.0))
+            head_comp.set_editor_property('relative_rotation', unreal.Rotator(pitch=0.0, yaw=0.0, roll=0.0))
+            head_comp.set_editor_property('relative_scale3d', unreal.Vector(eff_head_scale, eff_head_scale, eff_head_scale))
+            editor_tools._apply_slim_head_materials(head_comp, resolved_head, anatomy.mesh_path)
+
+        cdo = unreal.get_default_object(bp.generated_class())
+        cdo.modify()
+        cdo.set_editor_properties(defaults)
+
+    # Regenerate from the parent, including fields the new species does not override.
+    parent_cdo = unreal.get_default_object(parent_cls)
+    defaults = _build_npc_actor_settings(parent_cdo, asm)
+    for field in ('俯卧起身动画', '仰卧起身动画'):
+        if field not in defaults:
+            defaults[field] = parent_cdo.get_editor_property(field)
+    _apply_templates_and_cdo()
+    bel.compile_blueprint(bp)
+
+    # 编译可能重建 CDO 并回退刚写入的默认值：读回核对，有丢失则补写（无需二次重编译）
+    cdo_after = unreal.get_default_object(bp.generated_class())
+    expected_set = asm['anim_set']
+    if cdo_after.get_editor_property('动作集') != expected_set:
+        cdo_after.modify()
+        cdo_after.set_editor_properties(defaults)
+
+    if anatomy.mob_id:
+        eal.set_metadata_tag(bp, 'Mineprep.NPCMobId', anatomy.mob_id)
+    eal.set_metadata_tag(bp, 'Mineprep.NPCStyle', str(style or 'default'))
+    if display_name:
+        eal.set_metadata_tag(bp, 'VanillaMobLoader.Name', str(display_name))
+
+    saved = eal.save_loaded_asset(bp, False) if save else False
+    if save and not saved:
+        raise RuntimeError(f'NPC 蓝图保存失败: {asset_path}')
+    if sync_browser:
+        eal.sync_browser_to_objects([asset_path])
+
+    return {
+        'blueprint': bp,
+        'path': asset_path,
+        'name': final_name,
+        'parent': parent_bp_path,
+        'mob_id': anatomy.mob_id,
+        'created': created,
+        'saved': saved,
+    }
+
+
+def build_builtin_npc_blueprints(
+    *,
+    presets: Sequence[tuple[str, str]] = BUILTIN_NPC_PRESETS,
+    folder: str = BUILTIN_NPC_BP_DIR,
+    overwrite: bool = True,
+    save: bool = True,
+) -> list[dict[str, object]]:
+    """批量生成内置轻量纯数据 NPC 子蓝图（供 `背景生物散布器` 与内容浏览器直接拖拽使用）。"""
+    results: list[dict[str, object]] = []
+    for mob_id, bp_name in presets:
+        res = create_npc_blueprint(
+            mob_id,
+            folder=folder,
+            bp_name=bp_name,
+            use_bp_prefix=False,
+            mob_id=mob_id,
+            overwrite=overwrite,
+            save=save,
+        )
+        results.append(res)
+    return results
+
+
 def place_npc(
     target,
     *,
@@ -1532,40 +2134,30 @@ def place_npc(
     import unreal
     from mineprep import editor_tools
 
-    mesh = _load_mesh(target, baby=baby)
-    resolved_head = _load_mesh(head_mesh) if head_mesh is not None else None
-    eff_head_scale = (
-        float(head_scale)
-        if (head_scale is not None and math.isfinite(float(head_scale)) and float(head_scale) > 0.0)
-        else 1.0
+    asm = _resolve_npc_assembly(
+        target,
+        mob_id=mob_id,
+        head_mesh=head_mesh,
+        scale=scale,
+        baby=baby,
+        anim_set=anim_set,
+        style=style,
+        enable_look_at=enable_look_at,
+        blink_interval=blink_interval,
+        stride_rate=stride_rate,
+        head_scale=head_scale,
+        auto_export_anims=auto_export_anims,
+        require_anim=require_anim,
+        fps=fps,
     )
-    anatomy = inspect_mob_mesh(mesh, mob_id=mob_id, baby=baby, head_mesh=resolved_head, head_scale=eff_head_scale)
+    mesh = asm['mesh']
+    resolved_head = asm['head_mesh']
+    eff_head_scale = asm['head_scale']
+    anatomy: MobAnatomy = asm['anatomy']
+    npc_cls = asm['parent_cls']
+    scale_vec = asm['scale_vec']
+    floor_hover_world = asm['floor_hover_world']
 
-    if isinstance(anim_set, str):
-        resolved_anim_set = unreal.load_asset(anim_set)
-        if resolved_anim_set is None:
-            raise ValueError(f'找不到指定动作集: {anim_set}')
-    elif anim_set is not None:
-        resolved_anim_set = anim_set
-    else:
-        resolved_anim_set, _meta = ensure_anim_set_for_mesh(
-            mesh,
-            anatomy=anatomy,
-            auto_export_anims=auto_export_anims,
-            fps=fps,
-        )
-
-    if require_anim and resolved_anim_set is None:
-        raise ValueError(f'{anatomy.mob_id or mesh.get_name()}: 当前生物暂无可用 NPC 动画，无法作为 NPC 放置')
-
-    bp_path = SPLIT_NPC_BP_PATH if resolved_head is not None else NPC_BP_PATH
-    npc_cls = unreal.load_class(None, f'{bp_path}.{bp_path.rsplit("/", 1)[-1]}_C')
-    if npc_cls is None:
-        raise RuntimeError(f'找不到通用 NPC 蓝图: {bp_path}')
-
-    behavior_profile = get_behavior_profile(anatomy.mob_id)
-    scale_vec = editor_tools._as_vector(scale, default=unreal.Vector(1.0, 1.0, 1.0))
-    floor_hover_world, _ = compute_floor_hover_offset(behavior_profile, scale_z=scale_vec.z)
     rot_val = editor_tools._as_rotator(rot)
     if loc is not None:
         position, grounded = editor_tools._as_vector(loc), True
@@ -1573,27 +2165,6 @@ def place_npc(
         position, grounded = placement or editor_tools._mob_placement_target()
     if grounded:
         position = position + unreal.Vector(0, 0, anatomy.capsule_half_height * scale_vec.z + floor_hover_world)
-
-    enum_type = type(unreal.get_default_object(npc_cls).get_editor_property('动画风格'))
-    style_enum = getattr(enum_type, normalize_style_key(style))
-
-    ref_leg = 75.0
-    if resolved_anim_set is not None:
-        try:
-            ref_leg = float(resolved_anim_set.get_editor_property('参考腿高') or 75.0)
-        except Exception:
-            ref_leg = 75.0
-    eff_leg_height = anatomy.leg_height * max(0.05, float(scale_vec.z))
-    eff_stride = (
-        float(stride_rate)
-        if stride_rate is not None
-        else compute_stride_rate(eff_leg_height, ref_leg)
-    )
-    eff_look_at = anatomy.has_head if enable_look_at is None else bool(enable_look_at)
-    if blink_interval is None:
-        eff_blink_interval = DEFAULT_BLINK_INTERVAL if anatomy.has_face2d else 0.0
-    else:
-        eff_blink_interval = max(0.0, float(blink_interval))
 
     eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
     with unreal.ScopedEditorTransaction('放置通用 NPC'):
@@ -1623,16 +2194,7 @@ def place_npc(
                 scale_z=scale_vec.z,
             )
 
-            settings = {
-                '动作集': resolved_anim_set,
-                '动画风格': style_enum,
-                '启用注视': eff_look_at,
-                '自动眨眼间隔': eff_blink_interval,
-                '步频倍率': eff_stride,
-            }
-            if behavior_profile is not None:
-                settings['NPC行为'] = _npc_behavior(actor, behavior_profile)
-            actor.set_editor_properties(settings)
+            actor.set_editor_properties(_build_npc_actor_settings(actor, asm))
             from mineprep.mob.aux_collision import sync_actor_aux_collision
             if not sync_actor_aux_collision(actor, force=True):
                 try:

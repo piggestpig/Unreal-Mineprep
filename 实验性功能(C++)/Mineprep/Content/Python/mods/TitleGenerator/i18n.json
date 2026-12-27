@@ -455,10 +455,10 @@
       "en": "Resources cached · {fonts} fonts/variants · {files} files",
       "zh-Hant": "資源已快取 · {fonts} 種字型／變體 · {files} 個檔案"
     },
-    "正在下载资源包 · {mb:.1f} MB": {
-      "zh": "正在下载资源包 · {mb:.1f} MB",
-      "en": "Downloading resources · {mb:.1f} MB",
-      "zh-Hant": "正在下載資源包 · {mb:.1f} MB"
+    "正在下载资源包 · {mb} MB": {
+      "zh": "正在下载资源包 · {mb} MB",
+      "en": "Downloading resources · {mb} MB",
+      "zh-Hant": "正在下載資源包 · {mb} MB"
     },
     "正在缓存资源 · {done}/{total}": {
       "zh": "正在缓存资源 · {done}/{total}",

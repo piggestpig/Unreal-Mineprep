@@ -114,8 +114,9 @@ VAT Tools' asset synchronization rules belong in [pitfalls/vat.md](pitfalls/vat.
 ## Localization
 
 Ordinary strings are sufficient for a personal mod. When multilingual support
-is needed, see [localization.md](localization.md) for text, properties, manifest
-translations and offline inspection. Preserve existing translations when editing a mod.
+is needed, see [localization.md](localization.md) for text, key selection,
+shared four-language terminology, properties, manifest translations and offline
+inspection. Preserve existing translations when editing a mod.
 
 ## Function & method injections (`mineprep.mixin`)
 

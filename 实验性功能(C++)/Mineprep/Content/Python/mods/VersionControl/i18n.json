@@ -54,8 +54,8 @@
     "Props.UseModManifest.tooltip": {
       "zh": "使用模组清单中的打包规则，跳过不需要分发的文件。",
       "en": "Use mod manifest build rules to skip files not needed for distribution.",
-      "zh-Hant": "使用 Mod 清單中的打包規則，略過不需散發的檔案。",
-      "zh-Hant-HK": "使用 Mod 清單中的打包規則，略過不需分發的檔案。"
+      "zh-Hant": "使用模組清單中的打包規則，略過不需散發的檔案。",
+      "zh-Hant-HK": "使用模組清單中的打包規則，略過不需分發的檔案。"
     },
     "SkipProps.category.SkipProps": {
       "en": "Custom Filter",
@@ -236,8 +236,8 @@
     "已按模组清单筛选复制内容。": {
       "zh": "已按模组清单筛选复制内容。",
       "en": "Files to copy are filtered using mod manifests.",
-      "zh-Hant": "已依 Mod 清單篩選要複製的內容。",
-      "zh-Hant-HK": "已依 Mod 清單過濾要複製的內容。"
+      "zh-Hant": "已依模組清單篩選要複製的內容。",
+      "zh-Hant-HK": "已依模組清單過濾要複製的內容。"
     },
     "将复制 Python 库（Intermediate/PipInstall/Lib/site-packages）。": {
       "zh": "将复制 Python 库（Intermediate/PipInstall/Lib/site-packages）。",
@@ -253,7 +253,8 @@
     "已迁移至 {path}。请先关闭当前工程，再打开目标工程。": {
       "zh": "已迁移至 {path}。请先关闭当前工程，再打开目标工程。",
       "en": "Migrated to {path}. Please close the current project before opening the target project.",
-      "zh-Hant": "已遷移至 {path}。請先關閉目前專案，再開啟目標專案。"
+      "zh-Hant": "已遷移至 {path}。請先關閉目前專案，再開啟目標專案。",
+      "zh-Hant-HK": "已遷移至 {path}。請先關閉目前專案，再打開目標專案。"
     },
     "过滤脚本需要 def skip(path:str)->bool": {
       "zh": "过滤脚本需要 def skip(path:str)->bool",
@@ -321,7 +322,8 @@
     "更新安装包": {
       "zh": "更新安装包",
       "en": "Update Installer",
-      "zh-Hant": "更新安裝套件"
+      "zh-Hant": "更新安裝套件",
+      "zh-Hant-HK": "更新安裝包"
     },
     "迁移插件": {
       "zh": "迁移插件",

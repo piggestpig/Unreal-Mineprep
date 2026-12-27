@@ -3,8 +3,13 @@ from importlib import import_module
 
 import mcvars
 
+API_VERSION = '3.0'
+
 
 _EXPORTS = {
+    "inspection": ("inspect_all",),
+    "maps": ("new_map",),
+    "lighting": ("sky", "post_process", "Sky", "PostProcess", "light", "spawn_light", "light_subject", "light_strip"),
     "blueprint_libs": (
         "BPLibCaller", "BPLib", "EditorBPLib",
     ),
@@ -17,7 +22,7 @@ _EXPORTS = {
         "import_block", "import_item", "resolve_block_json_path", "get_all_blocks",
     ),
     "utils": (
-        "cast", "uclass", "bpclass", "world", "prints", "warn", "throw", "panic", "enum",
+        "cast", "uclass", "world", "prints", "warn", "throw", "panic", "enum",
         "askopenfilename", "askopenfilenames", "send2trash", "set_actor_label", "select_actors",
         "undo", "open_main_panel", "get_hotkey_object", "construct", "uasset", "copy", "List",
         "SafeList", "WrapList", "iscollection", "debug", "resolve_soft", "dialog", "askdirectory",
@@ -27,6 +32,9 @@ _EXPORTS = {
     "parallel": (
         "delay", "retriggerable_delay", "tick", "asynctask", "thread", "asyncthread", "until", "DelayRunner",
         "TickRunner", "AsyncTaskRunner", "ThreadRunner",
+    ),
+    "dialogs": (
+        "suppress_dialogs",
     ),
     "prep": (
         "prep_texture", "load_mcprep_data", "colorize_material", "apply_mc_material_defaults",
@@ -49,12 +57,14 @@ _EXPORTS = {
         "spawn_structure",
     ),
     "motion": (
-        "SparseMotion", "LayerTrack", "squash_scale",
+        "SparseMotion", "LayerTrack", "squash_scale", "compose_motion_transform",
         "import_motion_dds", "save_motion_texture",
-        "SPARSE_MOTION_HLSL", "lowpoly_motion_vertex_shader",
+        "SPARSE_MOTION_HLSL", "SPARSE_MOTION_NIAGARA_HLSL",
+        "lowpoly_motion_custom", "lowpoly_motion_vertex_shader",
     ),
     "math_tools": (
-        "boxes_to_packed", "rotator_quaternion", "quaternion_to_rotator", "wave", "unwrap_angles",
+        "boxes_to_packed", "rotator_quaternion", "quaternion_to_rotator",
+        "pack_rotation_scale", "unpack_rotation_scale", "wave", "unwrap_angles",
     ),
     "blockstates": (
         "rotate_state", "mirror_state",
@@ -110,7 +120,7 @@ _EXPORTS = {
 }
 
 _PUBLIC_MODULE = {name: module for module, names in _EXPORTS.items() for name in names}
-__all__ = [*_PUBLIC_MODULE, "mcvars", "unreal"]
+__all__ = [*_PUBLIC_MODULE, "API_VERSION", "mcvars", "unreal"]
 
 
 def __getattr__(name):

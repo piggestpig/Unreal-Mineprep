@@ -53,18 +53,10 @@ def _resolve_rig_class(rig_class):
     """None → FKControlRig；路径/蓝图 → Generated Class；类型 → UClass"""
     if rig_class is None:
         return unreal.FKControlRig.static_class()
-    if isinstance(rig_class, str) or isinstance(rig_class, unreal.Blueprint):
-        cls = uclass(rig_class)
-        if cls is None:
-            throw(f'无法解析 Control Rig 类: {rig_class}')
-        rig_class = cls
-    if isinstance(rig_class, type) and hasattr(rig_class, 'static_class'):
-        return rig_class.static_class()
-    if isinstance(rig_class, unreal.Class):
-        return rig_class
-    if isinstance(rig_class, unreal.ControlRig):
-        return rig_class.get_class()
-    throw(f'不支持的 rig_class: {type(rig_class).__name__}')
+    cls = uclass(rig_class)
+    if cls is None or not unreal.MathLibrary.class_is_child_of(cls, unreal.ControlRig.static_class()):
+        throw(f'无法解析 Control Rig 类: {rig_class}')
+    return cls
 
 
 def _rig_io(ctype):

@@ -47,7 +47,6 @@ class MineprepProperties(bpy.types.PropertyGroup):
     blendable_gbuffer: bpy.props.BoolProperty()
     install_mode: bpy.props.IntProperty()
     lite_version: bpy.props.BoolProperty()
-    core_only: bpy.props.BoolProperty()
     skip_other_platform: bpy.props.BoolProperty(default=True)
     optimize_default: bpy.props.BoolProperty()
 
@@ -80,8 +79,8 @@ localization = {
         1: "\n\n⚠ ⚠ ⚠ ⚠ ⚠\n\n安装路径为空！\n\n⚠ ⚠ ⚠ ⚠ ⚠",
         2: "---Mineprep v0.8-pre1 安装向导---".replace("Mineprep", "Mineprep Lite" if lite_only else "Mineprep"),
         3: "欢迎使用Mineprep！",
-        4: "· 实验性功能适用于 Windows UE5.8",
-        5: "· 非实验性功能也许能兼容其他平台和高版本引擎",
+        4: "· C++实验性功能仅支持 Windows + UE5.8",
+        5: "· 其余功能也许能兼容其他平台和高版本引擎",
         6: "· 重复安装会直接覆盖原文件",
         7: "· 安装前需要关闭虚幻引擎",
         8: "请点击下方按钮选择安装模式，并根据提示执行操作",
@@ -89,15 +88,13 @@ localization = {
         10: "安装至现有工程",
         11: "选择安装路径",
         12: "警告: 文件夹路径包含中文或非ASCII字符！可能会导致部分功能失效",
-        13: "实验性功能 (支持Windows + UE5.8):",
-        14: "Mineprep C++ 拓展模块",
-        15: "解锁双目立体全景渲染",
-        16: "扩展模板序列以支持双精度浮点和向量属性乘数",
+        13: "实验性功能 (1~3 仅支持 Windows + UE5.8):",
+        14: "(1) Mineprep C++ 拓展模块",
+        15: "(3) 解锁双目立体全景渲染",
         17: "插件设置:",
         18: "手动指定FFmpeg路径 (如ffmpeg.exe)",
         19: "路径",
-        20: "内存预加载",
-        21: "     · 启动时在后台异步加载所有资源，减少运行时卡顿",
+        20: "启动后在后台异步加载所有资源",
         22: "选择工程目录 (包含.uproject的文件夹)",
         23: "警告: 未找到.uproject文件！请确认当前文件夹为UE工程根目录",
         24: "安装完成！",
@@ -107,16 +104,15 @@ localization = {
         28: "它可以提升画质和帧率，甚至节约显存",
         29: "您需要手动下载安装，一个虚幻引擎版本只需要安装一次：",
         30: "不建议移动或删除安装包，插件可能会引用其中资源",
-        31: "为材质参数面板添加关键帧按钮和本地化翻译",
+        31: "(2) 为材质参数面板添加关键帧按钮和本地化翻译",
         32: "安装精简版 (无源代码/运动匹配/音效/不常用功能)",
         33: "当前所需空间：",
         34: "跳过为其他平台编译的文件",
-        35: "使用兼容性更好的有限Blendable GBuffer材质",
+        35: "使用简化的Blendable GBuffer材质",
         36: "工程文件名称 (.uproject):",
         37: "优化性能，降低默认画质",
-        38: "仅安装核心功能（跳过90%预设素材）",
         39: "自定义资源包",
-        40: "旧版生物（将在1.0版本前移除）",
+        40: "(4) 旧版生物（将在1.0版本前移除）",
         41: "目录不存在或为空，将复制默认资源包",
         42: "目录已有内容，直接使用",
         43: "资源包路径需要是文件夹"
@@ -125,8 +121,8 @@ localization = {
         1: "\n\n⚠ ⚠ ⚠ ⚠ ⚠\n\nInstall path is empty!\n\n⚠ ⚠ ⚠ ⚠ ⚠",
         2: "---Mineprep v0.8-pre1 Installer---".replace("Mineprep", "Mineprep Lite" if lite_only else "Mineprep"),
         3: "Welcome to Mineprep!",
-        4: "· The experimental features are exclusive to Windows UE5.8",
-        5: "· Non-experimental features may be compatible with Mac and higher engine version",
+        4: "· C++ Experimental features are exclusive to Windows + UE5.8",
+        5: "· Other features may be compatible with Mac and higher engine versions",
         6: "· Reinstalling will overwrite the original files",
         7: "· Please close Unreal Engine before installation",
         8: "Click one button below to select an installation mode",
@@ -134,15 +130,13 @@ localization = {
         10: "Install to an existing project",
         11: "Installation directory",
         12: "The path contains non-ASCII characters! Some functions may be broken",
-        13: "Experimental features (for Windows + UE5.8):",
-        14: "Mineprep C++ extensions",
-        15: "Unlock VR stereoscopic rendering",
-        16: "Extend Template Sequence with float64 & vector property multiplier",
+        13: "Experimental features (1~3 for Windows + UE5.8 only):",
+        14: "(1) Mineprep C++ extensions",
+        15: "(3) Unlock VR stereoscopic rendering",
         17: "Plugin settings:",
         18: "Manually specify FFmpeg path (such as ffmpeg.exe)",
         19: "Path",
-        20: "Memory preload",
-        21: "     · Async load all assets at start, reducing runtime stut",
+        20: "Async load all assets in background on startup",
         22: "Select project directory (folder containing .uproject)",
         23: ".uproject file not found! Please make sure it's the correct directory",
         24: "Installation completed!",
@@ -152,16 +146,15 @@ localization = {
         28: "It can improve image quality and frame rate, even saving VRAM",
         29: "You need to download it manually, only once for each UE version:",
         30: "You may not move or delete the installer, resources may be referenced.",
-        31: "Add keyframe buttons and localization for material parameter panel",
+        31: "(2) Add keyframe buttons and localization for material parameter panel",
         32: "Lite version (No source code / motion matching / sound / rare assets)",
         33: "Estimated size: ",
         34: "Skip files compiled for other platforms",
-        35: "Use limited Blendable GBuffer material for better compatibility",
+        35: "Use simplified Blendable GBuffer material",
         36: "Project name (.uproject):",
         37: "Optimize performance, reduce default image quality",
-        38: "Install core features only (skip 90% of preset assets)",
         39: "Custom resource pack",
-        40: "Legacy mobs (removed before 1.0)",
+        40: "(4) Legacy mobs (removed before 1.0)",
         41: "Folder is missing or empty; the default pack will be copied",
         42: "Folder contains files; use it without copying",
         43: "Resource pack path must be a folder"
@@ -170,8 +163,8 @@ localization = {
         1: "\n\n⚠ ⚠ ⚠ ⚠ ⚠\n\n安裝路徑為空！\n\n⚠ ⚠ ⚠ ⚠ ⚠",
         2: "---Mineprep v0.8-pre1 安裝嚮導---".replace("Mineprep", "Mineprep Lite" if lite_only else "Mineprep"),
         3: "歡迎使用Mineprep！",
-        4: "· 實驗性功能適用於 Windows UE5.8 (Windows)",
-        5: "· 非實驗性功能也許能兼容其他平台和高版本引擎",
+        4: "· C++實驗性功能僅支援 Windows + UE5.8",
+        5: "· 其餘功能也許能兼容其他平台和高版本引擎",
         6: "· 重複安裝會直接覆蓋原文件",
         7: "· 安裝前需要關閉虛幻引擎",
         8: "請點擊下方按鈕選擇安裝模式，並根據提示執行操作",
@@ -179,15 +172,13 @@ localization = {
         10: "安裝至現有工程",
         11: "選擇安裝路徑",
         12: "警告: 文件夾路徑包含中文或非ASCII字符！可能會導致部分功能失效",
-        13: "實驗性功能 (支持Windows + UE5.8):",
-        14: "Mineprep C++ 擴展模組",
-        15: "解鎖雙目立體全景渲染",
-        16: "擴展模板序列以支援雙精度浮點與向量屬性乘數",
+        13: "實驗性功能 (1~3 僅支援 Windows + UE5.8):",
+        14: "(1) Mineprep C++ 擴展模組",
+        15: "(3) 解鎖雙目立體全景渲染",
         17: "插件設置:",
         18: "手動指定FFmpeg路徑 (如ffmpeg.exe)",
         19: "路徑",
-        20: "內存預加載",
-        21: "     · 啓動時在後臺異步加載所有資源，減少運行時卡頓",
+        20: "啟動後在後臺異步加載所有資源",
         22: "選擇工程目錄 (包含.uproject的文件夾)",
         23: "警告: 未找到.uproject文件！請確認當前文件夾為UE工程根目錄",
         24: "安裝完成！",
@@ -197,16 +188,15 @@ localization = {
         28: "它可以提升畫質和幀率，甚至節約顯存",
         29: "您需要手動下載安裝，一個虛幻引擎版本只需要安裝一次：",
         30: "不建議移動或刪除安裝包，插件可能會引用其中資源",
-        31: "為材質參數面板添加關鍵幀按鈕和本地化翻譯",
+        31: "(2) 為材質參數面板添加關鍵幀按鈕和本地化翻譯",
         32: "安裝精簡版 (無源代碼/運動匹配/音效/不常用功能)",
         33: "當前所需空間：",
         34: "跳過為其他平台編譯的文件",
-        35: "使用兼容性更好的有限Blendable GBuffer材賊",
+        35: "使用簡化的Blendable GBuffer材質",
         36: "工程文件名稱 (.uproject):",
         37: "優化性能，降低默認畫質",
-        38: "僅安裝核心功能（跳過90%預設素材）",
         39: "自訂資源包",
-        40: "舊版生物（將在1.0版本前移除）",
+        40: "(4) 舊版生物（將在1.0版本前移除）",
         41: "目錄不存在或為空，將複製預設資源包",
         42: "目錄已有內容，直接使用",
         43: "資源包路徑需要是資料夾"
@@ -356,7 +346,7 @@ def merge_ue_ini_arrays_text(text, arrays):
 
 
 def write_gasp_config(dest, startup_dir):
-    # MC_Startup owns the declarations; installers only merge these three arrays.
+    # MC_Startup owns the declarations; installers merge GASP arrays and Config/Tags/*.ini.
     cfg, template = Path(dest) / 'Config', Path(startup_dir) / 'Config'
     sections = (
         ('DefaultEngine.ini', '/Script/Engine.DataDrivenConsoleVariableSettings',
@@ -372,6 +362,18 @@ def write_gasp_config(dest, startup_dir):
         }}
         sets = {section: {'ImportTagsFromConfig': 'True'}} if filename == 'DefaultGameplayTags.ini' else None
         patch_ue_ini(cfg / filename, sets, arrays=arrays)
+    tags_dir = template / 'Tags'
+    if tags_dir.is_dir():
+        section = '/Script/GameplayTags.GameplayTagsList'
+        keys = {'GameplayTagList': 'Tag', 'GameplayTagRedirects': 'OldTagName'}
+        for src in sorted(tags_dir.rglob('*.ini')):
+            source = src.read_text(encoding='utf-8-sig')
+            arrays = {section: {
+                key: (identity, _ue_ini_array_values(source, section, key))
+                for key, identity in keys.items()
+            }}
+            if any(entries for _, entries in arrays[section].values()):
+                patch_ue_ini(cfg / 'Tags' / src.relative_to(tags_dir), arrays=arrays)
 
 
 def patch_ue_ini_text(text, sets=None, removes=None, arrays=None):
@@ -442,7 +444,7 @@ def patch_ue_ini_text(text, sets=None, removes=None, arrays=None):
 def patch_ue_ini(path, sets=None, removes=None, arrays=None):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    text = path.read_text(encoding='utf-8') if path.exists() else ''
+    text = path.read_text(encoding='utf-8-sig') if path.exists() else ''
     path.write_text(patch_ue_ini_text(text, sets, removes, arrays), encoding='utf-8')
     return path
 
@@ -474,11 +476,18 @@ def draw_resource_pack(layout):
             layout.label(text=str(err), icon='ERROR')
 
 def extract_zip(zip_path, extract_to):
-    # 检查是否已解压（去掉.zip后缀的路径）
-    if os.path.exists(zip_path.replace('.zip', '')):
+    if not os.path.isfile(zip_path):
         return
     with zipfile.ZipFile(zip_path, 'r') as zip_ref:
+        infos = [info for info in zip_ref.infolist() if not info.is_dir()]
+        if infos and all(
+            os.path.isfile(join(extract_to, info.filename))
+            and os.path.getsize(join(extract_to, info.filename)) == info.file_size
+            for info in infos
+        ):
+            return
         zip_ref.extractall(extract_to)
+    _size_cache.clear()
 
 def get_lite_skip():
     skip = {"ffmpeg.zip.001", "ffmpeg.zip.002"}
@@ -486,43 +495,17 @@ def get_lite_skip():
         all_platforms = {'Win64', 'Mac', 'Linux'}
         if system:
             skip.update(all_platforms - {system})
+        skip.add("ffmpeg.zip")
+    if mc.ini_ffmpeg:
+        skip.add("ffmpeg.zip")
     if mc.lite_version:
         skip.update({"Mover", "音效", "ffmpeg.zip", "whisper", "Source"})
     return skip
-
-def core_only_enabled():
-    return mc.lite_version and mc.core_only
 
 def skip_builtin_ffmpeg(path):
     if not mc.ini_ffmpeg or not ffmpeg_default:
         return False
     return os.path.normcase(os.path.normpath(path)) == os.path.normcase(os.path.normpath(ffmpeg_default))
-
-def contains_core_folder(path):
-    try:
-        for entry in os.scandir(path):
-            if entry.is_dir(follow_symlinks=False):
-                if 'core' in entry.name.lower() or contains_core_folder(entry.path):
-                    return True
-    except (PermissionError, FileNotFoundError):
-        pass
-    return False
-
-CORE_LIST = ['插件贴图', 'Render']
-
-def get_mineprep_copy_policy(path):
-    rel_path = os.path.relpath(path, mineprep_dir)
-    if rel_path == '.':
-        return 'root'
-
-    parts = rel_path.split(os.sep)
-    if parts[0] in CORE_LIST:
-        return 'keep'
-    if any('core' in part.lower() for part in parts):
-        return 'keep'
-    if contains_core_folder(path):
-        return 'traverse'
-    return 'skip'
 
 def get_dir_size(path, skip):
     total = 0
@@ -541,7 +524,6 @@ def get_dir_size(path, skip):
 
 def get_mineprep_dir_size(path, skip):
     total = 0
-    policy = get_mineprep_copy_policy(path) if core_only_enabled() else 'keep'
     try:
         for entry in os.scandir(path):
             if entry.name in skip:
@@ -550,22 +532,6 @@ def get_mineprep_dir_size(path, skip):
             if skip_builtin_ffmpeg(entry.path):
                 print(f"[ffmpeg] 跳过: {entry.path}")
                 continue
-            if policy == 'root':
-                keep_entry = entry.is_file(follow_symlinks=False) or entry.name in CORE_LIST
-                if not keep_entry and entry.is_dir(follow_symlinks=False):
-                    keep_entry = contains_core_folder(entry.path)
-                if not keep_entry:
-                    print(f"[core_only] 跳过: {entry.path}")
-                    continue
-            elif policy == 'traverse':
-                if entry.is_file(follow_symlinks=False):
-                    print(f"[core_only] 跳过: {entry.path}")
-                    continue
-                entry_policy = get_mineprep_copy_policy(entry.path)
-                if entry_policy == 'skip':
-                    print(f"[core_only] 跳过: {entry.path}")
-                    continue
-
             if entry.is_dir(follow_symlinks=False):
                 total += get_mineprep_dir_size(entry.path, skip)
             else:
@@ -581,7 +547,7 @@ def est_size():
         pack_target, copy_pack = resource_pack_plan()
     except NotADirectoryError:
         return loc(43)
-    cache_key = (mc.lite_version, mc.core_only, mc.ini_ffmpeg, mc.skip_other_platform, mc.install_mode,
+    cache_key = (mc.lite_version, mc.ini_ffmpeg, mc.skip_other_platform, mc.install_mode,
                  mc.exp_basic, mc.exp_material, mc.exp_vr3d, mc.exp_legacy, pack_target, copy_pack)
     if cache_key in _size_cache:
         return _size_cache[cache_key]
@@ -635,31 +601,6 @@ def ignored_mineprep_files(dir, contents):
         if skip_builtin_ffmpeg(item_path):
             ignored.add(item)
             print(f"[ffmpeg] 跳过: {item_path}")
-    if not core_only_enabled():
-        return ignored
-
-    policy = get_mineprep_copy_policy(dir)
-    for item in contents:
-        if item in ignored:
-            continue
-        item_path = os.path.join(dir, item)
-        if policy == 'root':
-            keep_item = os.path.isfile(item_path) or item in CORE_LIST
-            if not keep_item and os.path.isdir(item_path):
-                keep_item = contains_core_folder(item_path)
-        elif policy == 'keep':
-            keep_item = True
-        elif policy == 'traverse':
-            if os.path.isfile(item_path):
-                keep_item = False
-            else:
-                keep_item = get_mineprep_copy_policy(item_path) != 'skip'
-        else:
-            keep_item = False
-
-        if not keep_item:
-            ignored.add(item)
-            print(f"[core_only] 跳过: {item_path}")
     return ignored
 
 ###############################################################################
@@ -865,10 +806,10 @@ class Welcome(bpy.types.Operator):
         box = self.layout.box()
         layout = box.column(align=True)
 
-        layout.label(text=loc(2,"---Mineprep v0.4 安装向导---"))
+        layout.label(text=loc(2,"---Mineprep v0.8-pre1 安装向导---"))
         layout.label(text=loc(3,"欢迎使用Mineprep！"))
-        layout.label(text=loc(4,"· 此安装包适用于 Windows + UE5.4"))
-        layout.label(text=loc(5,"· 非实验性功能也许能兼容Mac和高版本UE"))
+        layout.label(text=loc(4,"· C++实验性功能仅支持 Windows + UE5.8"))
+        layout.label(text=loc(5,"· 其余功能也许能兼容其他平台和高版本引擎"))
         layout.label(text=loc(6,"· 重复安装会直接覆盖原文件"))
         layout.label(text=loc(7,"· 安装前建议关闭虚幻引擎"))
         layout.separator(factor=3, type='LINE')
@@ -924,18 +865,15 @@ class Installer1(bpy.types.Operator):
         layout.label(text=loc(33,"当前所需空间") + est_size())
         if lite_only:
             layout.label(text=loc(32,"安装精简版"))
-            layout.prop(mc, "core_only", text=loc(38,"仅安装核心功能（跳过90%预设素材）"))
         else:
             layout.prop(mc, "lite_version", text=loc(32,"安装精简版"))
-            if mc.lite_version:
-                layout.prop(mc, "core_only", text=loc(38,"仅安装核心功能（跳过90%预设素材）"))
         layout.prop(mc, "skip_other_platform", text=loc(34,"跳过为其他平台编译的文件"))
         layout.separator(type='LINE')
-        layout.label(text=loc(13,"实验性功能:"))
-        layout.prop(mc, "exp_basic", text=loc(14,"Mineprep C++ 拓展模块"))
-        layout.prop(mc, "exp_material", text=loc(31,"为材质参数面板添加关键帧按钮和本地化翻译"))
-        layout.prop(mc, "exp_vr3d", text=loc(15,"解锁双目立体全景渲染"))
-        layout.prop(mc, "exp_legacy", text=loc(40,"旧版生物（将在1.0版本前移除）"))
+        layout.label(text=loc(13,"实验性功能 (1~3 仅支持 Windows + UE5.8):"))
+        layout.prop(mc, "exp_basic", text=loc(14,"(1) Mineprep C++ 拓展模块"))
+        layout.prop(mc, "exp_material", text=loc(31,"(2) 为材质参数面板添加关键帧按钮和本地化翻译"))
+        layout.prop(mc, "exp_vr3d", text=loc(15,"(3) 解锁双目立体全景渲染"))
+        layout.prop(mc, "exp_legacy", text=loc(40,"(4) 旧版生物（将在1.0版本前移除）"))
 
 
         layout.separator(type='LINE')
@@ -944,10 +882,9 @@ class Installer1(bpy.types.Operator):
         if mc.ini_ffmpeg:
             layout.prop(mc, "ffmpeg_path", text=loc(19,"路径"))
         draw_resource_pack(layout)
-        layout.prop(mc, "blendable_gbuffer", text=loc(35,"使用兼容性更好的有限Blendable GBuffer材质"))
+        layout.prop(mc, "blendable_gbuffer", text=loc(35,"使用简化的Blendable GBuffer材质"))
         layout.prop(mc, "optimize_default", text=loc(37,"优化性能，降低默认画质"))
-        layout.prop(mc, "ini_memory", text=loc(20,"内存预加载"))
-        layout.label(text=loc(21,"     · 打开插件时加载所有资源，启动速度较慢，但运行更流畅"))
+        layout.prop(mc, "ini_memory", text=loc(20,"启动后在后台异步加载所有资源"))
 
 
 
@@ -993,18 +930,15 @@ class Installer2(bpy.types.Operator):
         layout.label(text=loc(33,"当前所需空间") + est_size())
         if lite_only:
             layout.label(text=loc(32,"安装精简版"))
-            layout.prop(mc, "core_only", text=loc(38,"仅安装核心功能（跳过90%预设素材）"))
         else:
             layout.prop(mc, "lite_version", text=loc(32,"安装精简版"))
-            if mc.lite_version:
-                layout.prop(mc, "core_only", text=loc(38,"仅安装核心功能（跳过90%预设素材）"))
         layout.prop(mc, "skip_other_platform", text=loc(34,"跳过为其他平台编译的文件"))
         layout.separator(type='LINE')
-        layout.label(text=loc(13,"实验性功能(仅适用于Windows+UE5.8):"))
-        layout.prop(mc, "exp_basic", text=loc(14,"Mineprep C++ 拓展模块"))
-        layout.prop(mc, "exp_material", text=loc(31,"为材质参数面板添加关键帧按钮和本地化翻译"))
-        layout.prop(mc, "exp_vr3d", text=loc(15,"解锁双目立体全景渲染"))
-        layout.prop(mc, "exp_legacy", text=loc(40,"旧版生物（将在1.0版本前移除）"))
+        layout.label(text=loc(13,"实验性功能 (1~3 仅支持 Windows + UE5.8):"))
+        layout.prop(mc, "exp_basic", text=loc(14,"(1) Mineprep C++ 拓展模块"))
+        layout.prop(mc, "exp_material", text=loc(31,"(2) 为材质参数面板添加关键帧按钮和本地化翻译"))
+        layout.prop(mc, "exp_vr3d", text=loc(15,"(3) 解锁双目立体全景渲染"))
+        layout.prop(mc, "exp_legacy", text=loc(40,"(4) 旧版生物（将在1.0版本前移除）"))
 
 
         layout.separator(type='LINE')
@@ -1013,10 +947,9 @@ class Installer2(bpy.types.Operator):
         if mc.ini_ffmpeg:
             layout.prop(mc, "ffmpeg_path", text=loc(19,"路径"))
         draw_resource_pack(layout)
-        layout.prop(mc, "blendable_gbuffer", text=loc(35,"使用兼容性更好的有限Blendable GBuffer材质"))
+        layout.prop(mc, "blendable_gbuffer", text=loc(35,"使用简化的Blendable GBuffer材质"))
         layout.prop(mc, "optimize_default", text=loc(37,"优化性能，降低默认画质"))
-        layout.prop(mc, "ini_memory", text=loc(20,"内存预加载"))
-        layout.label(text=loc(21,"     · 打开插件时加载所有资源，启动速度较慢，但运行更流畅"))
+        layout.prop(mc, "ini_memory", text=loc(20,"启动后在后台异步加载所有资源"))
 
 
 class Finish(bpy.types.Operator):
@@ -1060,16 +993,21 @@ class Finish(bpy.types.Operator):
 
 # 启动时将分卷压缩合并为完整 ffmpeg.zip
 def merge_ffmpeg_zip():
-    part1 = ffmpeg_zipfile + '.001'
-    if not os.path.exists(part1) or os.path.exists(ffmpeg_zipfile):
+    parts = []
+    i = 1
+    while os.path.isfile(f"{ffmpeg_zipfile}.{i:03d}"):
+        parts.append(f"{ffmpeg_zipfile}.{i:03d}")
+        i += 1
+    if not parts:
+        return
+    expected = sum(os.path.getsize(p) for p in parts)
+    if os.path.isfile(ffmpeg_zipfile) and os.path.getsize(ffmpeg_zipfile) == expected:
         return
     print("正在合并 ffmpeg 分卷压缩文件...")
     with open(ffmpeg_zipfile, 'wb') as output:
-        i = 1
-        while os.path.exists(f"{ffmpeg_zipfile}.{i:03d}"):
-            with open(f"{ffmpeg_zipfile}.{i:03d}", 'rb') as part:
+        for part_path in parts:
+            with open(part_path, 'rb') as part:
                 output.write(part.read())
-            i += 1
     print("合并完成：", ffmpeg_zipfile)
 
 def register():

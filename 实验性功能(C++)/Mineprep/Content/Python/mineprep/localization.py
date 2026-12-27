@@ -4,12 +4,12 @@ except ModuleNotFoundError:
     from mineprep.utils import Lazy as unreal
 
 import os
-import ast
 import re
 import shutil
 import mcvars
 import json
 import sys
+from collections.abc import Mapping
 from pathlib import Path
 from functools import lru_cache
 from copy import copy, deepcopy
@@ -98,6 +98,24 @@ class tooltip(str):
     }
 
 
+def _unique_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f'词典包含重复键: {key!r}')
+        result[key] = value
+    return result
+
+
+def _parse_catalog(raw):
+    data = json.loads(raw, object_pairs_hook=_unique_object)
+    if not isinstance(data, dict):
+        raise ValueError('词典根节点必须是命名空间字典')
+    for entries in data.values():
+        Internationalization._validate(entries)
+    return data
+
+
 class Internationalization:
     """运行时收集并缓存本地化文本；下标指定 namespace，属性链组成 key。
 
@@ -124,6 +142,7 @@ class Internationalization:
     检测到 unreal.mineprep.register_polyglot_texts 时使用 C++ 批量注册，否则逐条注册。  
     file 指定 JSON 路径（相对当前工作目录），构造时规范化，首次补词时创建文件及父目录。  
     i18n @ 'path/i18n.json' 返回指定文件的副本，继承语言、namespace 和 key，不修改原节点。  
+    i18n['MyNS'] @ data 返回装载该只读内存词典的副本（须先指定非空 namespace），复用 from_data 语义并保留语言和 key。  
     @ 用于 from_data 节点时切换到文件收集模式，不导出内存词典。  
     迭代当前 namespace 的 (key, 语言字典)，指定 key 后迭代 (语言, 文本)，排除元数据。  
     '文本' in i18n 精确匹配已存原文及译文，re.compile(...) in i18n 用 search 匹配。  
@@ -157,21 +176,29 @@ class Internationalization:
         self._memory_mode = False
         self._langs = tuple(mcvars.Languages if langs is None else langs)
 
+    def _mount_data(self, data):
+        """复制并批量装载只读内存词典到当前节点副本；无效数据警告并保留该 namespace 的旧快照。"""
+        namespace = self._namespace
+        if not isinstance(namespace, str) or not namespace:
+            raise ValueError('内存词典需要非空字符串 namespace，请先指定 i18n[namespace]')
+        node = copy(self)
+        node._file = None
+        node._memory_mode = True
+        try:
+            self._validate(data)
+            snapshot = {key: deepcopy(dict(translations)) for key, translations in data.items()}
+        except (ValueError, TypeError) as exc:
+            warn(f'i18n {namespace}: 内存词典无效，保留旧快照', exc)
+            return node
+        self._sync(self._memory, {**self._catalogs.get(self._memory, {}), namespace: snapshot})
+        return node
+
     @classmethod
     def from_data(cls, data, *, namespace):
         """复制并批量装载只读内存词典；无效数据警告并保留该 namespace 的旧快照。"""
         if not isinstance(namespace, str) or not namespace:
             raise ValueError('from_data 需要非空字符串 namespace')
-        instance = cls(namespace=namespace)
-        instance._memory_mode = True
-        try:
-            cls._validate(data)
-            data = deepcopy(data)
-        except (ValueError, TypeError) as exc:
-            warn(f'i18n {namespace}: 内存词典无效，保留旧快照', exc)
-            return instance
-        cls._sync(cls._memory, {**cls._catalogs.get(cls._memory, {}), namespace: data})
-        return instance
+        return cls(namespace=namespace)._mount_data(data)
 
     def __getattr__(self, key):
         if key.startswith('_'):
@@ -187,9 +214,13 @@ class Internationalization:
         node._namespace = namespace
         return node
 
-    def __matmul__(self, file):
-        """返回使用指定 JSON 文件的收集节点，保留原节点的其他配置。"""
-        path = Path(file).resolve()
+    def __matmul__(self, target):
+        """绑定显式 JSON 文件或只读内存词典，保留原节点的其他配置。"""
+        if isinstance(target, Mapping):
+            return self._mount_data(target)
+        if not isinstance(target, (str, os.PathLike)):
+            raise TypeError('i18n @ 需要 JSON 文件路径或词典映射')
+        path = Path(target).resolve()
         if path.suffix.lower() != '.json':
             raise ValueError('file 须为 JSON 文件路径')
         node = copy(self)
@@ -269,10 +300,10 @@ class Internationalization:
     @staticmethod
     def _validate(entries):
         """文件及内存词典共用的词条输入校验。"""
-        if not isinstance(entries, dict):
+        if not isinstance(entries, Mapping):
             raise ValueError('词典需要 {key: 词条记录}')
         for key, translations in entries.items():
-            if not isinstance(key, str) or not key or not isinstance(translations, dict):
+            if not isinstance(key, str) or not key or not isinstance(translations, Mapping):
                 raise ValueError('词条需要非空字符串 key 和语言字典')
             native = translations.get('_native', 'zh')
             if (not isinstance(native, str) or not native or native.startswith('_')
@@ -286,11 +317,7 @@ class Internationalization:
         if path is None or path in cls._readonly:
             return cls._catalogs.get(path, {})
         try:
-            data = json.loads(path.read_text(encoding='utf-8-sig'))
-            # 在文件输入边界校验，后续注册直接使用词典内容。
-            for entries in data.values():
-                cls._validate(entries)
-            return data
+            return _parse_catalog(path.read_bytes())
         except FileNotFoundError:
             return cls._catalogs.get(path, {})
         except (OSError, ValueError, AttributeError, TypeError) as exc:
@@ -450,251 +477,18 @@ i18n = Internationalization()
 I18N = Internationalization(langs=('en', *(lang for lang in mcvars.Languages if lang != 'en')))
 
 
-def _i18n_node(node, namespace):
-    """只认标准名称及其属性／下标链，不追踪变量。"""
-    name = ast.unparse(node)
-    if name in ('i18n', 'I18N', 'mineprep.i18n', 'mineprep.I18N'):
-        langs = list(mcvars.Languages)
-        if name.endswith('I18N'):
-            langs = ['en', *(lang for lang in langs if lang != 'en')]
-        return namespace, '', langs
-    if isinstance(node, (ast.Attribute, ast.Subscript)):
-        parent = _i18n_node(node.value, namespace)
-        if parent:
-            namespace, key, langs = parent
-            if isinstance(node, ast.Subscript):
-                namespace = ast.literal_eval(node.slice)
-            else:
-                key = f'{key}.{node.attr}' if key else node.attr
-            return namespace, key, langs
-
-
-def _i18n_arguments(node):
-    args, options = [], {}
-    for arg in node.args:
-        if isinstance(arg, ast.Starred):
-            args.extend(ast.literal_eval(arg.value))
-        else:
-            args.append(ast.literal_eval(arg))
-    for kw in node.keywords:
-        value = ast.literal_eval(kw.value)
-        options.update(value if kw.arg is None else {kw.arg: value})
-    return args, options
-
-
-def _i18n_properties(call, classes, namespace):
-    """简单的同文件 PropertyGroup；复杂声明交给 agent 查看。"""
-    cls = classes[ast.unparse(call.func.value)]
-    if len(call.args) > 1 or len(cls.bases) != 1:
-        raise ValueError('旧式 localize 或复杂继承')
-    config = _i18n_node(call.args[0] if call.args else ast.Name(id='I18N', ctx=ast.Load()), namespace)
-    if config is None:
-        raise ValueError('动态或旧式 localize')
-    namespace, prefix, langs = config
-    _, options = _i18n_arguments(ast.Call(func=call.func, args=[], keywords=call.keywords))
-    if options.keys() - {'tooltip'}:
-        raise ValueError('不支持的 localize 参数')
-    tooltip = options.get('tooltip', False)
-    language = 'en' if tooltip is True else tooltip
-    if tooltip is not False and (not isinstance(language, str) or not language or language.startswith('_')):
-        raise ValueError('无效的 tooltip 语言')
-    prefix, result = prefix or cls.name, []
-    for field in cls.body:
-        target = field.target if isinstance(field, ast.AnnAssign) else (
-            field.targets[0] if isinstance(field, ast.Assign) and len(field.targets) == 1 else None)
-        if not isinstance(target, ast.Name) or target.id.startswith('_') or isinstance(field.value, ast.Lambda):
-            continue
-        meta = {}
-        if isinstance(field.value, ast.Tuple):
-            metadata = field.value.elts[1]
-            for key, value in zip(metadata.keys, metadata.values):
-                key = ast.literal_eval(key).lower()
-                if key in ('displayname', 'category', 'tooltip', 'shorttooltip'):
-                    meta[key] = ast.literal_eval(value)
-        result.append((namespace, f'{prefix}.{target.id}', {langs[0]: meta.get('displayname', target.id)}, langs[0]))
-        for segment in meta.get('category', cls.name).split('|'):
-            if segment:
-                result.append((namespace, f'{prefix}.category.{segment}', {langs[0]: segment}, langs[0]))
-        if tooltip is not False:
-            for name, suffix in (('tooltip', 'tooltip'), ('shorttooltip', 'short_tooltip')):
-                if meta.get(name):
-                    result.append((namespace, f'{prefix}.{target.id}.{suffix}', {language: meta[name]}, language))
-    return result
-
-
-def _offline_i18n(path, languages=None, write=False):
-    path = Path(path).resolve()
-    if not path.exists():
-        raise FileNotFoundError(path)
-    if not path.is_dir() and path.suffix != '.py':
-        raise ValueError('path 须为 Python 文件或 mod 文件夹')
-    if isinstance(languages, str):
-        raise TypeError('languages 须为语言代码序列')
-    languages = list(('zh', 'en') if languages is None else languages)
-    report = {name: [] for name in ('added', 'untranslated', 'unused', 'dynamic', 'errors')}
-    files, catalogs, scopes, entries, conflicts = [], set(), {}, {}, set()
-    references = set()
-    if path.is_file():
-        files = [path]
-    else:
-        for folder, dirs, names in os.walk(path):
-            dirs[:] = sorted(d for d in dirs if d not in {'.git', '__pycache__', '.venv', 'venv', 'node_modules', 'Intermediate', 'Saved'})
-            files.extend(Path(folder) / name for name in sorted(names)
-                         if name.endswith('.py') or name in ('i18n.json', 'mod_manifest.toml'))
-
-    def add(namespace, key, texts, native, source, read_only=False):
-        if not key:
-            return
-        if (not isinstance(namespace, str) or not isinstance(key, str)
-                or any(not isinstance(lang, str) or lang.startswith('_') or not isinstance(text, str)
-                       for lang, text in texts.items())):
-            raise ValueError('namespace、key 和语言文本须为字符串')
-        identity = catalog, namespace, key
-        scopes.setdefault(catalog, set()).add(namespace)
-        references.add(identity)
-        if read_only:
-            return
-        entry = entries.setdefault(identity, {'native': native, 'texts': {}, 'source': source})
-        if texts and not entry['texts']:
-            entry['native'] = native
-        if any(lang in entry['texts'] and entry['texts'][lang] != text for lang, text in texts.items()):
-            if identity not in conflicts:
-                report['errors'].append({'file': source, 'message': f'{namespace}.{key} 源码文本冲突，跳过补写'})
-            conflicts.add(identity)
-        entry['texts'].update(texts)
-
-    for file in files:
-        if file.name == 'i18n.json':
-            catalogs.add(file)
-            continue
-        catalog, namespace = Internationalization._location(str(file.with_name('__init__.py') if file.suffix == '.toml' else file))
-        catalogs.add(catalog)
-        scopes.setdefault(catalog, set()).add(namespace)
-        try:
-            source = file.read_text(encoding='utf-8-sig')
-            if file.suffix == '.toml':
-                import tomllib
-                data = tomllib.loads(source)
-                if data.get('schema_version') != 2 or not file.with_name('__init__.py').is_file():
-                    raise ValueError('仅支持 schema_version=2 的文件夹 mod 清单')
-                for key in ('Name', 'Description'):
-                    value = data.get(key, '')
-                    if isinstance(value, str):
-                        continue
-                    texts = dict(zip(mcvars.Languages, value)) if isinstance(value, list) else value
-                    if not isinstance(texts, dict) or not texts.get(mcvars.Languages[0]):
-                        raise ValueError(f'{key} 缺少清单原文')
-                    add(namespace, f'mod_info.{key}', {lang: text for lang, text in texts.items() if text},
-                        mcvars.Languages[0], str(file))
-                continue
-            tree = ast.parse(source, filename=str(file))
-        except (OSError, ValueError, SyntaxError) as exc:
-            report['errors'].append({'file': str(file), 'message': str(exc)})
-            continue
-        classes = {node.name: node for node in ast.walk(tree) if isinstance(node, ast.ClassDef)
-                   and any(ast.unparse(base) in ('PropertyGroup', 'mineprep.PropertyGroup') for base in node.bases)}
-        for node in ast.walk(tree):
-            if not isinstance(node, (ast.Call, ast.BinOp)):
-                continue
-            location = f'{file}:{node.lineno}'
-            try:
-                if isinstance(node, ast.BinOp):
-                    if not isinstance(node.op, ast.BitOr):
-                        continue
-                    config = _i18n_node(node.left, namespace)
-                    if config is None:
-                        continue
-                    text = ast.literal_eval(node.right)
-                    if not isinstance(text, str):
-                        raise ValueError('i18n | 需要字符串')
-                    ns, prefix, langs = config
-                    add(ns, prefix or text, {langs[0]: text} if text else {}, langs[0],
-                        location, read_only=True)
-                    continue
-                config = _i18n_node(node.func, namespace)
-                if config:
-                    ns, prefix, langs = config
-                    args, options = _i18n_arguments(node)
-                    if len(args) > len(langs):
-                        raise ValueError('位置文本超出默认语言数量')
-                    if 'source' in options:
-                        args = [options.pop('source')]
-                    override = options.pop('namespace', None)
-                    ns = ns if override is None else override
-                    key = options.pop('key', None)
-                    options.pop('check', None)
-                    read_only = options.pop('read_only', False)
-                    texts = {lang: text for lang, text in {**dict(zip(langs, args)), **options}.items() if text}
-                    key = key if key is not None else prefix or texts.get(langs[0], '')
-                    add(ns, key, texts, langs[0], location, read_only=read_only)
-                elif isinstance(node.func, ast.Attribute) and node.func.attr == 'localize':
-                    for ns, key, texts, native in _i18n_properties(node, classes, namespace):
-                        add(ns, key, texts, native, location)
-                elif ast.unparse(node.func) in ('Internationalization', 'mineprep.Internationalization'):
-                    raise ValueError('自定义实例不静态展开')
-            except (ValueError, TypeError, KeyError, AttributeError, IndexError):
-                report['dynamic'].append({'file': str(file), 'line': node.lineno,
-                                          'source': ast.get_source_segment(source, node)})
-
-    for catalog in sorted(catalogs):
-        try:
-            data = json.loads(catalog.read_text(encoding='utf-8-sig')) if catalog.exists() else {}
-            for rows in data.values():
-                for key, record in rows.items():
-                    native = record.get('_native', 'zh')
-                    if (not key or not isinstance(native, str) or not native or native.startswith('_')
-                            or not isinstance(record.get(native), str) or not record[native]
-                            or any(not isinstance(text, str) for lang, text in record.items() if not lang.startswith('_'))):
-                        raise ValueError('词典需要非空原文和字符串译文')
-        except (OSError, ValueError, AttributeError, TypeError) as exc:
-            report['errors'].append({'file': str(catalog), 'message': str(exc)})
-            continue
-        updated = {ns: rows.copy() for ns, rows in data.items()}
-        for (owner, ns, key), entry in entries.items():
-            if owner != catalog or (owner, ns, key) in conflicts:
-                continue
-            existing = data.get(ns, {}).get(key)
-            if existing is None:
-                native = entry['native']
-                existing = {} if native == 'zh' else {'_native': native}
-                existing[native] = entry['texts'].get(native) or key
-            merged = {**entry['texts'], **existing}
-            if merged != data.get(ns, {}).get(key):
-                updated.setdefault(ns, {})[key] = merged
-                report['added'].append({'file': str(catalog), 'namespace': ns, 'key': key,
-                                        'texts': merged, 'source': entry['source']})
-        for ns, rows in data.items():
-            if (path.is_file() or not catalog.is_relative_to(path)) and ns not in scopes.get(catalog, ()):
-                continue  # 共享词典只比较本次涉及的 namespace。
-            for key, record in rows.items():
-                item = {'file': str(catalog), 'namespace': ns, 'key': key}
-                if (catalog, ns, key) not in references:
-                    report['unused'].append(item)
-                missing = [lang for lang in languages if not record.get(lang)]
-                if missing:
-                    report['untranslated'].append({**item, 'languages': missing})
-        if write and updated != data:
-            temporary = catalog.with_suffix('.json.tmp')
-            try:
-                temporary.write_text(json.dumps(updated, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-                temporary.replace(catalog)
-            except OSError as exc:
-                report['errors'].append({'file': str(catalog), 'message': str(exc)})
-    return report
-
-
 def collect_i18n(path, *, write=False):
-    """离线收集标准写法；默认预览，write=True 只补充词条／语言，已有 JSON 优先。
+    """离线收集，默认预览。补写保留已有值，绝不删除未引用的词条。"""
+    from .i18n_scanner import scan
+    return scan(path, write=write)
 
-    返回 added、untranslated、unused、dynamic、errors 列表。
-    不执行源码或注册 Text；补写后按正常流程 reload。unused 仅供检索，不自动删除。
+
+def check_i18n(path, *, languages=None, fallback=False, strict=False):
+    """只读检查。默认中英文，languages='all' 检查全部配置语言。
+    fallback 接受父语言译文，strict 将原文不一致、占位符和缺译问题也列入 errors。
     """
-    return _offline_i18n(path, write=write)
-
-
-def check_i18n(path, *, languages=None):
-    """只读检查，返回结构同 collect_i18n；默认检查 zh、en，可显式指定其他语言。"""
-    return _offline_i18n(path, languages)
+    from .i18n_scanner import scan
+    return scan(path, languages=languages, fallback=fallback, strict=strict)
 
 
 _ENGINE_CULTURES = frozenset({

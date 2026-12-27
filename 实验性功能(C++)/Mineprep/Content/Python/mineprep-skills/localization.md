@@ -55,6 +55,48 @@ Manifest arrays and language dictionaries use the same catalog; see
 `bilingual`, `localize` and `loctext` remain available for existing callers.
 See the [Internationalization docstring](../mineprep/localization.py) for other options.
 
+## Key selection
+
+For new mods and newly added strings, keep keys clean without over-engineering short labels:
+
+- **Inline source as key**: use plain `i18n('取消', 'Cancel')` for short, stable buttons, labels and options so identical labels naturally share one record and code stays readable.
+- **Explicit semantic dotted key**: use lowercase `snake_case` attribute chains (`i18n.tip.fov(...)`, `i18n.status.exported(...)`, `i18n.error.no_ffmpeg(...)`, `i18n.dialog.confirm_delete(...)`) — naturally distinct from PascalCase `PropertyGroup` keys — for:
+  1. Full sentences, tooltips, help text, and multi-line (`\n`) strings (copy edits will not create new keys or orphan existing translations).
+  2. Formatted templates with `{placeholders}`.
+  3. Context-sensitive labels where one Chinese term needs different English wording (e.g. compact `Image Seq` vs status `Image sequence`).
+  4. Programmatic or manifest IDs (`presets.<id>.name`, `mod_info.*`). Use `key='...'` only when the key needs characters invalid as Python attributes or dynamic composition.
+
+## Terminology and Traditional Chinese
+
+Keep Chinese, English, Taiwan Traditional (`zh-Hant`), and Hong Kong Traditional (`zh-Hant-HK`) natural and consistent across the plugin:
+
+- Use corner brackets `「...」` / `『...』` (not `“...”`) in Traditional Chinese.
+- Write `zh-Hant-HK` **only** when Hong Kong wording genuinely differs from `zh-Hant`; omit identical entries so UE falls back `zh-Hant-HK → zh-Hant → zh`.
+- Match official Minecraft mob, block, and item names against [mineprep/i18n_entities.json](../mineprep/i18n_entities.json) and [mineprep/i18n_inventory.json](../mineprep/i18n_inventory.json) (e.g. `监守者` → TW `伏守者` / HK `沉靈守衞`, `美西螈` → TW `六角恐龍` / HK `墨西哥蠑螈`, `嘎枝` → TW `嘎枝` / HK `異響樹妖`).
+
+| `zh` | `en` | `zh-Hant` (TW) | `zh-Hant-HK` (when different) |
+|---|---|---|---|
+| 渲染 | Render | 渲染 *(fallback)* | *(fallback)* |
+| 模组 / 插件 | Mod / Plugin | 模組 / 外掛 | 模組 / 插件 |
+| 绑定 | Rig / Bind | 綁定 *(avoid 繫結)* | *(fallback)* |
+| 帧 / 帧率 / 关键帧 / 静帧 | Frame / FPS / Keyframe / Still | 影格 / 影格率 / 關鍵影格 / 靜圖*(或靜態影格)* | 幀 / 幀率 / 關鍵幀 / 靜幀 |
+| 分辨率 / 超分辨率 | Resolution / Super Resolution | 解析度 / 超解析度 | 解像度 / 超解像度 |
+| 队列 | Queue | 佇列 | 隊列 |
+| 刷新 / 打开 | Refresh / Open | 重新整理 / 開啟 | 刷新 / 打開 |
+| 文件 / 文件名 / 文件夹 | File / File Name / Folder | 檔案 / 檔案名稱 / 資料夾 | 檔案 / 文件名 / 資料夾 |
+| 默认 / 预设 / 自定义 | Default / Preset / Custom | 預設 / 預設 / 自訂 | *(fallback)* |
+| 高级 / 批量 / 列表 / 缓存 | Advanced / Batch / List / Cache | 進階 / 批次 / 清單 / 快取 | 高級 / 批量 / 清單 / 快取 |
+| 数据 / 数据资产 | Data / Data Asset | 資料 / 資料資產 | 數據 / 數據資產 |
+| 函数 / 回调 | Function / Callback | 函式 / 回呼 | 函數 / 回調 |
+| 代码 / 脚本 / 快捷键 | Code / Script / Shortcut | 程式碼 / 指令碼 / 快速鍵 | 代碼 / 腳本 / 快捷鍵 |
+| 内置 / 调试 / 日志 | Built-in / Debug / Log | 內建 / 除錯 / 記錄 | 內置 / 調試 / 日誌 |
+| 硬件 / 软件 / 内存 | Hardware / Software / RAM | 硬體 / 軟體 / 記憶體 | 硬件 / 軟件 / 記憶體 |
+| 视频 / 音频 | Video / Audio | 影片 / 音訊 | *(fallback)* |
+| 视口 / 光标 | Viewport / Cursor | 視埠 / 游標 | 視口 / 光標 |
+| 导入 / 导出 / 粘贴 / 重命名 | Import / Export / Paste / Rename | 匯入 / 匯出 / 貼上 / 重新命名 | *(fallback)* |
+| 采样 / 裁剪 / 跳过 | Sample / Crop / Skip | 取樣 / 裁切 / 略過 | 採樣 / 裁剪 / 跳過 |
+| 抠图 / 烟花 | Cutout / Firework | 去背 / 煙火 | 去背 / 煙花 |
+
 ## Read-only calls
 
 Use `read_only=True` to look up a text without collecting entries or translations:
@@ -153,7 +195,9 @@ speed = settings.Speed('Speed', '速度')
 
 `@` returns a copy, retaining languages, namespace and key without changing the
 original node. Use parentheses for an immediate call: `(i18n @ path).start('开始')`.
-On a `from_data()` node, it selects file collection without exporting the memory catalog.
+On a memory catalog node, `@ path` switches to file collection without exporting
+the memory catalog; conversely, `i18n['MyTool'] @ entries` loads a read-only
+memory catalog (see [Read-only memory catalogs](#read-only-memory-catalogs)).
 
 `file` accepts a string or Path and means a JSON file, not a Python source file.
 Relative paths resolve against the working directory at construction or when `@`
@@ -169,30 +213,40 @@ entries should use `from_data()` rather than being collected into a child catalo
 
 ## Read-only memory catalogs
 
-For resource data loaded by your own code, supply a flat `{key: record}` dictionary:
+For resource data loaded by your own code or inline script dictionaries, supply a
+flat `{key: record}` mapping via `i18n['Namespace'] @ entries` or
+`Internationalization.from_data(entries, namespace=...)`:
 
 ```python
-from mineprep import Internationalization
+from mineprep import i18n, I18N, Internationalization
 
 entries = {'biomes.badlands.name': {'_native': 'en', 'en': 'Badlands', 'zh': '恶地'}}
-loc = Internationalization.from_data(entries, namespace='MyMod.pack.example')
+loc = i18n['MyMod.pack.example'] @ entries
 name = loc.biomes.badlands.name('badlands')
+# Equivalent classmethod constructor:
+# loc = Internationalization.from_data(entries, namespace='MyMod.pack.example')
 ```
 
-Use a stable, unique namespace. This copies input and batch-registers texts without
-file access. Existing keys return cached Text; the first argument only provides
-a missing-key fallback. Without a fallback, a missing key displays the key itself.
-Lookups do not collect texts or register fallbacks.
+Use a stable, unique non-empty namespace — `@ mapping` requires a namespace on
+the node (bare `i18n @ entries` raises `ValueError` to prevent overwriting global
+or mod namespaces). Loading copies the mapping (supporting `dict` and read-only
+`Mapping` types) and batch-registers texts without file access, retaining any
+`langs` and `key` prefix already on the node. Bind the loaded node once and reuse
+it rather than repeating `@ entries` inside hot loops. Existing keys return cached
+Text; the first argument only provides a missing-key fallback. Without a fallback,
+a missing key displays the key itself. Lookups do not collect texts or register
+fallbacks.
 
-Calling `from_data()` again with the same namespace replaces its snapshot; old
-instances and chained nodes see updates. Unchanged records keep their cached Text.
-Invalid data warns and preserves the old snapshot. Removing a key affects future
-lookups, not Text objects already held elsewhere.
+Calling `from_data()` or `@ new_entries` again with the same namespace replaces
+its snapshot; old instances and chained nodes see updates. Unchanged records keep
+their cached Text. Invalid mapping contents warn and preserve the old snapshot.
+Removing a key affects future lookups, not Text objects already held elsewhere.
 
-For properties, pass `Settings.localize(loc.params, tooltip='en')`; after refreshing
-the snapshot, call `localize()` again to update bindings. Missing property records
-use metadata as fallback without changing the catalog. File loading, inheritance
-and binding aliases remain the caller's responsibility.
+For properties, pass `Settings.localize(loc.params, tooltip='en')` (or
+`Settings.localize(I18N['MyMod'].params @ entries, tooltip='en')`); after
+refreshing the snapshot, call `localize()` again to update bindings. Missing
+property records use metadata as fallback without changing the catalog. File
+loading, inheritance and binding aliases remain the caller's responsibility.
 
 ## Iteration and translation search
 
@@ -240,6 +294,7 @@ from mineprep.localization import collect_i18n, check_i18n
 
 preview = collect_i18n('mods/MyMod')             # read only
 report = check_i18n('mods/MyMod')               # read only
+audit = check_i18n('mods/MyMod', languages='all', fallback=True, strict=True)
 # collect_i18n('mods/MyMod', write=True)         # explicitly merge additions
 ```
 
@@ -247,18 +302,31 @@ Outside UE, put the plugin Python directory on `sys.path` and import
 `mineprep.localization` directly for a standard-library-only process. Both helpers are
 also exported by `mineprep`.
 
-Reports contain `added`, `untranslated`, `unused`, `dynamic` and `errors` lists.
-Standard `i18n` / `I18N` / `mineprep.i18n` / `mineprep.I18N` names are recognized;
-aliases and wrappers such as `tr(...)` may be missed entirely, without appearing
-in `dynamic`. Custom instances and explicit file paths are not statically expanded.
-Recognized `read_only=True` calls and `|` expressions count as references but do not
-supply collection candidates; ordinary calls to the same key can still supply
-translations. Dynamic right operands of recognized `|` expressions appear in `dynamic`.
+The offline [scanner](../mineprep/i18n_scanner.py) parses Python and manifests without
+importing the scanned modules. `check_i18n` defaults to explicit `zh` and `en` entries.
+Use `languages='all'` for the configured languages or pass a list. With `fallback=True`,
+regional variants may inherit parent text, e.g. `zh-Hant-HK` → `zh-Hant` → `zh`.
+Missing Chinese translations still count as missing even when English is available.
 
-`check_i18n` defaults to `zh` and `en`; use `languages=[...]` to inspect others.
-`untranslated=0` does not prove the whole UI is localized: unwrapped strings are
-not fully detected. Review source and `added` / `dynamic` separately. `unused`
-entries are candidates only; legacy calls and missed references can cause false
-positives. Check callers before deleting entries. Writes preserve existing JSON
-values and skip conflicts or invalid files; reload afterward. See the
-[helper docstrings](../mineprep/localization.py) for details.
+| Report list | What to review |
+|---|---|
+| `added` | Proposed additions, including when writing fails. Check `errors` before assuming a save succeeded. |
+| `untranslated`, `fallback`, `redundant` | Missing, inherited and identical-to-parent translations after merging proposed additions. |
+| `mismatched` | Explicit source text differs from the stored native text. Dictionary values win. |
+| `placeholders` | Missing or extra brace arguments, empty fields or unmatched braces. This is a structural check, not full UE format evaluation. |
+| `dynamic` | Expressions that need manual inspection, including mounted catalogs. |
+| `unverified` | Keys covered by dynamic prefixes, external namespaces or incomplete scans. |
+| `unused` | No recognized reference in this scope. Check other files and runtime consumers before removing any key. |
+| `errors` | Parse, conflict and write errors. Strict mode also lists mismatches, placeholder issues and missing translations here. |
+
+Read-only calls and `|` count as references without collecting text. Existing translations
+are preserved. Duplicate keys, source parse failures and placeholder errors block writes
+to the affected catalog. A conflicting key is skipped. The scanner checks for concurrent
+edits before replacing each file. Reload after writing.
+
+### Common pitfalls
+
+- **`PropertyGroup` native language**: `PropertyGroup.localize()` defaults to `I18N` (English native). When editing `ClassName.Field` records in JSON directly, keep `"_native": "en"` unless the class explicitly passed `localize(i18n)`.
+- **Manifest entries**: when a mod uses `mod_manifest.toml`, remember to translate `mod_info.Name` and `mod_info.Description` in `i18n.json` so Mod Manager does not fall back to Simplified Chinese.
+- **Indirect references**: simple imports and assignments such as `tr = mineprep.i18n` work. Wrappers, conditional bindings and runtime data may still be missed. Declare module-level `I18N_DYNAMIC_PREFIXES = ('names.',)` for runtime keys in the default namespace. The scanner never deletes keys.
+- **JSON hygiene**: keep `i18n.json` UTF-8 with LF line endings, no duplicate keys, and identical `{placeholders}` across every language. Keep VanillaMobLoader's dynamic `names.*` templates even when reported as unused. Its name resolver falls back from `zh-Hant-HK` through `zh-Hant`, `zh` and `en`.

@@ -1,6 +1,7 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "Mineprep.h"
+#include "MineprepBPLibrary.h"
 #include "AddKeyframes.h"
 #include "CustomDetailsPanel.h"
 #include "Editor.h"
@@ -82,6 +83,7 @@ void FMineprepModule::StartupModule()
 
 void FMineprepModule::ShutdownModule()
 {
+    Umineprep::ResetModalDialogSuppression();
     Mineprep::AddKeyframes::Unregister();
     Mineprep::CustomDetailsPanel::Unregister();
 

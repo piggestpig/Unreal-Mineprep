@@ -134,12 +134,12 @@ class LocalizationBoard(mineprep.Mod):
                  total=stats.get('total', 0), untranslated=stats.get('untranslated', 0))
         if stats.get('cancelled'):
             self._set_status(
-                str(i18n('已取消。', 'Cancelled. ')) + str(extra),
+                unreal.Text('{0}{1}').format(i18n('已取消。', 'Cancelled. '), extra),
                 _FAIL,
             )
         else:
             self._set_status(
-                str(i18n('完成。', 'Done. ')) + str(extra),
+                unreal.Text('{0}{1}').format(i18n('完成。', 'Done. '), extra),
                 _FAIL if stats.get('failed') else _DONE,
             )
         self._show_prompt()

@@ -109,7 +109,7 @@ def _serialized_build(operation, job):
 
 
 def _load_catalog_step(job, refresh):
-    job.progress('读取生物目录')
+    job.progress(mineprep.i18n('读取生物目录', 'Reading mob catalog'))
     catalog = None if refresh else job.store.cached_catalog()
     if catalog is None:
         future = job.store.submit(job.store.refresh_catalog)
@@ -381,7 +381,7 @@ def _build_entity_step(job, catalog, spec, *, layer_expansion, random_scale,
     extrude_mode = spec.get('extrude_mode', 'none')
     extrude_tag = extrude_mode if extrude_mode != 'none' else ''
     face_curves = tuple(supported_face_curves(face_spec, face_mode, face_options)) if face_mode != 'none' else ()
-    display_name = str(names.text(entry.name))
+    display_name = names.text(entry.name)
     warnings = [w for w in (spec.get('face_warning'), spec.get('bend_warning'), spec.get('extrude_warning')) if w]
     if not reload and not rebuild_physics:
         builtin_path = resolve_builtin_library_mesh_path(spec, try_split_head=try_split_head)
@@ -392,10 +392,10 @@ def _build_entity_step(job, catalog, spec, *, layer_expansion, random_scale,
                 isinstance(builtin_mesh, unreal.SkeletalMesh)
                 and unreal.EditorAssetLibrary.get_metadata_tag(builtin_mesh, COMPLETE) == '1'
             ):
-                job.progress(str(mineprep.i18n('复用内置生物库 · {name}', 'Reusing built-in library · {name}').format(
-                    name=display_name)))
+                job.progress(mineprep.i18n('复用内置生物库 · {name}', 'Reusing built-in library · {name}').format(
+                    name=display_name))
                 return dict(
-                    mesh=builtin_mesh, warnings=warnings, path=builtin_mesh.get_path_name(), name=display_name,
+                    mesh=builtin_mesh, warnings=warnings, path=builtin_mesh.get_path_name(), name=str(display_name),
                     mob_id=model[0].stem,
                     full_mesh=builtin_mesh, head_mesh=None,
                     physics_asset=builtin_mesh.get_editor_property('physics_asset'),
@@ -406,8 +406,8 @@ def _build_entity_step(job, catalog, spec, *, layer_expansion, random_scale,
     pa_snapshot = None
     if use_physics and not rebuild_physics:
         pa_snapshot = physics_mod.snapshot_existing_physics_assets(folder, asset_name)
-    job.progress(str(mineprep.i18n('准备 {name} · {source}', 'Preparing {name} · {source}').format(
-        name=display_name, source=spec['label'])))
+    job.progress(mineprep.i18n('准备 {name} · {source}', 'Preparing {name} · {source}').format(
+        name=display_name, source=spec['label']))
     target = importer.composition_target(recipe, folder, asset_name, source, keys, reload)
     mesh = target[2]
     raw_model_path = model[0] if model else None
@@ -441,8 +441,8 @@ def _build_entity_step(job, catalog, spec, *, layer_expansion, random_scale,
             reused = False
     if not reused:
         if model:
-            job.progress(str(mineprep.i18n('导入 {name} · {source}', 'Importing {name} · {source}').format(
-                name=display_name, source=spec['label'])))
+            job.progress(mineprep.i18n('导入 {name} · {source}', 'Importing {name} · {source}').format(
+                name=display_name, source=spec['label']))
             mesh = java_import.build(entry, keys, target, path, version, recipe=recipe,
                                      face_spec=face_spec, register_curves=face_curves,
                                      face_options=face_options, bevel=bevel_px, extrude_mode=extrude_mode)
@@ -515,8 +515,8 @@ def _build_entity_step(job, catalog, spec, *, layer_expansion, random_scale,
                     current = geo_current and mat_slots_match
                     reused = reused and current and not reload
                     if not current or reload:
-                        job.progress(str(mineprep.i18n('导入 {name} · {source}', 'Importing {name} · {source}').format(
-                            name=display_name, source=part)))
+                        job.progress(mineprep.i18n('导入 {name} · {source}', 'Importing {name} · {source}').format(
+                            name=display_name, source=part))
                         output = java_import.build(
                             entry, keys, part_target, part_path, version,
                             recipe=part_recipe, shared_materials=surfaces,
@@ -559,11 +559,31 @@ def _build_entity_step(job, catalog, spec, *, layer_expansion, random_scale,
         pre_reload_snapshot=pa_snapshot,
     )
     warnings.extend(phys_info['warnings'])
-    return dict(mesh=mesh, warnings=warnings, path=mesh.get_path_name(), name=display_name,
+
+    from . import mount_sockets
+    same_mesh = (mesh == full_mesh)
+    mount_info = mount_sockets.ensure_entity_mount_sockets(
+        full_mesh,
+        body_mesh=None if same_mesh else mesh,
+        mob_id=(raw_model_path.stem if (model and raw_model_path is not None) else asset_name),
+        rig_profile=rig_profile,
+        rebuild=False,
+        save=True,
+    )
+    if mount_info['full_mesh'] is not None:
+        full_mesh = mount_info['full_mesh']
+        if same_mesh:
+            mesh = full_mesh
+    if not same_mesh and mount_info['body_mesh'] is not None:
+        mesh = mount_info['body_mesh']
+    warnings.extend(mount_info['warnings'])
+
+    return dict(mesh=mesh, warnings=warnings, path=mesh.get_path_name(), name=str(display_name),
                 mob_id=raw_model_path.stem if model else None,
                 full_mesh=full_mesh, head_mesh=head_mesh,
                 physics_asset=phys_info['physics_asset'],
                 head_physics_asset=phys_info['head_physics_asset'],
+                mount_sockets=mount_info['sockets'],
                 reused=reused, source=source, rig_profile=rig_profile, face_mode=face_mode,
                 bend_mode=bend_mode, bevel=bevel_px, extrude_mode=extrude_mode)
 
@@ -613,6 +633,66 @@ def place_built_npc(result, *, placement, scale, anim_set, style, label=None, re
     )
 
 
+def create_built_npc_blueprint(
+    result,
+    *,
+    folder,
+    base_name,
+    scale=1.0,
+    anim_set,
+    style='default',
+    require_anim=True,
+    overwrite=False,
+    sync_browser=True,
+):
+    """基于已构建/复用的生物网格资产生成可复用的轻量 NPC 子蓝图（默认不覆盖同名，冲突时按网格规则补后缀）。"""
+    from mineprep.mob import npc
+    return npc.create_npc_blueprint(
+        result['mesh'],
+        folder=folder,
+        bp_name=base_name,
+        use_bp_prefix=True,
+        mob_id=result['mob_id'],
+        head_mesh=result['head_mesh'],
+        scale=float(scale),
+        anim_set=anim_set,
+        style=style,
+        require_anim=require_anim,
+        overwrite=overwrite,
+        save=True,
+        sync_browser=sync_browser,
+        face_mode=result.get('face_mode', 'none'),
+        bend_mode=result.get('bend_mode', 'none'),
+        bevel=float(result.get('bevel', 0.0) or 0.0),
+        extrude_mode=result.get('extrude_mode', 'none'),
+        raw_rig=bool(result.get('source') == 'java_glb' and not result.get('rig_profile')),
+        display_name=result.get('name'),
+    )
+
+
+def build_npc_blueprint(entity, *, catalog=None, refresh=False, scale=1.0,
+                        save_path=composition.DEFAULT_SAVE_PATH, name='',
+                        layer_expansion=0.01, random_scale=0.001, reload=False,
+                        prefer_java=True, edit_rig=True, try_split_head=False, face='none', face_options=None,
+                        bend='none', bevel=0.0, extrude='none',
+                        physics=True, rebuild_physics=False,
+                        anim_style='default', require_anim=True,
+                        overwrite=False, sync_browser=True,
+                        conflict_policy='error', cache=CACHE, stall_timeout=10,
+                        on_progress=None, on_conflict=None, on_stall=None, on_done=None):
+    """按英文 ID 构建或复用网格资产，并生成可拖入场景/PCG 的轻量 NPC 子蓝图资产，返回异步任务句柄。"""
+    return _start_entity_job(
+        entity, catalog=catalog, refresh=refresh, scale=scale, save_path=save_path, name=name,
+        layer_expansion=layer_expansion, random_scale=random_scale, reload=reload,
+        prefer_java=prefer_java, edit_rig=edit_rig, try_split_head=try_split_head,
+        face=face, face_options=face_options, bend=bend, bevel=bevel, extrude=extrude,
+        physics=physics, rebuild_physics=rebuild_physics, anim_style=anim_style, require_anim=require_anim,
+        conflict_policy=conflict_policy, cache=cache, stall_timeout=stall_timeout,
+        on_progress=on_progress, on_conflict=on_conflict, on_stall=on_stall, on_done=on_done,
+        mode='blueprint', overwrite=overwrite, sync_browser=sync_browser,
+    )
+
+
 def spawn(entity, *, catalog=None, refresh=False, scale=1.0, target=None, label=None,
           save_path=composition.DEFAULT_SAVE_PATH, name='',
           layer_expansion=0.01, random_scale=0.001, reload=False,
@@ -626,12 +706,28 @@ def spawn(entity, *, catalog=None, refresh=False, scale=1.0, target=None, label=
 
     当 ``npc=True`` 时，校验目标为单个活体生物且有已打包 NPC 动画集后，放置 ``通用NPC`` 实例。
     """
-    import unreal
+    return _start_entity_job(
+        entity, catalog=catalog, refresh=refresh, scale=scale, save_path=save_path, name=name,
+        layer_expansion=layer_expansion, random_scale=random_scale, reload=reload,
+        prefer_java=prefer_java, edit_rig=edit_rig, try_split_head=try_split_head,
+        face=face, face_options=face_options, bend=bend, bevel=bevel, extrude=extrude,
+        physics=physics, rebuild_physics=rebuild_physics, anim_style=anim_style, require_anim=require_anim,
+        conflict_policy=conflict_policy, cache=cache, stall_timeout=stall_timeout,
+        on_progress=on_progress, on_conflict=on_conflict, on_stall=on_stall, on_done=on_done,
+        mode='npc' if npc else 'mob', target=target, label=label,
+    )
+
+
+def _start_entity_job(entity, *, mode, catalog, refresh, scale, save_path, name,
+                      layer_expansion, random_scale, reload, prefer_java, edit_rig, try_split_head,
+                      face, face_options, bend, bevel, extrude, physics, rebuild_physics,
+                      anim_style, require_anim, conflict_policy, cache, stall_timeout,
+                      on_progress, on_conflict, on_stall, on_done,
+                      target=None, label=None, overwrite=False, sync_browser=False):
     from mineprep.model.bevel import normalize_bevel
     from mineprep.mob.face import normalize_face_mode, normalize_face_options
     from .bend import normalize_bend_mode
     from .extrude import normalize_extrude_mode
-    from . import importer
 
     face_mode = normalize_face_mode(face)
     bend_mode = normalize_bend_mode(bend)
@@ -639,34 +735,29 @@ def spawn(entity, *, catalog=None, refresh=False, scale=1.0, target=None, label=
     extrude_mode = normalize_extrude_mode(extrude)
     if face_options:
         normalize_face_options(face_options)  # validate early; template defaults merge in _prepare_build
-    npc_mode = bool(npc)
+    npc_mode = mode != 'mob'
     split_head_flag = (False if npc_mode else None) if try_split_head is None else bool(try_split_head)
     scale = float(scale)
     if not math.isfinite(scale) or scale <= 0:
         raise ValueError('Scale must be positive')
     if conflict_policy not in ('error', 'keep_first'):
         raise ValueError('conflict_policy 须为 error 或 keep_first')
-    if isinstance(target, unreal.Vector):
-        target = (target, False)
-    resolved_spec = None
-    if catalog is not None:
-        resolved_keys = _resolve_keys(catalog, entity)
-        resolved_spec = _prepare_build(catalog, resolved_keys, save_path, name,
-                                       layer_expansion, random_scale, prefer_java, edit_rig, conflict_policy,
-                                       face=face_mode, face_options=face_options, bend=bend_mode,
-                                       bevel=bevel_px, extrude=extrude_mode)
-    else:
-        items = [entity] if isinstance(entity, str) else list(entity)
-        if not items or any(not isinstance(item, str) or not item for item in items):
-            raise ValueError('请选择存在的生物英文 ID 或目录 key')
+    items = [entity] if isinstance(entity, str) else list(entity)
+    if not items or any(not isinstance(item, str) or not item for item in items):
+        raise ValueError('请选择存在的生物英文 ID 或目录 key')
 
-    def operation(job):
-        active_catalog = catalog if catalog is not None else (yield from _load_catalog_step(job, refresh))
-        spec = resolved_spec or _prepare_build(
-            active_catalog, _resolve_keys(active_catalog, entity),
+    def prepare(active_catalog):
+        return _prepare_build(
+            active_catalog, _resolve_keys(active_catalog, items),
             save_path, name, layer_expansion, random_scale, prefer_java, edit_rig, conflict_policy,
             face=face_mode, face_options=face_options, bend=bend_mode, bevel=bevel_px, extrude=extrude_mode,
         )
+
+    resolved_spec = prepare(catalog) if catalog is not None else None
+
+    def operation(job):
+        active_catalog = catalog if catalog is not None else (yield from _load_catalog_step(job, refresh))
+        spec = resolved_spec or prepare(active_catalog)
         npc_anim_set_path = None
         if npc_mode:
             from mineprep.mob import npc as npc_mod
@@ -694,14 +785,39 @@ def spawn(entity, *, catalog=None, refresh=False, scale=1.0, target=None, label=
             use_physics=physics, rebuild_physics=rebuild_physics,
             conflict_policy=conflict_policy, on_conflict=on_conflict,
         )
-        job.progress(str(mineprep.i18n('放置 {name}', 'Placing {name}').format(name=result['name'])))
+        if mode == 'blueprint':
+            job.progress(mineprep.i18n('生成 NPC 蓝图 {name}', 'Creating NPC Blueprint {name}').format(name=names.text(spec['entry'].name)))
+            bp_res = create_built_npc_blueprint(
+                result,
+                folder=spec['folder'],
+                base_name=spec['asset_name'],
+                scale=scale,
+                anim_set=npc_anim_set_path,
+                style=anim_style,
+                require_anim=require_anim,
+                overwrite=overwrite,
+                sync_browser=sync_browser,
+            )
+            return dict(
+                result,
+                npc=True,
+                blueprint=bp_res['blueprint'],
+                blueprint_path=bp_res['path'],
+                blueprint_name=bp_res['name'],
+                blueprint_parent=bp_res['parent'],
+            )
+
+        import unreal
+        from . import importer
+        placement = (target, False) if isinstance(target, unreal.Vector) else target
+        job.progress(mineprep.i18n('放置 {name}', 'Placing {name}').format(name=names.text(spec['entry'].name)))
         if npc_mode:
             actor = place_built_npc(
-                result, placement=target, scale=scale, anim_set=npc_anim_set_path,
+                result, placement=placement, scale=scale, anim_set=npc_anim_set_path,
                 style=anim_style, label=label, require_anim=require_anim,
             )
         else:
-            actor = importer.place(result['mesh'], scale=scale, target=target, head_mesh=result['head_mesh'])
+            actor = importer.place(result['mesh'], scale=scale, target=placement, head_mesh=result['head_mesh'])
             if label is not None:
                 actor.set_actor_label(str(label))
         return dict(result, actor=actor, npc=npc_mode)
@@ -744,8 +860,8 @@ def _build_cem(job, catalog, entries, keys, entry, target, expansion, random_sca
         reserved.add(material_name.casefold())
         path = job.store.skin_path(e.id) if not e.textureless else None
         sources.append((owner, material_name, path))
-    job.progress(str(mineprep.i18n('导入 {name} · {source}', 'Importing {name} · {source}').format(
-        name=names.text(entry.name), source='CEM')))
+    job.progress(mineprep.i18n('导入 {name} · {source}', 'Importing {name} · {source}').format(
+        name=names.text(entry.name), source='CEM'))
     mesh, build_warnings = skeletal.create_assets(entry, catalog.version, target, geo,
                                                   keys=keys, material_sources=sources, bevel=bevel)
     warnings.extend(build_warnings)

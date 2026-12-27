@@ -1,6 +1,6 @@
 # Mineprep 命令行安装脚本（不依赖 Blender）
 # 与 Mineprep_installer.blend 放在同一目录，用系统 Python 即可运行。
-# 当前实验性功能仅支持Windows
+# 含 C++ 的实验性功能（1/2/3）仅支持 Windows + UE5.8
 #
 # 用法:
 #   python Mineprep_installer.py new [目录] [--name 工程名]
@@ -8,15 +8,14 @@
 #   python Mineprep_installer.py -h
 #
 # 参数:
-#   --lite 1|2
-#       安装精简版。1 会跳过源码、运动匹配、音效等少用资源；
-#       2 只保留核心素材（插件贴图、Render，以及名称含 core 的目录）。
-#       省略则装完整内容。若安装包路径带 Lite 且未写本参数，视为 1。
+#   --lite
+#       安装精简版，跳过源码、运动匹配、音效等少用资源（兼容旧写法 --lite 1）。
+#       省略则装完整内容。若安装包路径带 Lite，默认启用精简版。
 #   --crossplatform
 #       同时拷贝 Windows / Mac / Linux 的平台文件。省略则只拷当前系统。
 #   --experimental DIGITS
 #       实验性功能，数字可连写：1 是 C++ 模块，2 是材质参数面板，3 是 VR3D渲染，4 是旧版生物资产。
-#       例如 12、123。4 不包含在推荐的 123 里，需要时再写上，例如 1234。默认关闭。
+#       其中 1/2/3 依赖 C++，仅支持 Windows + UE5.8；4 为纯资产且不包含在推荐的 123 里，需要时再写上，例如 1234。默认关闭。
 #   --ffmpeg <exe>
 #       使用指定的 ffmpeg 可执行文件。省略则用安装包解压出来的版本。
 #   --resource-pack [目录]
@@ -24,9 +23,9 @@
 #       目录不存在或为空时复制默认包；已有内容时直接引用，不覆盖。
 #       不写此选项则继续使用安装包中的资源包。
 #   --gbuffer 0|1
-#       Substrate GBuffer。1 为 Adaptive（默认，画质更好），0 为有限 Blendable（兼容性更好，性能更快）。
+#       Substrate GBuffer。1 为 Adaptive（默认，画质更好），0 为简化的 Blendable（性能更快）。
 #   --preload
-#       启动时在后台预加载资源，运行时更流畅。默认关闭。
+#       启动后在后台异步加载所有资源，减少运行时卡顿。默认关闭。
 #   --optimize
 #       降低默认画质，换取更好性能。默认关闭。
 #   --name NAME
@@ -42,7 +41,7 @@
 #   完整版（功能全开，不含将在 1.0 前移除的旧版生物）:
 #     python Mineprep_installer.py new --experimental 123 --crossplatform --preload --open
 #   精简版（省空间）:
-#     python Mineprep_installer.py new --experimental 12 --lite 1 --optimize --gbuffer 0 --open
+#     python Mineprep_installer.py new --experimental 12 --lite --optimize --gbuffer 0 --open
 #
 # new 若不写目录，默认装到「本仓库上一级 / MC_Startup」。
 # existing 必须指向包含 .uproject 的工程根目录。
@@ -70,7 +69,6 @@ VR3D_DIR = PACKAGE_ROOT / '实验性功能(C++)' / 'MoviePipelineMaskRenderPass'
 LEGACY_DIR = PACKAGE_ROOT / '实验性功能(C++)' / 'LegacyMobs'
 RESOURCE_PACK = PACKAGE_ROOT / 'Blender扩展资源' / 'mc_default'
 FFMPEG_ZIP = MINEPREP_DIR / 'Render' / 'ffmpeg.zip'
-CORE_LIST = ('插件贴图', 'Render')
 HOST = {'win32': 'Win64', 'darwin': 'Mac', 'linux': 'Linux'}.get(sys.platform)
 
 _UE_INI_COMMANDS = '+-!.@*^'
@@ -139,7 +137,7 @@ class Options:
         self.command = ''
         self.dest = ''
         self.name = 'MC_Startup'
-        self.lite = 0
+        self.lite = False
         self.crossplatform = False
         self.experimental = set()
         self.ffmpeg = ''
@@ -150,14 +148,6 @@ class Options:
         self.lang = 'en_US'
         self.dry_run = False
         self.open_project = False
-
-    @property
-    def lite_on(self):
-        return self.lite >= 1
-
-    @property
-    def core_only(self):
-        return self.lite >= 2
 
     @property
     def exp_cpp(self):
@@ -226,11 +216,34 @@ def parse_experimental(value):
     return digits
 
 
-def parse_lite(value):
-    n = int(value)
-    if n not in (1, 2):
-        raise argparse.ArgumentTypeError('use 1 (lite) or 2 (core-only)')
-    return n
+def normalize_lite_argv(args, parser):
+    """Support both `--lite` and legacy `--lite 1`; reject removed `--lite 2`."""
+    out = []
+    i = 0
+    while i < len(args):
+        arg = args[i]
+        if arg == '--':
+            out.extend(args[i:])
+            break
+        if arg == '--lite':
+            out.append(arg)
+            if i + 1 < len(args) and args[i + 1] == '1':
+                i += 2
+                continue
+            if i + 1 < len(args) and args[i + 1] == '2':
+                parser.error('argument --lite: level 2 (core-only) has been removed; use --lite')
+        elif arg.startswith('--lite='):
+            val = arg.split('=', 1)[1]
+            if val == '1':
+                out.append('--lite')
+            elif val == '2':
+                parser.error('argument --lite: level 2 (core-only) has been removed; use --lite')
+            else:
+                parser.error(f'argument --lite: unexpected value {val!r}; use --lite')
+        else:
+            out.append(arg)
+        i += 1
+    return out
 
 
 def parse_gbuffer(value):
@@ -380,7 +393,7 @@ def merge_ue_ini_arrays_text(text, arrays):
 
 
 def write_gasp_config(dest, startup_dir):
-    # MC_Startup owns the declarations; installers only merge these three arrays.
+    # MC_Startup owns the declarations; installers merge GASP arrays and Config/Tags/*.ini.
     cfg, template = Path(dest) / 'Config', Path(startup_dir) / 'Config'
     sections = (
         ('DefaultEngine.ini', '/Script/Engine.DataDrivenConsoleVariableSettings',
@@ -396,6 +409,18 @@ def write_gasp_config(dest, startup_dir):
         }}
         sets = {section: {'ImportTagsFromConfig': 'True'}} if filename == 'DefaultGameplayTags.ini' else None
         patch_ue_ini(cfg / filename, sets, arrays=arrays)
+    tags_dir = template / 'Tags'
+    if tags_dir.is_dir():
+        section = '/Script/GameplayTags.GameplayTagsList'
+        keys = {'GameplayTagList': 'Tag', 'GameplayTagRedirects': 'OldTagName'}
+        for src in sorted(tags_dir.rglob('*.ini')):
+            source = src.read_text(encoding='utf-8-sig')
+            arrays = {section: {
+                key: (identity, _ue_ini_array_values(source, section, key))
+                for key, identity in keys.items()
+            }}
+            if any(entries for _, entries in arrays[section].values()):
+                patch_ue_ini(cfg / 'Tags' / src.relative_to(tags_dir), arrays=arrays)
 
 
 def patch_ue_ini_text(text, sets=None, removes=None, arrays=None):
@@ -467,40 +492,55 @@ def patch_ue_ini_text(text, sets=None, removes=None, arrays=None):
 def patch_ue_ini(path, sets=None, removes=None, arrays=None):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    text = path.read_text(encoding='utf-8') if path.exists() else ''
+    text = path.read_text(encoding='utf-8-sig') if path.exists() else ''
     path.write_text(patch_ue_ini_text(text, sets, removes, arrays), encoding='utf-8')
     return path
 
 
 def merge_ffmpeg_zip():
-    part1 = Path(str(FFMPEG_ZIP) + '.001')
-    if not part1.is_file() or FFMPEG_ZIP.is_file():
+    parts = []
+    i = 1
+    while True:
+        part = Path(str(FFMPEG_ZIP) + f'.{i:03d}')
+        if not part.is_file():
+            break
+        parts.append(part)
+        i += 1
+    if not parts:
+        return
+    expected = sum(p.stat().st_size for p in parts)
+    if FFMPEG_ZIP.is_file() and FFMPEG_ZIP.stat().st_size == expected:
         return
     print(TEXTS[detect_lang()]['merge_zip'])
     with FFMPEG_ZIP.open('wb') as output:
-        i = 1
-        while True:
-            part = Path(str(FFMPEG_ZIP) + f'.{i:03d}')
-            if not part.is_file():
-                break
+        for part in parts:
             output.write(part.read_bytes())
-            i += 1
     print(TEXTS[detect_lang()]['merged'])
 
 
 def extract_ffmpeg_zip():
-    extracted = FFMPEG_ZIP.with_suffix('')
-    if extracted.exists() or not FFMPEG_ZIP.is_file():
+    if not FFMPEG_ZIP.is_file():
         return
     with zipfile.ZipFile(FFMPEG_ZIP, 'r') as zf:
+        infos = [info for info in zf.infolist() if not info.is_dir()]
+        if infos and all(
+            (FFMPEG_ZIP.parent / info.filename).is_file()
+            and (FFMPEG_ZIP.parent / info.filename).stat().st_size == info.file_size
+            for info in infos
+        ):
+            return
         zf.extractall(FFMPEG_ZIP.parent)
 
 
 def skip_names(opt):
     skip = {'ffmpeg.zip.001', 'ffmpeg.zip.002'}
-    if not opt.crossplatform and HOST:
-        skip.update({'Win64', 'Mac', 'Linux'} - {HOST})
-    if opt.lite_on:
+    if not opt.crossplatform:
+        if HOST:
+            skip.update({'Win64', 'Mac', 'Linux'} - {HOST})
+        skip.add('ffmpeg.zip')
+    if opt.ffmpeg:
+        skip.add('ffmpeg.zip')
+    if opt.lite:
         skip.update({'Mover', '音效', 'ffmpeg.zip', 'whisper', 'Source'})
     if HOST and HOST != 'Win64':
         skip.add('MC_物理交互绑定.uasset')
@@ -512,31 +552,6 @@ def skip_bundled_ffmpeg(opt, path):
     if not opt.ffmpeg or not bundled:
         return False
     return os.path.normcase(os.path.normpath(path)) == os.path.normcase(str(bundled))
-
-
-def contains_core_folder(path):
-    try:
-        for entry in os.scandir(path):
-            if entry.is_dir(follow_symlinks=False):
-                if 'core' in entry.name.lower() or contains_core_folder(entry.path):
-                    return True
-    except (PermissionError, FileNotFoundError):
-        pass
-    return False
-
-
-def mineprep_policy(path):
-    rel = os.path.relpath(path, str(MINEPREP_DIR))
-    if rel == '.':
-        return 'root'
-    parts = rel.split(os.sep)
-    if parts[0] in CORE_LIST:
-        return 'keep'
-    if any('core' in part.lower() for part in parts):
-        return 'keep'
-    if contains_core_folder(path):
-        return 'traverse'
-    return 'skip'
 
 
 def ignore_general(opt):
@@ -561,26 +576,6 @@ def ignore_mineprep(opt):
             if skip_bundled_ffmpeg(opt, item_path):
                 ignored.add(item)
                 print(f'[ffmpeg] {item_path}')
-        if not opt.core_only:
-            return ignored
-        policy = mineprep_policy(directory)
-        for item in contents:
-            if item in ignored:
-                continue
-            item_path = os.path.join(directory, item)
-            if policy == 'root':
-                keep = os.path.isfile(item_path) or item in CORE_LIST
-                if not keep and os.path.isdir(item_path):
-                    keep = contains_core_folder(item_path)
-            elif policy == 'keep':
-                keep = True
-            elif policy == 'traverse':
-                keep = os.path.isdir(item_path) and mineprep_policy(item_path) != 'skip'
-            else:
-                keep = False
-            if not keep:
-                ignored.add(item)
-                print(f'[core_only] {item_path}')
         return ignored
 
     return _ignore
@@ -603,22 +598,10 @@ def dir_size(path, skip):
 
 def mineprep_dir_size(path, opt, skip):
     total = 0
-    policy = mineprep_policy(path) if opt.core_only else 'keep'
     try:
         for entry in os.scandir(path):
             if entry.name in skip or skip_bundled_ffmpeg(opt, entry.path):
                 continue
-            if policy == 'root':
-                keep = entry.is_file(follow_symlinks=False) or entry.name in CORE_LIST
-                if not keep and entry.is_dir(follow_symlinks=False):
-                    keep = contains_core_folder(entry.path)
-                if not keep:
-                    continue
-            elif policy == 'traverse':
-                if entry.is_file(follow_symlinks=False):
-                    continue
-                if mineprep_policy(entry.path) == 'skip':
-                    continue
             if entry.is_dir(follow_symlinks=False):
                 total += mineprep_dir_size(entry.path, opt, skip)
             else:
@@ -646,6 +629,39 @@ def resource_pack_plan(opt):
     return target, not target.exists() or not any(target.iterdir())
 
 
+def pending_ffmpeg_size(opt, skip):
+    """Account for ffmpeg files not yet merged/extracted during --dry-run."""
+    delta = 0
+    parts = []
+    i = 1
+    while True:
+        part = Path(str(FFMPEG_ZIP) + f'.{i:03d}')
+        if not part.is_file():
+            break
+        parts.append(part)
+        i += 1
+    if parts and 'ffmpeg.zip' not in skip:
+        expected = sum(p.stat().st_size for p in parts)
+        existing = FFMPEG_ZIP.stat().st_size if FFMPEG_ZIP.is_file() else 0
+        delta += expected - existing
+    if FFMPEG_ZIP.is_file():
+        try:
+            with zipfile.ZipFile(FFMPEG_ZIP, 'r') as zf:
+                for info in zf.infolist():
+                    if info.is_dir():
+                        continue
+                    target = FFMPEG_ZIP.parent / info.filename
+                    if any(part in skip for part in Path(info.filename).parts):
+                        continue
+                    if skip_bundled_ffmpeg(opt, str(target)):
+                        continue
+                    existing = target.stat().st_size if target.is_file() else 0
+                    delta += info.file_size - existing
+        except zipfile.BadZipFile:
+            pass
+    return delta
+
+
 def estimate_size(opt):
     skip = skip_names(opt)
     total = 0
@@ -654,6 +670,7 @@ def estimate_size(opt):
     else:
         total += dir_size(str(STARTUP_PLUGIN), skip)
     total += mineprep_dir_size(str(MINEPREP_DIR), opt, skip)
+    total += pending_ffmpeg_size(opt, skip)
     if opt.exp_cpp:
         total += dir_size(str(EXP_DIR), skip)
     else:
@@ -891,7 +908,7 @@ def print_plan(opt):
     print(f'  dest          {opt.dest}')
     if opt.command == 'new':
         print(f'  name          {opt.name}')
-    print(f'  lite          {opt.lite or 0}')
+    print(f'  lite          {opt.lite}')
     print(f'  crossplatform {opt.crossplatform}')
     print(f'  experimental  {"".join(sorted(opt.experimental)) or 0}')
     print(f'  gbuffer       {opt.gbuffer}')
@@ -906,13 +923,13 @@ def print_plan(opt):
 
 
 def add_shared_flags(parser):
-    parser.add_argument('--lite', type=parse_lite, metavar='1|2',
-                        help='1=lite, 2=core-only')
+    parser.add_argument('--lite', action='store_true',
+                        help='install lite version (also accepts legacy --lite 1)')
     parser.add_argument('--crossplatform', action='store_true',
                         help='copy Win64/Mac/Linux binaries')
     parser.add_argument('--experimental', type=parse_experimental, default='0',
                         metavar='DIGITS',
-                        help='1=C++ 2=material 3=VR 4=legacy mobs; 4 is not in the recommended 123 (default off)')
+                        help='1=C++ 2=material 3=VR (Windows + UE5.8 only) 4=legacy mobs (not in recommended 123; default off)')
     parser.add_argument('--ffmpeg', default='', metavar='EXE',
                         help='external ffmpeg executable')
     parser.add_argument('--resource-pack', nargs='?', const='', default=None, metavar='DIR',
@@ -920,7 +937,8 @@ def add_shared_flags(parser):
                              'copy default pack only when the directory is missing or empty')
     parser.add_argument('--gbuffer', type=parse_gbuffer, default=1, metavar='0|1',
                         help='0=blendable, 1=adaptive (default 1)')
-    parser.add_argument('--preload', action='store_true', help='enable memory preload')
+    parser.add_argument('--preload', action='store_true',
+                        help='async load all assets in background on startup')
     parser.add_argument('--optimize', action='store_true', help='lower default quality')
     parser.add_argument('--lang', choices=('zh_CN', 'en_US', 'zh_TW'), default='',
                         help='UI language')
@@ -966,10 +984,7 @@ def options_from_args(args):
     opt.lang = args.lang or detect_lang()
     opt.dry_run = args.dry_run
     opt.open_project = args.open_project
-    if args.lite:
-        opt.lite = args.lite
-    elif 'Lite' in PACKAGE_ROOT.name:
-        opt.lite = 1
+    opt.lite = bool(args.lite or 'Lite' in PACKAGE_ROOT.name)
     if opt.command == 'new' and not opt.dest:
         opt.dest = str((PACKAGE_ROOT.parent / 'MC_Startup').resolve())
     return opt
@@ -980,7 +995,7 @@ def run(argv):
     if ran_without_args(argv):
         print(usage_comment_block())
         return 0
-    args = parser.parse_args(argv[1:])
+    args = parser.parse_args(normalize_lite_argv(argv[1:], parser))
     if not args.command:
         parser.print_help()
         return 2

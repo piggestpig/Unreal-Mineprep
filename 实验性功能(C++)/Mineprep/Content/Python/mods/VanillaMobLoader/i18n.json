@@ -2,37 +2,34 @@
   "VanillaMobLoader": {
     "缺少本地 Java GLB": {
       "zh": "缺少本地 Java GLB",
-      "en": "Local Java GLB missing"
+      "en": "Local Java GLB missing",
+      "zh-Hant": "缺少本機 Java GLB",
+      "zh-Hant-HK": "缺少本地 Java GLB"
     },
     "准备 {name} · {source}": {
       "zh": "准备 {name} · {source}",
       "en": "Preparing {name} · {source}",
-      "zh-Hant": "準備 {name} · {source}",
-      "zh-Hant-HK": "準備 {name} · {source}"
+      "zh-Hant": "準備 {name} · {source}"
     },
     "导入 {name} · {source}": {
       "zh": "导入 {name} · {source}",
       "en": "Importing {name} · {source}",
-      "zh-Hant": "匯入 {name} · {source}",
-      "zh-Hant-HK": "匯入 {name} · {source}"
+      "zh-Hant": "匯入 {name} · {source}"
     },
     "names.baby": {
       "en": "Baby {name}",
       "zh": "幼年{name}",
-      "zh-Hant": "幼年{name}",
-      "zh-Hant-HK": "幼年{name}"
+      "zh-Hant": "幼年{name}"
     },
     "names.saddle": {
       "en": "{name} Saddle",
       "zh": "{name}鞍",
-      "zh-Hant": "{name}鞍",
-      "zh-Hant-HK": "{name}鞍"
+      "zh-Hant": "{name}鞍"
     },
     "names.armor": {
       "en": "{name} Armor",
       "zh": "{name}铠",
-      "zh-Hant": "{name}鎧",
-      "zh-Hant-HK": "{name}鎧"
+      "zh-Hant": "{name}鎧"
     },
     "names.collar": {
       "en": "{name} Collar",
@@ -43,140 +40,117 @@
     "names.decor": {
       "en": "{name} Decor",
       "zh": "{name}装饰",
-      "zh-Hant": "{name}裝飾",
-      "zh-Hant-HK": "{name}裝飾"
+      "zh-Hant": "{name}裝飾"
     },
     "names.wool": {
       "en": "{name} Wool",
       "zh": "{name}的羊毛",
-      "zh-Hant": "{name}的羊毛",
-      "zh-Hant-HK": "{name}的羊毛"
+      "zh-Hant": "{name}的羊毛"
     },
     "names.wool_undercoat": {
       "en": "{name} Wool Undercoat",
       "zh": "{name}的羊毛底绒",
-      "zh-Hant": "{name}的羊毛底絨",
-      "zh-Hant-HK": "{name}的羊毛底絨"
+      "zh-Hant": "{name}的羊毛底絨"
     },
     "names.sheep_wool": {
       "en": "Sheep Wool",
       "zh": "羊毛",
-      "zh-Hant": "羊毛",
-      "zh-Hant-HK": "羊毛"
+      "zh-Hant": "羊毛"
     },
     "names.sheep_wool_undercoat": {
       "en": "Sheep Wool Undercoat",
       "zh": "羊毛底绒",
-      "zh-Hant": "羊毛底絨",
-      "zh-Hant-HK": "羊毛底絨"
+      "zh-Hant": "羊毛底絨"
     },
     "names.tag.outer": {
       "en": "{name} [Outer]",
       "zh": "{name} [外层]",
-      "zh-Hant": "{name} [外層]",
-      "zh-Hant-HK": "{name} [外層]"
+      "zh-Hant": "{name} [外層]"
     },
     "names.tag.inner": {
       "en": "{name} [Inner]",
       "zh": "{name} [内层]",
-      "zh-Hant": "{name} [內層]",
-      "zh-Hant-HK": "{name} [內層]"
+      "zh-Hant": "{name} [內層]"
     },
     "names.tag.patch": {
       "en": "{name} [Patch]",
       "zh": "{name} [补丁]",
-      "zh-Hant": "{name} [補丁]",
-      "zh-Hant-HK": "{name} [補丁]"
+      "zh-Hant": "{name} [補丁]"
     },
     "names.tag.left": {
       "en": "{name} [Left]",
       "zh": "{name} [左]",
-      "zh-Hant": "{name} [左]",
-      "zh-Hant-HK": "{name} [左]"
+      "zh-Hant": "{name} [左]"
     },
     "names.tag.right": {
       "en": "{name} [Right]",
       "zh": "{name} [右]",
-      "zh-Hant": "{name} [右]",
-      "zh-Hant-HK": "{name} [右]"
+      "zh-Hant": "{name} [右]"
     },
     "names.tag.small": {
       "en": "{name} [Small]",
       "zh": "{name} [小]",
-      "zh-Hant": "{name} [小]",
-      "zh-Hant-HK": "{name} [小]"
+      "zh-Hant": "{name} [小]"
     },
     "names.tag.medium": {
       "en": "{name} [Medium]",
       "zh": "{name} [中]",
-      "zh-Hant": "{name} [中]",
-      "zh-Hant-HK": "{name} [中]"
+      "zh-Hant": "{name} [中]"
     },
     "names.tag.large": {
       "en": "{name} [Large]",
       "zh": "{name} [大]",
-      "zh-Hant": "{name} [大]",
-      "zh-Hant-HK": "{name} [大]"
+      "zh-Hant": "{name} [大]"
     },
     "names.tag.pattern": {
       "en": "{name} [Pattern]",
       "zh": "{name} [花纹]",
-      "zh-Hant": "{name} [花紋]",
-      "zh-Hant-HK": "{name} [花紋]"
+      "zh-Hant": "{name} [花紋]"
     },
     "names.tag.screen": {
       "en": "{name} [Screen]",
       "zh": "{name} [界面]",
-      "zh-Hant": "{name} [介面]",
-      "zh-Hant-HK": "{name} [介面]"
+      "zh-Hant": "{name} [介面]"
     },
     "names.tag.shoulder": {
       "en": "{name} [Shoulder]",
       "zh": "{name} [肩上]",
-      "zh-Hant": "{name} [肩上]",
-      "zh-Hant-HK": "{name} [肩上]"
+      "zh-Hant": "{name} [肩上]"
     },
     "names.tag.slim": {
       "en": "{name} [Slim]",
       "zh": "{name} [纤细]",
-      "zh-Hant": "{name} [纖細]",
-      "zh-Hant-HK": "{name} [纖細]"
+      "zh-Hant": "{name} [纖細]"
     },
     "names.tag.ghost": {
       "en": "{name} [Ghost]",
       "zh": "{name} [虚影]",
-      "zh-Hant": "{name} [虛影]",
-      "zh-Hant-HK": "{name} [虛影]"
+      "zh-Hant": "{name} [虛影]"
     },
     "names.tag.layer_2": {
       "en": "{name} [Layer 2]",
       "zh": "{name} [第2层]",
-      "zh-Hant": "{name} [第2層]",
-      "zh-Hant-HK": "{name} [第2層]"
+      "zh-Hant": "{name} [第2層]"
     },
     "names.tag.old_uv": {
       "en": "{name} [Old UV]",
       "zh": "{name} [旧UV]",
-      "zh-Hant": "{name} [舊UV]",
-      "zh-Hant-HK": "{name} [舊UV]"
+      "zh-Hant": "{name} [舊UV]"
     },
     "names.tag.double": {
       "en": "{name} [Double]",
       "zh": "{name} [大型]",
-      "zh-Hant": "{name} [大型]",
-      "zh-Hant-HK": "{name} [大型]"
+      "zh-Hant": "{name} [大型]"
     },
     "names.tag.destroy_stages": {
       "en": "{name} [Destroy Stages]",
       "zh": "{name} [破坏阶段]",
-      "zh-Hant": "{name} [破壞階段]",
-      "zh-Hant-HK": "{name} [破壞階段]"
+      "zh-Hant": "{name} [破壞階段]"
     },
     "names.tag.mushrooms": {
       "en": "{name} [Mushrooms]",
       "zh": "{name} [蘑菇]",
-      "zh-Hant": "{name} [蘑菇]",
-      "zh-Hant-HK": "{name} [蘑菇]"
+      "zh-Hant": "{name} [蘑菇]"
     },
     "names.tag.collar": {
       "en": "{name} [Collar]",
@@ -187,14 +161,12 @@
     "names.tag.wool": {
       "en": "{name} [Wool]",
       "zh": "{name} [羊毛]",
-      "zh-Hant": "{name} [羊毛]",
-      "zh-Hant-HK": "{name} [羊毛]"
+      "zh-Hant": "{name} [羊毛]"
     },
     "names.tag.decor": {
       "en": "{name} [Decor]",
       "zh": "{name} [装饰]",
-      "zh-Hant": "{name} [裝飾]",
-      "zh-Hant-HK": "{name} [裝飾]"
+      "zh-Hant": "{name} [裝飾]"
     },
     "LoaderOptions.TrySplitHead": {
       "en": "Try Head/Body Split",
@@ -301,17 +273,6 @@
       "en": "Browse, import, and place vanilla Minecraft mobs",
       "zh-Hant": "瀏覽、匯入並放置 Minecraft 原版生物模型"
     },
-    "请启用 Geometry Script 插件": {
-      "zh": "请启用 Geometry Script 插件",
-      "en": "Enable the Geometry Script plugin",
-      "zh-Hant": "請啟用 Geometry Script 外掛",
-      "zh-Hant-HK": "請啟用 Geometry Script 插件"
-    },
-    "模板材质缺少“纹理贴图”参数": {
-      "zh": "模板材质缺少“纹理贴图”参数",
-      "en": "Template material has no skin texture parameter",
-      "zh-Hant": "範本材質缺少「紋理貼圖」參數"
-    },
     "未包含皮肤贴图，已使用默认材质": {
       "zh": "未包含皮肤贴图，已使用默认材质",
       "en": "No skin texture; assigned default material",
@@ -327,44 +288,15 @@
       "en": "Place Vanilla Mob",
       "zh-Hant": "放置原版生物"
     },
-    "找不到模板材质：": {
-      "zh": "找不到模板材质：",
-      "en": "Missing template material: ",
-      "zh-Hant": "找不到範本材質："
-    },
-    "目标资产的生物组合不同，请点击“重新导入生物”或更换保存名称": {
-      "zh": "目标资产的生物组合不同，请点击“重新导入生物”或更换保存名称",
-      "en": "Existing asset uses a different mob combination; reimport or change the save name",
-      "zh-Hant": "目標資產的生物組合不同，請點擊「重新匯入生物」或更換儲存名稱"
-    },
     "皮肤 PNG 导入失败": {
       "zh": "皮肤 PNG 导入失败",
       "en": "Skin PNG import failed",
       "zh-Hant": "皮膚 PNG 匯入失敗"
     },
-    "目标目录存在冲突资产，未覆盖：": {
-      "zh": "目标目录存在冲突资产，未覆盖：",
-      "en": "Conflicting assets; nothing overwritten: ",
-      "zh-Hant": "目標目錄存在衝突資產，未覆蓋："
-    },
-    "目标资产名称被占用：": {
-      "zh": "目标资产名称被占用：",
-      "en": "Asset name is occupied: ",
-      "zh-Hant": "目標資產名稱已被使用："
-    },
-    "存在未完成的资产，请先在内容浏览器检查：": {
-      "zh": "存在未完成的资产，请先在内容浏览器检查：",
-      "en": "Inspect the incomplete asset in the Content Browser: ",
-      "zh-Hant": "存在未完成的資產，請先在內容瀏覽器檢查："
-    },
-    "目标路径被外部资产占用：": {
-      "zh": "目标路径被外部资产占用：",
-      "en": "Foreign asset at destination: ",
-      "zh-Hant": "目標路徑已有外部資產："
-    },
     "全部": {
       "zh": "全部",
-      "en": "All"
+      "en": "All",
+      "zh-Hant": "全部"
     },
     "常规": {
       "zh": "常规",
@@ -391,15 +323,11 @@
       "en": "Unsupported",
       "zh-Hant": "不支援"
     },
-    "*需要联网下载资源，模型来自 Blockbench CEM Template Loader\n 按住Shift进行多选，按顺序组合模型": {
-      "zh": "*需要联网下载资源，模型来自 Blockbench CEM Template Loader\n 按住Shift进行多选，按顺序组合模型",
-      "en": "*Internet required to download resources from Blockbench CEM Template Loader\n Hold Shift to select multiple mobs and combine them in order",
-      "zh-Hant": "*需要連線下載資源，模型來自 Blockbench CEM Template Loader\n 按住 Shift 可多選，依順序組合模型"
-    },
     "浏览 CEM 目录，可优先导入本地 Java GLB。刷新资源需要联网。\n 按住 Shift 多选，按顺序组合 CEM 模型。": {
       "zh": "浏览 CEM 目录，可优先导入本地 Java GLB。刷新资源需要联网。\n 按住 Shift 多选，按顺序组合 CEM 模型。",
       "en": "Browse the CEM catalog and optionally prefer local Java GLBs. Refreshing requires internet.\n Hold Shift to combine CEM models in selection order.",
-      "zh-Hant": "瀏覽 CEM 目錄，可優先匯入本機 Java GLB。重新整理資源需要連線。\n 按住 Shift 多選，依順序組合 CEM 模型。"
+      "zh-Hant": "瀏覽 CEM 目錄，可優先匯入本機 Java GLB。重新整理資源需要連線。\n 按住 Shift 多選，依順序組合 CEM 模型。",
+      "zh-Hant-HK": "瀏覽 CEM 目錄，可優先匯入本地 Java GLB。刷新資源需要連線。\n 按住 Shift 多選，依順序組合 CEM 模型。"
     },
     "刷新资源": {
       "zh": "刷新资源",
@@ -409,7 +337,8 @@
     },
     "清除": {
       "zh": "清除",
-      "en": "Clear"
+      "en": "Clear",
+      "zh-Hant": "清除"
     },
     "放置生物": {
       "zh": "放置生物",
@@ -500,10 +429,9 @@
       "en": "Parent: {name}",
       "zh-Hant": "父範本：{name}"
     },
-    "加载失败：": {
-      "zh": "加载失败：",
-      "en": "Import failed: ",
-      "zh-Hant": "載入失敗："
+    "读取生物目录": {
+      "zh": "读取生物目录",
+      "en": "Reading mob catalog"
     },
     "资源下载较慢，正在继续等待…": {
       "zh": "资源下载较慢，正在继续等待…",
@@ -512,7 +440,8 @@
     },
     "已取消": {
       "zh": "已取消",
-      "en": "Cancelled"
+      "en": "Cancelled",
+      "zh-Hant": "已取消"
     },
     "刷新停止，请重试": {
       "zh": "刷新停止，请重试",
@@ -524,14 +453,6 @@
       "zh": "继续运行将使用主模型的骨骼，忽略后续多选模型的冲突骨骼。",
       "en": "Continue to keep the first selected bone definitions and ignore later conflicting bones.",
       "zh-Hant": "繼續執行將使用主要模型的骨骼，忽略後續選取模型中有衝突的骨骼。"
-    },
-    "已更新：": {
-      "zh": "已更新：",
-      "en": "Updated: "
-    },
-    "已放置：": {
-      "zh": "已放置：",
-      "en": "Placed: "
     },
     "仅使用主皮肤": {
       "zh": "仅使用主皮肤",
@@ -555,7 +476,8 @@
     },
     "放置 {name}": {
       "zh": "放置 {name}",
-      "en": "Placing {name}"
+      "en": "Placing {name}",
+      "zh-Hant": "放置 {name}"
     },
     "目标资产的条目不同，请更换保存名称": {
       "zh": "目标资产的条目不同，请更换保存名称",
@@ -581,7 +503,8 @@
     "LoaderOptions.CustomFaceParams": {
       "en": "Override Face Parameters",
       "zh": "覆写表情参数",
-      "zh-Hant": "覆寫表情參數"
+      "zh-Hant": "覆寫表情參數",
+      "_native": "en"
     },
     "LoaderOptions.CustomFaceParams.tooltip": {
       "zh": "勾选后使用下方自定义参数覆盖表情模板默认值；取消勾选则沿用模板默认参数（如大眼模板的眉毛高度与眨眼联动）",
@@ -591,7 +514,8 @@
     "LoaderOptions.EyeDepth": {
       "en": "Eye Depth",
       "zh": "眼窝深度",
-      "zh-Hant": "眼窩深度"
+      "zh-Hant": "眼窩深度",
+      "_native": "en"
     },
     "LoaderOptions.EyeDepth.tooltip": {
       "zh": "3D 表情眼窝内凹深度（MC 像素单位，1 像素 = 6.25 cm）",
@@ -601,7 +525,8 @@
     "LoaderOptions.MouthDepth": {
       "en": "Mouth Depth",
       "zh": "口腔深度",
-      "zh-Hant": "口腔深度"
+      "zh-Hant": "口腔深度",
+      "_native": "en"
     },
     "LoaderOptions.MouthDepth.tooltip": {
       "zh": "3D 表情口腔内凹深度（MC 像素单位，1 像素 = 6.25 cm）",
@@ -611,7 +536,8 @@
     "LoaderOptions.BrowThickness": {
       "en": "Brow Thickness",
       "zh": "眉毛厚度",
-      "zh-Hant": "眉毛厚度"
+      "zh-Hant": "眉毛厚度",
+      "_native": "en"
     },
     "LoaderOptions.BrowThickness.tooltip": {
       "zh": "3D 表情眉毛前凸厚度（MC 像素单位，0 为不凸起）",
@@ -621,7 +547,8 @@
     "LoaderOptions.BrowHeight": {
       "en": "Brow Height",
       "zh": "眉毛粗细",
-      "zh-Hant": "眉毛粗細"
+      "zh-Hant": "眉毛粗細",
+      "_native": "en"
     },
     "LoaderOptions.BrowHeight.tooltip": {
       "zh": "3D 表情眉毛粗细高度（MC 像素单位）",
@@ -631,7 +558,8 @@
     "LoaderOptions.UseTeeth": {
       "en": "3D Mouth Teeth",
       "zh": "生成牙齿",
-      "zh-Hant": "生成牙齒"
+      "zh-Hant": "生成牙齒",
+      "_native": "en"
     },
     "LoaderOptions.UseTeeth.tooltip": {
       "zh": "3D 表情张嘴时生成上排牙齿；关闭则为纯深色口腔（默认关闭，更贴近常见 MC 动画）",
@@ -641,7 +569,8 @@
     "LoaderOptions.MouthCavityColor": {
       "en": "Mouth Cavity Color",
       "zh": "口腔颜色",
-      "zh-Hant": "口腔顏色"
+      "zh-Hant": "口腔顏色",
+      "_native": "en"
     },
     "LoaderOptions.MouthCavityColor.tooltip": {
       "zh": "3D 表情口腔内部颜色（默认深黑，导入后也可在材质实例中随时调整）",
@@ -651,7 +580,8 @@
     "LoaderOptions.BrowFollowBlink": {
       "en": "Blink Moves Brows",
       "zh": "眨眼带动眉毛",
-      "zh-Hant": "眨眼帶動眉毛"
+      "zh-Hant": "眨眼帶動眉毛",
+      "_native": "en"
     },
     "LoaderOptions.BrowFollowBlink.tooltip": {
       "zh": "眨眼时带动眉毛完整下移一格；关闭则与眨眼完全解耦，由 face_brow_y 独立控制",
@@ -675,7 +605,8 @@
     },
     "平滑": {
       "zh": "平滑",
-      "en": "Smooth"
+      "en": "Smooth",
+      "zh-Hant": "平滑"
     },
     "分段": {
       "zh": "分段",
@@ -699,103 +630,166 @@
     },
     "放置NPC": {
       "zh": "放置NPC",
-      "en": "Place NPC"
+      "en": "Place NPC",
+      "zh-Hant": "放置 NPC"
     },
     "默认风格": {
       "zh": "默认风格",
-      "en": "Default Style"
+      "en": "Default Style",
+      "zh-Hant": "預設風格"
     },
     "原版风格": {
       "zh": "原版风格",
-      "en": "Vanilla Style"
+      "en": "Vanilla Style",
+      "zh-Hant": "原版風格"
     },
     "宣传片风格": {
       "zh": "宣传片风格",
-      "en": "Trailer Style"
+      "en": "Trailer Style",
+      "zh-Hant": "宣傳片風格"
     },
     "动捕风格": {
       "zh": "动捕风格",
-      "en": "Mocap Style"
-    },
-    "动作：{name}": {
-      "zh": "动作：{name}",
-      "en": "Anim: {name}"
+      "en": "Mocap Style",
+      "zh-Hant": "動捕風格"
     },
     "仅支持单个生物": {
       "zh": "仅支持单个生物",
-      "en": "Single mob only"
-    },
-    "非生物不可放NPC": {
-      "zh": "非生物不可放NPC",
-      "en": "Not a mob"
+      "en": "Single mob only",
+      "zh-Hant": "僅支援單一生物"
     },
     "需开启层级骨架": {
       "zh": "需开启层级骨架",
-      "en": "Needs Java rig"
-    },
-    "暂无NPC动画": {
-      "zh": "暂无NPC动画",
-      "en": "No NPC anim"
-    },
-    "不可作为NPC": {
-      "zh": "不可作为NPC",
-      "en": "NPC unavailable"
+      "en": "Needs Java rig",
+      "zh-Hant": "需開啟階層骨架",
+      "zh-Hant-HK": "需打開階層骨架"
     },
     "复用内置生物库 · {name}": {
       "zh": "复用内置生物库 · {name}",
-      "en": "Reusing built-in library · {name}"
+      "en": "Reusing built-in library · {name}",
+      "zh-Hant": "重用內建生物庫 · {name}",
+      "zh-Hant-HK": "重用內置生物庫 · {name}"
     },
     "内置生物库": {
       "zh": "内置生物库",
-      "en": "Built-in Library"
-    },
-    "资产：复用内置库 ({name})": {
-      "zh": "资产：复用内置库 ({name})",
-      "en": "Asset: Built-in ({name})"
-    },
-    "资产：将导入新模型 ({name})": {
-      "zh": "资产：将导入新模型 ({name})",
-      "en": "Asset: Will import ({name})"
+      "en": "Built-in Library",
+      "zh-Hant": "內建生物庫",
+      "zh-Hant-HK": "內置生物庫"
     },
     "复用内置库 ({name})": {
       "zh": "复用内置库 ({name})",
-      "en": "Reuse built-in ({name})"
+      "en": "Reuse built-in ({name})",
+      "zh-Hant": "重用內建庫 ({name})",
+      "zh-Hant-HK": "重用內置庫 ({name})"
     },
     "NPC动作：{name}": {
       "zh": "NPC动作：{name}",
-      "en": "NPC Anim: {name}"
+      "en": "NPC Anim: {name}",
+      "zh-Hant": "NPC 動作：{name}"
     },
     "非生物": {
       "zh": "非生物",
-      "en": "Not a mob"
+      "en": "Not a mob",
+      "zh-Hant": "非生物"
     },
     "暂无动画": {
       "zh": "暂无动画",
-      "en": "No anim"
+      "en": "No anim",
+      "zh-Hant": "暫無動畫"
     },
     "不可用": {
       "zh": "不可用",
-      "en": "Unavailable"
+      "en": "Unavailable",
+      "zh-Hant": "無法使用"
     },
     "不可放NPC：{reason}": {
       "zh": "不可放NPC：{reason}",
-      "en": "NPC unavailable: {reason}"
+      "en": "NPC unavailable: {reason}",
+      "zh-Hant": "無法放置 NPC：{reason}"
     },
     "将导入新模型 ({name})": {
       "zh": "将导入新模型 ({name})",
-      "en": "Will import ({name})"
+      "en": "Will import ({name})",
+      "zh-Hant": "將匯入新模型 ({name})"
     },
     "已放置：{name} ({asset})": {
       "zh": "已放置：{name} ({asset})",
-      "en": "Placed: {name} ({asset})"
+      "en": "Placed: {name} ({asset})",
+      "zh-Hant": "已放置：{name} ({asset})"
+    },
+    "生成蓝图": {
+      "zh": "生成蓝图",
+      "en": "Create Blueprint",
+      "zh-Hant": "產生 NPC 藍圖",
+      "zh-Hant-HK": "生成 NPC 藍圖"
+    },
+    "生成 NPC 蓝图 {name}": {
+      "zh": "生成 NPC 蓝图 {name}",
+      "en": "Creating NPC Blueprint {name}",
+      "zh-Hant": "產生 NPC 藍圖 {name}",
+      "zh-Hant-HK": "生成 NPC 藍圖 {name}"
+    },
+    "已生成NPC蓝图：{name} ({asset})": {
+      "zh": "已生成NPC蓝图：{name} ({asset})",
+      "en": "Created NPC Blueprint: {name} ({asset})",
+      "zh-Hant": "已產生 NPC 藍圖：{name} ({asset})",
+      "zh-Hant-HK": "已生成 NPC 藍圖：{name} ({asset})"
     },
     "mod_info.Name": {
       "zh": "MC原版生物加载器",
-      "en": "Vanilla Mob Loader"
+      "en": "Vanilla Mob Loader",
+      "zh-Hant": "MC 原版生物載入器"
     },
     "mod_info.Description": {
       "zh": "浏览、导入并放置 Minecraft 原版生物模型",
-      "en": "Browse, import, and place vanilla Minecraft mobs"
+      "en": "Browse, import, and place vanilla Minecraft mobs",
+      "zh-Hant": "瀏覽、匯入並放置 Minecraft 原版生物模型"
+    },
+    "当前所选模型无法作为 NPC 放置": {
+      "zh": "当前所选模型无法作为 NPC 放置",
+      "en": "Selection cannot be placed as NPC",
+      "zh-Hant": "目前所選模型無法作為 NPC 放置"
+    },
+    "同名冲突，请改名或重新导入": {
+      "zh": "同名冲突，请改名或重新导入",
+      "en": "Name conflict; rename or reimport",
+      "zh-Hant": "同名衝突，請重新命名或重新匯入"
+    },
+    "复用已有 ({name})": {
+      "zh": "复用已有 ({name})",
+      "en": "Reuse existing ({name})",
+      "zh-Hant": "重用既有 ({name})"
+    },
+    "暂不支持多选组合放置 NPC": {
+      "zh": "暂不支持多选组合放置 NPC",
+      "en": "Multi-select cannot be placed as NPC",
+      "zh-Hant": "暫不支援多選組合放置 NPC"
+    },
+    "非生物实体不支持作为 NPC 放置": {
+      "zh": "非生物实体不支持作为 NPC 放置",
+      "en": "Non-mob entities cannot be placed as NPC",
+      "zh-Hant": "非生物實體不支援作為 NPC 放置"
+    },
+    "放置 NPC 需要开启「优先使用层级」": {
+      "zh": "放置 NPC 需要开启「优先使用层级」",
+      "en": "Enable Prefer Java rig to place NPC",
+      "zh-Hant": "放置 NPC 需要開啟「優先使用階層」",
+      "zh-Hant-HK": "放置 NPC 需要打開「優先使用階層」"
+    },
+    "该生物暂无可用 NPC 动画": {
+      "zh": "该生物暂无可用 NPC 动画",
+      "en": "No packaged NPC animation for this mob",
+      "zh-Hant": "該生物暫無可用的 NPC 動畫"
+    },
+    "加载失败：{err}": {
+      "zh": "加载失败：{err}",
+      "en": "Import failed: {err}",
+      "zh-Hant": "載入失敗：{err}"
+    },
+    "已更新：{name} ({asset})": {
+      "zh": "已更新：{name} ({asset})",
+      "en": "Updated: {name} ({asset})",
+      "zh-Hant": "已更新：{name} ({asset})"
     }
   }
 }

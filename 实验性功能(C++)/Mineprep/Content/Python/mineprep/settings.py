@@ -61,7 +61,8 @@ class wclass:
     """各种控件类"""
     button = unreal.Button
     checkbox = unreal.CheckBox
-    slider = unreal.SpinBox
+    slider = unreal.Slider
+    spinbox = unreal.SpinBox
     option = unreal.ComboBoxString
     textbox = unreal.EditableTextBox
     prop = unreal.SinglePropertyView

@@ -1,4 +1,4 @@
-"""稀疏动画纹理（SparseMotion）UE 资产桥接与导入工具。"""
+"""稀疏动画纹理（SparseMotion v2）UE 资产桥接与导入工具。"""
 
 from __future__ import annotations
 
@@ -9,7 +9,10 @@ from mineprep.motion_data import (
     ENCODING_VERSION,
     LayerTrack,
     SPARSE_MOTION_HLSL,
+    SPARSE_MOTION_NIAGARA_HLSL,
     SparseMotion,
+    compose_motion_transform,
+    lowpoly_motion_custom,
     lowpoly_motion_vertex_shader,
     read_dds,
     squash_scale,
@@ -20,7 +23,10 @@ __all__ = (
     'ENCODING_VERSION',
     'LayerTrack',
     'SPARSE_MOTION_HLSL',
+    'SPARSE_MOTION_NIAGARA_HLSL',
     'SparseMotion',
+    'compose_motion_transform',
+    'lowpoly_motion_custom',
     'lowpoly_motion_vertex_shader',
     'read_dds',
     'squash_scale',

@@ -42,7 +42,7 @@ Mineprep 1.0 is expected to be released in 2027. We are currently working on a m
 - Run the [Mineprep_installer.py](./Mineprep_installer.py) script in the terminal.
 - Recommended example command to install a performance-optimized lite version:  
 ```
-Mineprep_installer.py new [TargetFolder] [--name ProjectName] --experimental 12 --lite 1 --optimize --gbuffer 0 --open
+Mineprep_installer.py new [TargetFolder] [--name ProjectName] --experimental 12 --lite --optimize --gbuffer 0 --open
 ```
 - Use `--dry-run` to print the files to be installed and estimate required space. Usage details for all arguments are documented at the beginning of the script.
 

@@ -4,6 +4,7 @@ try:
 except ModuleNotFoundError:
     from mineprep.utils import Lazy as unreal
 import json
+import math
 import re
 import struct
 from fnmatch import fnmatchcase
@@ -15,6 +16,7 @@ from mineprep.material_tools import material_parameter_type, get_material_param,
 from mineprep.parallel import asynctask
 
 ANIMATION_PARAMETER_NAME = '动画速度/步长/列数/渐变'
+SSS_PARAMETER_NAME = '次表面颜色RGB+透射A'
 
 MCprepDataCache = None
 
@@ -254,9 +256,10 @@ def _texture_animation(texture_source):
     return 20.0/duration, step, int(interpolate)
 
 
-def _apply_texture_animation(material, texture_source):
+def _apply_texture_animation(material, texture_source, values=...):
     """根据 .png.mcmeta 将序列帧动画参数写入材质实例。"""
-    values = _texture_animation(texture_source)
+    if values is ...:  # None is a cached static texture.
+        values = _texture_animation(texture_source)
     if values is None:
         return
     if material_parameter_type(material, ANIMATION_PARAMETER_NAME) != 'vector':
@@ -270,7 +273,7 @@ def _apply_texture_animation(material, texture_source):
     return True
 
 
-def apply_mc_material_defaults(material, texture_source):
+def apply_mc_material_defaults(material, texture_source, *, animation=..., reset_animation=True):
     """按源贴图应用染色、默认发光和动画布局；清理上一张图的自动值。
 
     支持 MIC/MID，只更新目标声明的参数。用户覆盖值应在本调用之后应用。
@@ -281,8 +284,8 @@ def apply_mc_material_defaults(material, texture_source):
     if material_parameter_type(material, '发光亮度') == 'scalar':
         if not _apply_emission_default(material, texture_source):
             set_material_param(material, '发光亮度', 0.0)
-    if material_parameter_type(material, ANIMATION_PARAMETER_NAME) == 'vector':
-        if not _apply_texture_animation(material, texture_source):
+    if (animation is not None or reset_animation) and material_parameter_type(material, ANIMATION_PARAMETER_NAME) == 'vector':
+        if not _apply_texture_animation(material, texture_source, animation):
             set_material_param(material, ANIMATION_PARAMETER_NAME, unreal.LinearColor(0, 1, 1, 0))
     return material
 
@@ -720,7 +723,7 @@ def _apply_parameters(material, parameters, records):
 
 
 def _parameter_records(parent):
-    """Resolve editor GUIDs once per template without flattening MID defaults.
+    """Resolve editor GUIDs once per template, including unchecked declarations.
 
     Runtime MID setters intentionally leave new entries' ExpressionGUID invalid;
     InlineMaterialInstance hides those entries. The engine exposes GUID rebuilding
@@ -746,20 +749,39 @@ def _parameter_records(parent):
             for kind in ('scalar', 'vector', 'texture')}
 
 
-def _sync_parameter_metadata(material, records):
+def _checked_parameters(parent, records):
+    """Only the template's own checked rows belong in the inline editor by default."""
+    checked = {}
+    for kind, by_name in records.items():
+        rows = {}
+        for entry in parent.get_editor_property(kind + '_parameter_values'):
+            info = entry.parameter_info
+            name = str(info.name).casefold()
+            if info.association == unreal.MaterialParameterAssociation.GLOBAL_PARAMETER and name in by_name:
+                rows[name] = entry.copy()
+        checked[kind] = rows
+    return checked
+
+
+def _sync_parameter_metadata(material, records, checked):
+    # Start in template order, then overlay actual MID values. CopyParameterOverrides
+    # would clear existing edits when repairing an older, partially populated MID.
     properties = {}
     for kind, by_name in records.items():
-        entries = []
+        rows = checked.get(kind, {}).copy()
+        other = []
         for entry in material.get_editor_property(kind + '_parameter_values'):
-            record = by_name.get(str(entry.parameter_info.name).casefold())
+            name = str(entry.parameter_info.name).casefold()
+            record = by_name.get(name)
             if (record is not None
                     and entry.parameter_info.association == unreal.MaterialParameterAssociation.GLOBAL_PARAMETER):
                 record = record.copy()
                 record.parameter_info = entry.parameter_info
                 record.parameter_value = entry.parameter_value
-                entry = record
-            entries.append(entry)
-        properties[kind + '_parameter_values'] = entries
+                rows[name] = record
+            else:
+                other.append(entry)
+        properties[kind + '_parameter_values'] = [*rows.values(), *other]
     material.set_editor_properties(properties)
 
 
@@ -929,15 +951,84 @@ def prepare_assets(assets, *, action='sharpen', resource_pack=None, save=True):
     return _start_preparation(title, _asset_steps, assets, action, resource_pack, save)
 
 
+def _material_parameters(parameters):
+    values = {str(name): _parameter_value(value) for name, value in (parameters or {}).items()}
+    if 'sss' in values:
+        if SSS_PARAMETER_NAME in values:
+            raise ValueError(f'sss 和 {SSS_PARAMETER_NAME} 不能同时指定')
+        rgba = values.pop('sss')
+        if not isinstance(rgba, tuple) or len(rgba) not in (3, 4):
+            raise ValueError('sss 需要线性 RGB 或 RGBA')
+        if any(v is not None and (type(v) not in (int, float) or not math.isfinite(v)) for v in rgba):
+            raise ValueError('sss 分量需要有限数值或 None')
+        values[SSS_PARAMETER_NAME] = (*rgba, None) if len(rgba) == 3 else rgba
+    return values
+
+
+def _uses_sss(parameters, overrides):
+    # A by itself controls phase, not scattering strength. A partial write
+    # preserves RGB already authored below the LabPBR template.
+    if SSS_PARAMETER_NAME not in parameters and SSS_PARAMETER_NAME not in overrides:
+        return False
+    previous = overrides.get(SSS_PARAMETER_NAME, (0, 0, 0, 0))
+    value = parameters.get(SSS_PARAMETER_NAME, previous)
+    if isinstance(value, (int, float)):
+        return value > 0
+    if isinstance(value, unreal.Color):
+        return max(value.r, value.g, value.b) > 0
+    return any((previous[i] if channel is None else channel) > 0
+               for i, channel in enumerate(value[:3]))
+
+
+def _material_level(old, requested, effect, animated, sss):
+    """Respect explicit levels where possible and keep higher levels for effect shortcuts."""
+    base = old if requested is None else requested
+    if effect == 'disenchant':
+        base = old
+    requirements = {}
+    if animated:
+        requirements['animation'] = 2
+    if sss:
+        requirements['sss'] = 2
+    if effect in ('enchant', 'wind', 'interpolate'):
+        requirements[effect] = max(old, 2 if effect == 'interpolate' else 3)
+    target = max(base, max(requirements.values(), default=1))
+    reasons = [key for key, minimum in requirements.items() if minimum > base]
+    return target, reasons
+
+
+def _unsupported_kept_parameters(parent, records, parameters, animated, uses_sss):
+    required = []
+    if animated:
+        required.append(ANIMATION_PARAMETER_NAME)
+    if SSS_PARAMETER_NAME in parameters:
+        required.append(SSS_PARAMETER_NAME)
+    if not required:
+        return []
+    # Tier 1 exposes both vectors even when the shader cannot use them.
+    profile = _labpbr_source(parent)
+    basic = profile is not None and profile[1] == 1
+    return [name for name in required if _parameter_kind(records, name) != 'vector'
+            or (basic and (name == ANIMATION_PARAMETER_NAME or uses_sss))]
+
+
 def _material_steps(components, level, parameters, resource_pack, scope, effect, save, task):
     report = dict(components=0, modified_slots=0, converted_slots=0, imported_assets=[], changed=[], skipped=[],
                   component_changes=[], saved=False)
     textures = {}
+    pack_files = {}
+    animations = {}
     ordinary_sources = {}
     parameter_records = {}
+    checked_parameters = {}
     complete = False
     try:
         yield  # Allow cancellation before the first component, and keep startup cheap.
+        sss = parameters.get(SSS_PARAMETER_NAME)
+        if isinstance(sss, tuple) and len(sss) == 4 and sss[3] is not None:
+            from .inspection import _substrate
+            if _substrate() == 'Blendable':
+                unreal.log_warning('Substrate Blendable GBuffer 不支持 SSS 相位各向异性，仍保留透射 A 值')
         for number, component in enumerate(components, 1):
             task.stage(f'材质 {number}/{len(components)} · {component.get_name()}')
             pending = []
@@ -966,25 +1057,51 @@ def _material_steps(components, level, parameters, resource_pack, scope, effect,
                 else:
                     family, old_level, overrides = profile
                     base = get_material_param(source_material, '纹理贴图')
-                sources = tex_source_files(base) if isinstance(base, unreal.Texture2D) else ()
-                texture_source = sources[0] if len(sources) == 1 else None
-                if converted:
-                    old_level = 2 if _texture_animation(texture_source) is not None else 1
+                identity = identify_mc_texture(base) if converted else identify_mc_texture(source_material)
+                if resource_pack is not None:
+                    if identity is None:
+                        report['skipped'].append(dict(slot, reason='unknown_texture'))
+                        continue
+                    if identity not in pack_files:
+                        try:
+                            pack_files[identity] = resolve_mc_texture(identity, resource_pack)
+                        except FileNotFoundError:
+                            pack_files[identity] = None
+                    files = pack_files[identity]
+                    if files is None:
+                        report['skipped'].append(dict(slot, reason='missing_base', texture_id=identity))
+                        continue
+                    texture_source = files['base']
+                else:
+                    sources = tex_source_files(base) if isinstance(base, unreal.Texture2D) else ()
+                    texture_source = sources[0] if len(sources) == 1 else None
+                if texture_source not in animations and (not kept or resource_pack is not None):
+                    animations[texture_source] = _texture_animation(texture_source)
+                animated = animations.get(texture_source) is not None
+                uses_sss = _uses_sss(parameters, overrides)
                 if not kept:
-                    target_level = old_level if level is None else level
-                    if effect in ('enchant', 'wind'):
-                        target_level = max(old_level, target_level, 3)
-                    elif effect == 'interpolate':
-                        target_level = max(old_level, target_level, 2)
-                    elif effect == 'disenchant':
-                        target_level = old_level
-                    elif effect == 'translucent':
+                    if converted:
+                        old_level = 1
+                    target_level, reasons = _material_level(old_level, level, effect, animated, uses_sss)
+                    if reasons:
+                        slot.update(requested_level=level, target_level=target_level, level_reasons=reasons)
+                    if effect == 'translucent':
                         # 半透明暂用单面以减少排序问题；待 UE 5.9 的排序方案验证后再评估双面。
                         family = _LABPBR_FAMILIES[2]
                     parent = unreal.load_asset(family[target_level - 1])
                 if parent not in parameter_records:
                     parameter_records[parent] = _parameter_records(parent)
                 records = parameter_records[parent]
+                if not kept and parent not in checked_parameters:
+                    checked_parameters[parent] = _checked_parameters(parent, records)
+                if kept:
+                    unsupported = _unsupported_kept_parameters(
+                        parent, records, parameters, (resource_pack is not None and animated) or effect == 'interpolate',
+                        uses_sss)
+                    if unsupported:
+                        report['skipped'].append(dict(slot, reason='unsupported_material',
+                                                      unsupported_parameters=unsupported))
+                        continue
                 if kept and effect is not None:
                     missing = [name for name, kind in _EFFECT_PARAMETERS[effect].items()
                                if _parameter_kind(records, name) != kind]
@@ -1008,17 +1125,7 @@ def _material_steps(components, level, parameters, resource_pack, scope, effect,
                         if declared != 'vector' or len(value) != 4:
                             raise ValueError(f'局部通道覆盖需要四分量向量: {name}')
                 bindings = {}
-                identity = identify_mc_texture(base) if converted else identify_mc_texture(source_material)
                 if resource_pack is not None:
-                    if identity is None:
-                        report['skipped'].append(dict(slot, reason='unknown_texture'))
-                        continue
-                    try:
-                        files = resolve_mc_texture(identity, resource_pack)
-                    except FileNotFoundError:
-                        report['skipped'].append(dict(slot, reason='missing_base', texture_id=identity))
-                        continue
-                    texture_source = files['base']
                     destination = _texture_directory(component, resource_pack)
                     for role, name in _TEXTURE_PARAMETERS.items():
                         path = files[role]
@@ -1074,10 +1181,14 @@ def _material_steps(components, level, parameters, resource_pack, scope, effect,
                             if kept and isinstance(source_material, unreal.MaterialInstanceDynamic) and (
                                     slot['policy_source'] == source_material.get_path_name()):
                                 unreal.EditorAssetLibrary.set_metadata_tag(material, 'Mineprep.MaterialPolicy', 'keep')
+                        checked = {} if kept else checked_parameters[parent]
                         if not kept:
-                            apply_mc_material_defaults(material, texture_source)
+                            # The tier 1 shader has no animation path. Writing the
+                            # static reset vector would create an extra inactive row.
+                            apply_mc_material_defaults(material, texture_source, animation=animations[texture_source],
+                                                       reset_animation=ANIMATION_PARAMETER_NAME in checked['vector'])
                         elif resource_pack is not None and material_parameter_type(material, ANIMATION_PARAMETER_NAME) == 'vector':
-                            if not _apply_texture_animation(material, texture_source):
+                            if not _apply_texture_animation(material, texture_source, animations[texture_source]):
                                 _set_material_param(material, ANIMATION_PARAMETER_NAME,
                                                     unreal.LinearColor(0, 1, 1, 0), 'vector')
                         records = parameter_records[parent]
@@ -1085,7 +1196,7 @@ def _material_steps(components, level, parameters, resource_pack, scope, effect,
                             _apply_parameters(material, overrides, records)
                         _apply_parameters(material, bindings, records)
                         _apply_parameters(material, parameters, records)
-                        _sync_parameter_metadata(material, parameter_records[parent])
+                        _sync_parameter_metadata(material, records, checked)
                         _bind_material(component, slot['kind'], slot['index'], material)
                         report['changed'].append(dict(slot, texture_id=identity,
                             material=material.get_path_name(), reused=reusable,
@@ -1123,7 +1234,7 @@ def _material_inputs(targets, level, parameters, scope):
         if scope - {'static', 'skeletal', 'overlay'}:
             raise ValueError('scope 只能包含 static、skeletal、overlay')
     components = _material_components(targets)
-    parameters = {str(name): _parameter_value(value) for name, value in (parameters or {}).items()}
+    parameters = _material_parameters(parameters)
     return components, parameters, scope
 
 
@@ -1153,7 +1264,8 @@ def _start_material_task(targets, level, parameters, resource_pack, scope, effec
 def prepare_materials(targets, *, level=None, parameters=None, scope=None, effect=None, save=False):
     """将 Actor/网格组件材质准备为独立、持久化 LabPBR MID，沿用绑定贴图。
 
-    level 为 1–4 或 None；parameters 按实际参数名覆盖，向量 None 保留对应通道。
+    level 为 1–4 或 None；动画和启用的 SSS 至少 2 级。parameters 支持实际参数名和
+    sss 简写（线性 RGB 保留透射 A，RGBA 指定全部，None 保留对应通道）。
     scope 选择 static/skeletal/overlay，effect 选择快捷效果；普通材质尽力提取基础贴图。
     返回 AsyncTaskRunner，result 汇总槽位、转换及组件改动；忙碌时返回当前任务。
     效果操作无通知；destroy() 保留已完成部分。save=True 保存全部脏资源和关卡。

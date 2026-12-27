@@ -8,7 +8,7 @@ from mineprep.handles import MineprepAPIHandle, actor
 from mineprep.importer import import_block
 from mineprep.localization import i18n, tooltip
 from mineprep.prep import prepare_assets, prepare_materials, prepare_scene, replace_materials
-from mineprep.utils import askdirectory, bpclass, cast, get_hotkey_object, prints, uclass, unreal, warn, world
+from mineprep.utils import askdirectory, cast, get_hotkey_object, prints, uclass, unreal, warn, world
 
 
 def help():
@@ -34,7 +34,7 @@ class MineprepAddonHandle(MineprepAPIHandle):
         elif cast(self.target, wclass.MCimage):
             value = self.target.get_editor_property('当前状态')
 
-        elif cast(self.target, wclass.slider):
+        elif cast(self.target, wclass.spinbox) or cast(self.target, wclass.slider):
             value = self.target.get_value()
 
         elif cast(self.target, wclass.option):
@@ -98,7 +98,7 @@ class MineprepAddonHandle(MineprepAPIHandle):
             else:
                 return self.select(int(value))
 
-        elif cast(self.target, wclass.slider):
+        elif cast(self.target, wclass.spinbox) or cast(self.target, wclass.slider):
             return self.set_value(float(value))
 
         elif cast(self.target, wclass.option):
@@ -126,9 +126,13 @@ class MineprepAddonHandle(MineprepAPIHandle):
         if cast(self.target, wclass.checkbox):
             return self.select(int(value))
 
-        elif cast(self.target, wclass.slider):
+        elif cast(self.target, wclass.spinbox):
             self.target.set_value(float(value))
             self.target.on_value_changed.broadcast(float(value))
+            return True
+
+        elif cast(self.target, wclass.slider):
+            self.target.set_value(float(value))
             return True
 
         elif cast(self.target, wclass.option):
@@ -149,7 +153,7 @@ class MineprepAddonHandle(MineprepAPIHandle):
             self.target.on_check_state_changed.broadcast(index > 0)
             return True
 
-        elif cast(self.target, wclass.slider):
+        elif cast(self.target, wclass.spinbox) or cast(self.target, wclass.slider):
             return self.set_value(float(index))
 
         elif cast(self.target, wclass.option):
@@ -186,7 +190,7 @@ class panel(MineprepAddonHandle):
         label = name
         target = None
         if not name:
-            id_cls_map = {k:bpclass(v).get_name() for k,v in widgets.WidgetsCache.items() if v}
+            id_cls_map = {k: v.get_class().get_name() for k, v in widgets.WidgetsCache.items() if v}
             prints(tooltip('所有插件面板'), id_cls_map)
             return
 

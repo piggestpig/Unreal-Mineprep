@@ -33,11 +33,12 @@ def _submit_thread(fn, args, kwargs):
 class DelayRunner:
     """延迟任务句柄；destroy() 可在触发前取消。"""
 
-    __slots__ = ('callback_handle', 'fired')
+    __slots__ = ('callback_handle', 'fired', 'dialogs')
 
     def __init__(self):
         self.callback_handle = None
         self.fired = False
+        self.dialogs = []
 
     def destroy(self):
         if self.callback_handle is not None:
@@ -57,9 +58,12 @@ class AsyncTaskRunner:
     __slots__ = (
         'gen', 'func_name', 'on_done', 'result', 'callback_handle',
         'target_wait_time', 'elapsed_time', 'advancing', 'done', 'error',
+        'dialogs', '_dialog_ctx',
     )
 
     def __init__(self, gen, func_name, on_done=None):
+        from mineprep import dialogs
+
         self.gen = gen
         self.func_name = func_name
         self.on_done = on_done
@@ -70,6 +74,8 @@ class AsyncTaskRunner:
         self.advancing = False
         self.done = False
         self.error = None
+        self.dialogs = []
+        self._dialog_ctx = dialogs.capture_context(sink=self.dialogs)
 
     def start(self):
         _active_async.add(self)
@@ -90,9 +96,12 @@ class AsyncTaskRunner:
     def _advance(self):
         if self.advancing or self.gen is None:
             return
+        from mineprep import dialogs
+
         self.advancing = True
         try:
-            yielded = next(self.gen)
+            with dialogs.resume_context(self._dialog_ctx):
+                yielded = next(self.gen)
             wait = float(yielded) if isinstance(yielded, (int, float)) else 0.0
             self.target_wait_time = max(0.0, wait)
             self.elapsed_time = 0.0
@@ -111,11 +120,15 @@ class AsyncTaskRunner:
         self.done = True
         self.error = None
         cb = self.on_done
+        ctx = self._dialog_ctx
         self.destroy()
         if not cb:
             return
+        from mineprep import dialogs
+
         try:
-            cb(result)
+            with dialogs.resume_context(ctx):
+                cb(result)
         except Exception as e:
             warn(f"异步任务【{self.func_name}】callback 崩溃", e)
 
@@ -143,8 +156,11 @@ def delay(seconds=0.0):
     def decorator(func):
         @wraps(func)
         def wrapper(*args, **kwargs):
+            from mineprep import dialogs
+
             wait = max(0.0, float(seconds))
             runner = DelayRunner()
+            dialog_ctx = dialogs.capture_context(sink=runner.dialogs)
 
             def tick(_delta_time):
                 if runner.fired:
@@ -153,7 +169,8 @@ def delay(seconds=0.0):
                 runner.callback_handle = None
                 _active_delays.discard(runner)
                 try:
-                    func(*args, **kwargs)
+                    with dialogs.resume_context(dialog_ctx):
+                        func(*args, **kwargs)
                 except Exception as e:
                     warn(f"延迟任务【{func.__name__}】运行时崩溃", e)
                 return False

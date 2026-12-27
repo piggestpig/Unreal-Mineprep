@@ -16,7 +16,8 @@ How to run Unreal Editor Python when a task needs the live editor.
 Implementation: `Plugins/Mineprep/Content/Python/mcptools.py` (registered at startup via `init_unreal.py` → `mcptools.register()`). If missing from `list_toolsets`, run `import mcptools; mcptools.register()` then `ModelContextProtocol.RefreshTools` in UE.
 
 1. Call `list_toolsets` and locate `mcptools.PythonTools`.
-2. Verify the connected project matches this workspace before mutating scene/assets:
+2. Call `mcptools.PythonTools.inspect_all` with `{}` and verify `project.file`, `project.plugin` and `scene.world` against the intended workspace and map before changing anything. This read-only summary includes `api_version`, dirty counts and exposure configuration. Optional `project.blender_path` appears only if the configured file exists. Recheck after changing worlds. Use `{"detail":"verbose"}` for viewport, sequence and bounded [lighting diagnostics](lighting.md). This tool returns the report as a JSON string in `returnValue`.
+3. On older installations without `inspect_all`, check the paths with `run`:
 
 ```json
 {
@@ -36,11 +37,15 @@ Implementation: `Plugins/Mineprep/Content/Python/mcptools.py` (registered at sta
 - **Return format & truncation**: returns `{ok, result, logs, error}` (200k char cap; sequences/maps cap at 80 items with `truncated` / `truncation_details`). UObjects serialize as `{"uobject": "<path>", "label": "..."}` and Mineprep handles as `{"handle": "<class>", "target": ...}`. For >80 items, store plain paths in a variable and slice across calls.
 - **Log window fallback**: if `logs` is flagged `log_window_limit`, the 20k-entry in-memory log buffer wrapped before the call's marker.
 - **Reload**: after editing `mineprep/` or reloadable mods, call `mineprep.reload()` ([api.md](api.md#reload)). After editing `mcptools.py` itself, run `importlib.reload(mcptools); mcptools.register()` (or restart the editor).
-- **Blocking**: never block the game thread with `time.sleep`. Native `unreal.EditorDialog`, file pickers, and async-callback prompts wait until dismissed (synchronous `run` auto-answers `mineprep.panic()` / `dialog()` — see below).
+- **Blocking**: never block the game thread with `time.sleep`. Native OS file pickers and custom non-`FMessageDialog` modal windows still wait until dismissed; `mineprep.panic()` / `dialog()` and engine `FMessageDialog::Open` prompts are intercepted automatically — see below.
 
-### Non-interactive Mineprep prompts
+### Non-interactive Mineprep & engine dialogs
 
-Synchronous `run` temporarily sets `mcvars.PyUseDialogDefaults = True` (restored in `finally`), so `mineprep.panic()` defaults to No (raises) and `mineprep.dialog()` defaults to Yes (`True`), logging a warning. Check destructive overwrite/uninstall intent before triggering `dialog()`. Async callbacks and native UE file pickers do not inherit this switch. See [api.md](api.md#warn--errors).
+`mcptools.PythonTools.run(code, loglevel=1, dialog_answers='default')` runs inside `mineprep.suppress_dialogs(dialog_answers)`:
+
+- Intercepts `mineprep.panic()` (defaults to `No` → raises), `mineprep.dialog()` (defaults to `No` unless a caller passes `default=True`), and — when optional `unreal.mineprep` C++ bindings are built — UE engine `FMessageDialog::Open` popups (defaulting to safe `Ok`/`Cancel`/`No` without triggering `GIsRunningUnattendedScript` debugger breaks).
+- Whenever any dialog is intercepted, the response JSON includes a structured `dialogs` list (`source`, `title`, `message`, `type`, `options`, `returned`, `matched_preset`). Inspect it, verify whether earlier lines in the snippet already had side effects, and re-run with a content-matched JSON rule object such as `dialog_answers='{"TextureRenderTarget2D": "Yes"}'` (longest substring match; equal-length conflicts or invalid button choices fall back conservatively; positional queues and wildcard/global approvals are intentionally unsupported).
+- `@asynctask` and `@delay` tasks created inside `run()` automatically inherit the rules per callback frame without affecting manual UI dialogs between frames; async interceptions are recorded on `runner.dialogs` (e.g. `_async.dialogs`). Native OS file pickers are not intercepted. See [api.md](api.md#warn--errors).
 
 ### Direct MCP HTTP fallback
 
@@ -108,7 +113,7 @@ saved = unreal.mineprep.widget_screenshot(mineprep.panel['Mineprep'], shot)
 
 | Need | Method |
 |------|--------|
-| Quick scene view (preferred, saves PNG directly) | MCP `mcptools.PythonTools.capture_viewport` (`show_ui=false`, optional `location`/`rotation`/`output_path`) |
+| Quick scene view (preferred, saves PNG directly) | MCP `mcptools.PythonTools.capture_viewport` temporarily uses Game View by default and restores it. Use `show_ui=true` to keep the current overlays. Optional `location`/`rotation`/`output_path`. Check `viewportKey`, `cameraFOV` and resolution. |
 | Fixed-resolution PNG / MP4 | [RenderPanel presets](api.md#rendering-renderpanel) |
 | Python viewport PNG | `mcptools.capture_viewport_to_file(...)` (sync) or `mineprep.screenshot(size=(1920, 1080), path=...)` (async) |
 | Editor UI | MCP `CaptureEditorImage`, or `unreal.mineprep.widget_screenshot(...)` above |

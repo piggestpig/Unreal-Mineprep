@@ -9,6 +9,7 @@ import mineprep
 # mineprep.reload()
 ```
 
+The public API version is the string `mineprep.API_VERSION` (currently `"3.0"`). It is independent of engine and mod versions.
 Outside Unreal, public modules substitute `mineprep.utils.Lazy` for `unreal` so pure-Python helpers and tests can import offline.
 
 ## Quick map
@@ -16,6 +17,7 @@ Outside Unreal, public modules substitute `mineprep.utils.Lazy` for `unreal` so 
 | Area | API / Reference |
 |------|-----------------|
 | Help | `mineprep.help()`, handle `.help()` |
+| Inspection, maps and lighting | [lighting.md](lighting.md) covers `inspect_all()`, `new_map()`, `lighting.inspect()`, `lighting.environment()`, `lighting.check_placement()`, `light_subject()`, `light_strip()`, `light()`, `spawn_light()`, `sky()`, `post_process()` |
 | World | `actor` / `actors`, `selected`, `camera`, `spawn_camera`, `component` / `components`, `materials`, `.lookat` / `.lookat_rotation` |
 | Sequencer & Rigs | [sequencer.md](sequencer.md): `new_sequence`, `sequencer`, `bindings`, `tracks`, `sections`, `channels`, `keys`, `keyframe`, `keyframes`, `play_anim`, `orbit`, `spline`, `wave`, `unwrap_angles` / `unwrap_rotations`, `Rig`, `add_ik_rig`, `add_face_rig`, `add_physics_rig`, `bake_*` |
 | Rendering | `mods.RenderPanel.ops.render_preset(...)` — [Rendering](#rendering-renderpanel) |
@@ -25,13 +27,45 @@ Outside Unreal, public modules substitute `mineprep.utils.Lazy` for `unreal` so 
 | Spawn & Structures | `spawn_block/item/mob/preset`, `attach`, `spawn_blocks`, `spawn_structure`, `Blocks`, `structure_parts`, `get_all_blocks` ([structure.md](structure.md)), `mods.VanillaMobLoader.api.spawn` |
 | Modelling & Mesh | `LowPolyModel`, `SkeletalModel` ([modelling.md](modelling.md)), `merge_skm`, `Blocks.bake` |
 | Facial | `mineprep.mob.face` (`FACE_CURVES`, `describe_actor_capabilities`, `supported_face_curves`, `upgrade_face_glb`, `ensure_face2d_material`, `ensure_face3d_material`; `mineprep.face` alias retained) |
-| Assets & Config | `uasset`, `uclass`, `bpclass`, `construct`, `copy`, `config`, `paths` |
+| Assets & Config | `uasset`, `uclass`, `construct`, `copy`, `config`, `paths` |
 | Blueprint libs | `BPLib`, `EditorBPLib`, `BPLibCaller` — call Blueprint function libraries (not `unreal.mineprep`) |
 | Utils | `prints`, `warn`, `throw`, `panic`, `dialog`, `undo`, `world`, `cast`, `enum`, `startfile`, `set_actor_label`, `select_actors`, `show_editor_task`, file dialogs, `send2trash`, `screenshot` |
 | Mouse state | `left_mouse_down()`, `middle_mouse_down()`, `right_mouse_down()` → `bool` or `None` ([ui.md](ui.md#border--mouse)) |
 | Parallel | [parallel.md](parallel.md): `delay`, `retriggerable_delay`, `tick`, `asynctask`, `thread`, `asyncthread`, `until` |
 | Prep & Textures | `prepare_materials`, `replace_materials`, `prepare_scene`, `prep_from_panel`, `prepare_assets`, `prep_from_browser`, `prep_texture`, `apply_mc_material_defaults`, `identify_mc_texture`, `resolve_mc_texture`, `update_texture`, `tex_to_array`, `tex_to_color`, `color_to_tex`, `ColorList`, `tex_source_files`, `export_tex_cache`, `import_data_tex`, `register_biome_tex`, `clear_biome_tex` |
 | Optional C++ | `unreal.mineprep.*` — [cpp.md](cpp.md) |
+
+## UE classes and type filters
+
+`mineprep.uclass(value)` returns an `unreal.Class` or `None`. It accepts a UE Python
+type, an existing UClass, a UObject, a single-object handle, a Blueprint, or a
+package/object path (including generated class and native class paths). A Blueprint
+resolves to its generated class. Missing assets and collection handles return `None`.
+
+```python
+import mineprep as mp
+import unreal
+
+cls = mp.uclass('/Game/Mineprep/MC_Blueprint/Core/天空/MC天空')
+if cls is not None:
+    skies = mp.actors(cls)
+    suns = skies.comps(mp.uclass(unreal.DirectionalLightComponent))
+    assert mp.cast(cls, unreal.Actor) is cls
+```
+
+Pass UE Python types or UClasses to `actor`, `actors`, `selected`, `.comp()`, `.comps()`
+and `.mats()`. Strings still filter labels/names. Resolve asset paths first and
+check for `None` before using them as filters, especially because `.comp(None)`
+means the root component. Classes from the wrong hierarchy raise `TypeError`.
+
+`mp.cast(value, target)` returns the original input on an instance/subclass match,
+otherwise `None`. A Blueprint asset supplied as the value is itself a Blueprint;
+use `mp.cast(mp.uclass(bp), unreal.Actor)` to check its generated class.
+
+Migration from `bpclass` (removed): use `mp.uclass(value)` for spawning, construction
+and filtering. Use `obj.get_class()` to inspect an asset's own UE class and
+`type(obj)` for the Python wrapper type. Use `mp.cast` with UClasses instead of
+passing them as the second argument to Python's `isinstance`.
 
 ## Handles (actors / components / materials)
 
@@ -227,6 +261,10 @@ High-level prep calls share one active `AsyncTaskRunner` slot (concurrent calls 
 | `prep_from_panel(action='prepare', *, import_format=None)` | Panel actions / `'import_world'` | Snapshot the legacy prep panel and selected actors |
 | `prepare_assets(assets, *, action='sharpen', resource_pack=None, save=True)` | `'sharpen'` / `'replace_textures'` | Sharpen Texture2Ds or replace textures on Content Browser MICs (`prep_from_browser` snapshots current selection) |
 
+For a component-owned LabPBR material, try `job = mineprep.prepare_materials(component, parameters={'sss': (.5, .5, .5, .2)})`. RGB is linear scatter color and strength. A controls Substrate SSS Phase Anisotropy. The `sss` shorthand accepts RGB to keep A, or RGBA with `None` for unchanged channels. After the first job finishes, try `parameters={'sss': (None, None, None, .36)}`. Use `(0, 0, 0)` to reset RGB. Read the actual vector with `mineprep.materials(mid).get('次表面颜色RGB+透射A')`. The shorthand applies to component prep, including `replace_materials` and `prepare_scene`. Direct material setters still use the full name.
+
+Supported animation strips and active SSS require at least tier 2, even with `level=1`. Pack swaps resolve the destination image and its Java animation metadata before selecting the parent. Look for `requested_level`, `target_level` and `level_reasons` on upgraded rows of `job.result['changed']`. Incompatible protected parents stay unchanged. Check `skipped` for the reason.
+
 Note: `save=True` runs `save_dirty_packages(True, True)` (saving all loaded dirty packages). Material policies (`Mineprep.MaterialPolicy`: `auto`/`skip`/`keep`), core asset protection (`/Game/Mineprep/材质/Core/`), and full return schemas: [scene-preparation.md](../../../docs/scene-preparation.md).
 
 ## Reload
@@ -235,7 +273,7 @@ Note: `save=True` runs `save_dirty_packages(True, True)` (saving all loaded dirt
 
 ## Warn / errors
 
-`mineprep.warn(msg, exc)` (pass Exception for traceback), `mineprep.throw(msg)`, `mineprep.panic(title, msg='', default=False)`, `mineprep.dialog(title, msg='', default=True)`. Synchronous MCP `run` auto-answers `panic`/`dialog` via `PyUseDialogDefaults` ([remote.md](remote.md#non-interactive-mineprep-prompts)).
+`mineprep.warn(msg, exc)` (pass Exception for traceback), `mineprep.throw(msg)`, `mineprep.panic(title, msg='', default=False)`, `mineprep.dialog(title, msg='', default=False)`. MCP `run` (and inherited `@asynctask`/`@delay` frames) auto-answers `panic`/`dialog` and engine `FMessageDialog::Open` via `mineprep.suppress_dialogs` ([remote.md](remote.md#non-interactive-mineprep--engine-dialogs)).
 
 ## Utilities, undo, parallel & localization
 

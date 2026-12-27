@@ -1,6 +1,10 @@
 {
   "Core": {
-    "无法播放 {path}": {"zh": "无法播放 {path}", "en": "Cannot play {path}"},
+    "无法播放 {path}": {
+      "zh": "无法播放 {path}",
+      "en": "Cannot play {path}",
+      "zh-Hant": "無法播放 {path}"
+    },
     "item.resolution.title": {
       "zh": "物品轮廓分辨率",
       "en": "Item Outline Resolution",
@@ -192,6 +196,33 @@
       "zh": "[未注册 mod] {mod}",
       "en": "[Unregistered mod] {mod}",
       "zh-Hant": "[未註冊 mod] {mod}"
+    },
+    "加载中…": {
+      "zh": "加载中…",
+      "en": "Loading...",
+      "zh-Hant": "載入中…"
+    },
+    "缓冲中…": {
+      "zh": "缓冲中…",
+      "en": "Buffering...",
+      "zh-Hant": "緩衝中…"
+    },
+    "播放失败": {
+      "zh": "播放失败",
+      "en": "Playback failed",
+      "zh-Hant": "播放失敗"
+    },
+    "无法获取自定义快捷键蓝图对象": {
+      "zh": "无法获取自定义快捷键蓝图对象",
+      "en": "Failed to get hotkey blueprint object",
+      "zh-Hant": "無法取得自訂快速鍵藍圖物件",
+      "zh-Hant-HK": "無法取得自訂快捷鍵藍圖物件"
+    },
+    "蓝图快捷键 [{name}] 执行报错": {
+      "zh": "蓝图快捷键 [{name}] 执行报错",
+      "en": "BP Shortcut [{name}] error",
+      "zh-Hant": "藍圖快速鍵 [{name}] 執行錯誤",
+      "zh-Hant-HK": "藍圖快捷鍵 [{name}] 執行錯誤"
     }
   }
 }

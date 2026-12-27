@@ -2,9 +2,13 @@
 
 要把模型放进关卡并添加动作，见 [UE 动画制作速查](../MCAnimConverter/QUICKSTART.md)。
 
-勾选「放置NPC」后，单选有本地 Java GLB 和内置动作集的生物即可放置。风格列表随动作集变化。NPC 默认使用一体模型，「尝试头身分离」与普通生物分别记忆。自定义保存名称不会改变物种的移动方式。
+勾选左栏「放置NPC」，单选有本地 Java GLB 和内置动作集的生物。选择动画风格后，可在右栏直接放置，或点击左栏风格框下方的「生成蓝图」，生成可拖入场景或 PCG `背景生物散布器` 的轻量子蓝图。蓝图默认保存到 `/Game/mc/entity/<名称>/BP_<名称>_NPC`，重名时自动追加语义或数字后缀。
 
-脚本可用 `mineprep.spawn_mob('pig', npc=True)` 直接放置内置生物。需要导入选项时用 `from mods.VanillaMobLoader import api` 后调用 `api.spawn('zombie', npc=True, face='2d', try_split_head=True)`，返回异步任务。
+NPC 默认使用一体模型，「尝试头身分离」与普通生物分别记忆。自定义保存名称不会改变物种的移动方式。脚本显式传入 `overwrite=True` 时，移动、障碍和行为配置从父类默认值重新应用物种预设，未指定缩放时恢复为 1 倍。
+
+脚本可用 `mineprep.spawn_mob('pig', npc=True)` 直接放置内置生物。需要导入选项时用 `from mods.VanillaMobLoader import api` 后调用 `api.spawn('zombie', npc=True, face='2d', try_split_head=True)` 或 `api.build_npc_blueprint('zombie', face='2d', try_split_head=True)`，均返回异步任务。
+
+进度回调 `on_progress(text)` 接收可随编辑器语言更新的 `unreal.Text`。界面可直接显示，写日志时用 `str(text)`。返回结果的 `name` 仍为字符串。
 
 面板通过 CEM 目录浏览。默认勾选「优先使用层级模型（Java GLB）」，单选时优先导入匹配的本地 GLB。多选、取消勾选或文件缺失时使用 CEM。已有 GLB 导入失败时会显示文件路径与错误。
 
@@ -43,6 +47,7 @@ Java GLB 清单中的编辑骨架配置由 [HUMANOIDS](java_models.py) 与 [QUAD
 - **非 `biped` 通用盒体规则**：对非人形 Java GLB（含 `quadruped_edit` 四足编辑骨架，自动跳过无顶点的 `pelvis`）、`edit_rig=False` 原始扁平骨架（含未列入编辑清单的标准网格模型如村民）、单体/复杂 CEM 以及组合 CEM 模型，启用 `compute_generic_physics_layout` 自动生成通用盒体物理资产：存在空 `root` 时保留一致的小型无约束代理盒并屏蔽对内碰撞，保持蓝图 `SetAllBodiesBelowSimulatePhysics("root", ..., false)` 行为统一；保留骨骼层级关系并基于核心躯干与组件空间表面距离构建连通 Prim 关节树；主碰撞体对非着地侧执行适度内缩（大尺度轴向约 `14%` 缩放余量并随角色尺度计算相邻分离间隙与近邻禁用边距）以避免落地自碰撞反弹；有主骨骼祖先的装饰/外层/覆盖件交由父骨骼自动刚性带动，直接挂在 `root` 或空枢轴下的面饰与嵌套配件则生成无碰撞辅助体并 `Locked` 约束至宿主骨骼；为优先确保密集关节体 Chaos 模拟稳定，**所有直接相连的约束对与退让后仍临近（`< close_margin`）/穿插的肢体对均禁用相互碰撞**（仅远端非相邻刚体保留互撞；作为稳定性取舍，相邻肢体大角度弯折后可能轻度穿入），并钳制极小部件与最重主体的质量比上限（`<= 14:1`）。
 - **引擎默认回退与保存校验**：当 `build_box_physics_asset` 不可用、既无匹配可读 GLB 又缺少可选 `get_bone_local_bounds`（或布局构建失败）时，均附带 warning 回退到引擎 `SkeletalMeshEditorSubsystem.create_physics_asset` 默认生成。回退生成遇到同名已有资产时同样保留旧资产而不删除，改为新建唯一名称的物理资产并绑定；保存物理资产失败时（`save_loaded_asset` 返回 `False` 或异常）会输出 warning。
 - **放置期辅助碰撞箱自动对齐（[aux_collision.py](aux_collision.py)）**：`importer.place()` 放置带 `辅助碰撞箱` 属性的新骨骼生物 Actor 时会调用 `sync_actor_aux_collision(actor, force=True)` 一次性按当前骨架生成辅助碰撞箱（替代旧版 Mannequin `spine_03` / Y-up `head` 蓝图默认值），构建回退顺序为 **1. 已有 `PhysicsAsset` 盒体 → 2. 可选 C++ `get_bone_local_bounds` → 3. 标准 Z-up 人形比例**，供头发等装扮物理碰撞使用。
+- **自动生成骑乘插槽（[mount_sockets.py](mount_sockets.py)）**：`api.build_entity()`、`api.spawn()` 与 `library_builder` 在完成骨骼网格导入和物理资产绑定后，会按骨骼局部包围盒自动计算并写入 `mount`（以及多座坐骑/直立生物的 `mount2`~`mount4`）插槽，兼容 `基础生物模型 -> 骑乘`（独立骨架写入 `Skeleton` 且保留已有手调插槽不覆盖；使用共享内置 `SK_MC_Biped_*` 骨架且体型显著偏离标准玩家时写入 `SkeletalMesh` 级覆盖插槽，不改动共享骨架）。
 
 # 名称与搜索
 

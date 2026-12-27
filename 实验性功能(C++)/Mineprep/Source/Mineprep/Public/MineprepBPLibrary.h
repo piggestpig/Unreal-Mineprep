@@ -260,6 +260,31 @@ struct FMineprepPhysicsAssetInfo
 	TArray<FMineprepDisabledBodyPair> DisabledPairs;
 };
 
+/** 被静默拦截的引擎模态弹窗记录 */
+USTRUCT(BlueprintType)
+struct FMineprepSuppressedDialog
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Mineprep|Dialog")
+	FString Title;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Mineprep|Dialog")
+	FString Message;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Mineprep|Dialog")
+	FString MessageType;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Mineprep|Dialog")
+	TArray<FString> Options;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Mineprep|Dialog")
+	FString Returned;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Mineprep|Dialog")
+	bool bMatchedPreset = false;
+};
+
 
 UCLASS()
 class Umineprep : public UBlueprintFunctionLibrary
@@ -484,6 +509,27 @@ class Umineprep : public UBlueprintFunctionLibrary
 	static FMineprepPhysicsAssetInfo InspectPhysicsAsset(
 		UPhysicsAsset* PhysicsAsset,
 		FString& OutError);
+
+	/**
+	 * 压入一层模态弹窗拦截器（接管 FCoreDelegates::ModalMessageDialog，仅支持游戏线程，可嵌套）。
+	 * 拦截期间不会弹出阻塞式对话框，而是按 AnswerRules（不区分大小写的最长标题/正文子串匹配）返回对应按钮；
+	 * 未匹配、规则冲突或答案对当前按钮类型不合法时，均回退安全保守值（Ok/Cancel/No）并记录弹窗信息。
+	 * 返回当前拦截器栈深度；非游戏线程返回 -1。
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Mineprep|实验性功能(C++)")
+	static int32 PushModalDialogSuppressor(const TMap<FString, FString>& AnswerRules);
+
+	/**
+	 * 弹出栈顶模态弹窗拦截器并返回本层期间拦截到的弹窗记录；栈清空时自动恢复引擎原始弹窗委托。
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Mineprep|实验性功能(C++)")
+	static TArray<FMineprepSuppressedDialog> PopModalDialogSuppressor();
+
+	/**
+	 * 清空所有模态弹窗拦截器栈帧并立即恢复引擎原始弹窗委托（用于异常兜底或模块卸载）。
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Mineprep|实验性功能(C++)")
+	static void ResetModalDialogSuppression();
 
 
 };

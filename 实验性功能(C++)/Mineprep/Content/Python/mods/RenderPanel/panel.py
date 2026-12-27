@@ -339,7 +339,7 @@ class RenderPanel(mineprep.Mod):
         _apply_button_colors(self._render_button, ACCENT_BLUE)
         self._add_button = act_row.button(i18n('+ 加入队列', '+ Queue'), size=11, align=(1, 2),
                                           on_clicked=self._click(self._enqueue))
-        self._save_edit_button = act_row.button(i18n('保存修改', 'Save to Queue'), size=11, align=(1, 2), hidden=True,
+        self._save_edit_button = act_row.button(i18n('保存修改', 'Save Changes'), size=11, align=(1, 2), hidden=True,
                                                 on_clicked=self._click(self._save_queue_edit))
         _apply_button_colors(self._save_edit_button, ACCENT_EDIT)
 
@@ -518,7 +518,7 @@ class RenderPanel(mineprep.Mod):
         self._pole_row.text('°', size=9, color=MUTED, align=(1, 2))
 
         # -------- 3. 超分与显存优化 --------
-        sec_up = self._section(params, 'upscaler', i18n('超分辨率', 'Upscaler & VRAM'), expanded=False)
+        sec_up = self._section(params, 'upscaler', i18n('超分辨率', 'Super Resolution'), expanded=False)
         r = self._labeled_row(sec_up, i18n('超分档位', 'Upscaler'))
         self._upscaler_tier = r.col(fill=1, align=(0, 2), clip=True).combo(
             self._upscaler_tier_options(), selected='director',
@@ -565,7 +565,7 @@ class RenderPanel(mineprep.Mod):
             on_check_state_changed=self._on_check_change)
 
         self._video_box = sec_out.col(padding=0, clip=True)
-        r = self._labeled_row(self._video_box, i18n('编码 / 封装', 'Codec / Box'))
+        r = self._labeled_row(self._video_box, i18n('编码 / 封装', 'Codec / Container'))
         self._codec = r.col(fill=1, align=(0, 2), clip=True).combo(CODEC_OPTIONS, selected='1', on_selection_changed=self._on_combo_change)
         self._container = r.sizebox(width=76, align=(1, 2)).combo(CONTAINER_OPTIONS, selected='mp4', on_selection_changed=self._on_combo_change)
 
@@ -1395,7 +1395,7 @@ class RenderPanel(mineprep.Mod):
     def _refresh_cache(self):
         root = Path(unreal.Paths.project_dir()).resolve()
         self._cache_rows.clear_children()
-        kinds = {'RenderPanelVideo': i18n('视频', 'Video'), 'RenderPanelImages': i18n('图片序列', 'Image sequence'),
+        kinds = {'RenderPanelVideo': i18n('视频', 'Video'), 'RenderPanelImages': i18n.cache.image_seq('图片序列', 'Image sequence'),
                  'RenderPanelStill': i18n('静帧', 'Still'), 'RenderPanelHDR': 'HDR'}
         self._cache_paths = sorted(render_cache.jobs(root), key=lambda p: p.stat().st_mtime, reverse=True)
         busy = bool(ops._active or ops._background or ops._batch_owner)

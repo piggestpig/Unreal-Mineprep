@@ -24,54 +24,91 @@ widgets = []
 mcvars.Props = {}  # PropertyGroup 类 → 实例（_unique_ 热重载复用）
 
 
-def _get_ue_type_str(t):
-    """将注解类型转为可写入 uproperty(...) 的表达式字符串"""
+_BUILTIN_PROP_TYPES = {'int': int, 'float': float, 'bool': bool, 'str': str, 'bytes': bytes}
+
+
+def _strip_type_str(s):
+    s = s.strip()
+    while len(s) >= 2 and s[0] == s[-1] and s[0] in ("'", '"'):
+        s = s[1:-1].strip()
+    return s
+
+
+def _resolve_ue_type(t, module_name=None):
+    """将注解类型解析为可直接传入 unreal.uproperty(...) 的类型对象。"""
     if isinstance(t, str):
-        # from __future__ import annotations / 部分 exec 场景下注解为字符串
-        if t in ('int', 'float', 'bool', 'str', 'bytes'):
-            return t
-        if hasattr(unreal, t):
-            return f'unreal.{t}'
-        return t
+        s = _strip_type_str(t)
+        if s in _BUILTIN_PROP_TYPES:
+            return _BUILTIN_PROP_TYPES[s]
+        for prefix, close, ctor in (
+            ('list[', ']', unreal.Array),
+            ('set[', ']', unreal.Set),
+            ('unreal.Array(', ')', unreal.Array),
+            ('unreal.Set(', ')', unreal.Set),
+        ):
+            if s.startswith(prefix) and s.endswith(close):
+                return ctor(_resolve_ue_type(s[len(prefix):-1], module_name))
+        for prefix, close in (('dict[', ']'), ('unreal.Map(', ')')):
+            if s.startswith(prefix) and s.endswith(close):
+                key_s, sep, val_s = s[len(prefix):-1].partition(',')
+                if sep:
+                    return unreal.Map(
+                        _resolve_ue_type(key_s, module_name),
+                        _resolve_ue_type(val_s, module_name),
+                    )
+        attr = s[7:] if s.startswith('unreal.') else s
+        if hasattr(unreal, attr):
+            return getattr(unreal, attr)
+        mod = sys.modules.get(module_name) if module_name else None
+        if mod is not None and s in mod.__dict__:
+            resolved = mod.__dict__[s]
+            if not isinstance(resolved, str):
+                return _resolve_ue_type(resolved, module_name)
+        raise TypeError(f'不支持的属性类型: {t!r}')
 
     origin = getattr(t, '__origin__', None)
     args = getattr(t, '__args__', None) or ()
-
     if origin is list:
-        return f'unreal.Array({_get_ue_type_str(args[0])})'
+        return unreal.Array(_resolve_ue_type(args[0], module_name))
     if origin is set:
-        return f'unreal.Set({_get_ue_type_str(args[0])})'
+        return unreal.Set(_resolve_ue_type(args[0], module_name))
     if origin is dict:
-        return f'unreal.Map({_get_ue_type_str(args[0])}, {_get_ue_type_str(args[1])})'
+        return unreal.Map(
+            _resolve_ue_type(args[0], module_name),
+            _resolve_ue_type(args[1], module_name),
+        )
 
-    tname = type(t).__name__
-    if tname in ('Array', 'FixedArray', 'Set', 'Map'):
-        if tname == 'Map' and len(args) >= 2:
-            return f'unreal.Map({_get_ue_type_str(args[0])}, {_get_ue_type_str(args[1])})'
-        if args:
-            return f'unreal.{tname}({_get_ue_type_str(args[0])})'
-        if tname == 'Map':
-            key = getattr(t, 'key_type', None) or getattr(t, '_key_type', None)
-            val = getattr(t, 'value_type', None) or getattr(t, '_value_type', None)
-            return f'unreal.Map({_get_ue_type_str(key)}, {_get_ue_type_str(val)})'
-        inner = getattr(t, 'type', None) or getattr(t, '_type', None) or getattr(t, 'inner', None)
-        return f'unreal.{tname}({_get_ue_type_str(inner)})'
+    if type(t).__name__ in ('Array', 'FixedArray', 'Set', 'Map'):
+        return t
 
-    name = getattr(t, '__name__', None)
-    if name and hasattr(unreal, name) and getattr(unreal, name) is t:
-        return f'unreal.{name}'
-    if name:
-        return name
+    if isinstance(t, type) or (
+        getattr(unreal, '__name__', None) != 'Lazy' and isinstance(t, unreal.Field)
+    ):
+        return t
     raise TypeError(f'不支持的属性类型: {t!r}')
 
 
-def _is_actor_type(t):
+def _is_soft_path_type(t):
     if isinstance(t, str):
-        try:
-            t = getattr(unreal, t, None)
-        except Exception:
-            return False
-    return isinstance(t, type) and issubclass(t, unreal.Actor)
+        return 'SoftObjectPath' in t or 'SoftClassPath' in t
+    if getattr(t, '__name__', None) in ('SoftObjectPath', 'SoftClassPath'):
+        return True
+    args = getattr(t, '__args__', None) or ()
+    return any(_is_soft_path_type(a) for a in args)
+
+
+def _resolve_actor_type(t):
+    actor_cls = getattr(unreal, 'Actor', None)
+    if not isinstance(actor_cls, type) or actor_cls.__name__ == 'Lazy':
+        return None
+    if isinstance(t, str):
+        s = _strip_type_str(t)
+        t = getattr(unreal, s[7:] if s.startswith('unreal.') else s, None)
+    if isinstance(t, type) and issubclass(t, actor_cls):
+        return t
+    if isinstance(t, unreal.Class) and unreal.MathLibrary.class_is_child_of(t, actor_cls.static_class()):
+        return t
+    return None
 
 
 def resolve_prop_object(data):
@@ -299,7 +336,8 @@ class PropertyGroup:
         cls._ue_class_ = None
         cls._schema_ = None
         cls._instance_ = None
-        cls._definition_file_ = sys._getframe(1).f_code.co_filename
+        frame = sys._getframe(1)
+        cls._definition_file_ = frame.f_code.co_filename
         cls._localization_cache_ = {}
 
         # _unique_ 热重载：复用同名类已有的 uclass / 实例
@@ -317,8 +355,9 @@ class PropertyGroup:
                     cls._instance_ = obj
                 if cls._softcast_:
                     for name, t in getattr(cls, '__annotations__', {}).items():
-                        if _is_actor_type(t):
-                            cls._soft_props_[name] = t
+                        actor_type = _resolve_actor_type(t)
+                        if actor_type is not None:
+                            cls._soft_props_[name] = actor_type
                 mcvars.Props[cls] = cls._instance_ or obj
                 unreal.log(f"{cls.__name__}设置了 _unique_ = True, 直接使用已创建的属性集")
                 return
@@ -328,18 +367,27 @@ class PropertyGroup:
         metas = {}
 
         def register_soft_actor(name, t, meta=None):
-            properties[name] = 'unreal.SoftObjectPath'
+            properties[name] = unreal.SoftObjectPath
             cls._soft_props_[name] = t
             m = meta if meta is not None else {'Category': cls.__name__}
-            m.setdefault('AllowedClasses', t.static_class().get_path_name())
+            class_path = t.get_path_name() if isinstance(t, unreal.Class) else t.static_class().get_path_name()
+            m.setdefault('AllowedClasses', class_path)
             metas[name] = m
 
         if hasattr(cls, '__annotations__'):
             for name, t in cls.__annotations__.items():
-                if cls._softcast_ and _is_actor_type(t):
-                    register_soft_actor(name, t)
+                if isinstance(t, str):
+                    key = _strip_type_str(t)
+                    if key.isidentifier():
+                        if key in frame.f_locals:
+                            t = frame.f_locals[key]
+                        elif key in frame.f_globals:
+                            t = frame.f_globals[key]
+                actor_type = _resolve_actor_type(t) if cls._softcast_ else None
+                if actor_type is not None:
+                    register_soft_actor(name, actor_type)
                 else:
-                    properties[name] = _get_ue_type_str(t)
+                    properties[name] = t
 
         for name, val in cls.__dict__.items():
             if name.startswith('_') or callable(val):
@@ -350,22 +398,24 @@ class PropertyGroup:
                 meta.update(extra)
             if name not in properties:
                 t = type(val)
-                if cls._softcast_ and _is_actor_type(t):
-                    register_soft_actor(name, t, meta)
+                actor_type = _resolve_actor_type(t) if cls._softcast_ else None
+                if actor_type is not None:
+                    register_soft_actor(name, actor_type, meta)
                 elif isinstance(val, list) and val:
-                    properties[name] = f'unreal.Array({_get_ue_type_str(type(val[0]))})'
+                    properties[name] = list[type(val[0])]
                     metas[name] = meta
                 elif isinstance(val, set) and val:
-                    properties[name] = f'unreal.Set({_get_ue_type_str(type(next(iter(val))))})'
+                    properties[name] = set[type(next(iter(val)))]
                     metas[name] = meta
                 elif isinstance(val, dict) and val:
                     k, v = next(iter(val.items()))
-                    properties[name] = (
-                        f'unreal.Map({_get_ue_type_str(type(k))}, {_get_ue_type_str(type(v))})'
-                    )
+                    properties[name] = dict[type(k), type(v)]
+                    metas[name] = meta
+                elif t.__name__ in ('Array', 'FixedArray', 'Set', 'Map'):
+                    properties[name] = val
                     metas[name] = meta
                 else:
-                    properties[name] = _get_ue_type_str(t)
+                    properties[name] = t
                     metas[name] = meta
             else:
                 metas[name] = meta
@@ -383,7 +433,7 @@ class PropertyGroup:
         cls._prop_names_ = frozenset(properties)
         cls._soft_path_names_ = frozenset(
             n for n, t in properties.items()
-            if 'SoftObjectPath' in t or 'SoftClassPath' in t
+            if n in cls._soft_props_ or _is_soft_path_type(t)
         )
         cls._schema_ = (properties, defaults, metas, ordered)
 
@@ -405,23 +455,21 @@ class PropertyGroup:
 
         properties, defaults, metas, ordered = cls._schema_
         ue_class_name = cls._ue_class_name_
-        code_lines = [
-            '@unreal.uclass()',
-            f'class {ue_class_name}(unreal.Object):',
-        ]
+        attrs = {}
         for prop_name in ordered:
             meta = metas.get(prop_name, {'Category': cls.__name__})
             if not any(key.lower() == 'displayname' for key in meta):
                 meta['DisplayName'] = prop_name
-            code_lines.append(
-                f'    {prop_name} = unreal.uproperty({properties[prop_name]}, meta={meta!r})'
-            )
-        code_lines.append('')
+            prop_type = _resolve_ue_type(properties[prop_name], cls.__module__)
+            attrs[prop_name] = unreal.uproperty(prop_type, meta=meta)
 
-        exec_code = '\n'.join(code_lines)
-        unreal.log(f'\n[注册数据对象] >>>\n{exec_code}\n<<< [End]')
-        exec(exec_code, globals())
-        cls._ue_class_ = eval(ue_class_name, globals())
+        if mcvars.DebugMode:
+            lines = [f'[注册数据对象] {ue_class_name}']
+            for prop_name in ordered:
+                lines.append(f'    {prop_name}: {properties[prop_name]!r} meta={metas.get(prop_name)!r}')
+            debug('\n'.join(lines))
+
+        cls._ue_class_ = unreal.uclass()(type(ue_class_name, (unreal.Object,), attrs))
         cdo = unreal.get_default_object(cls._ue_class_)
         for prop_name, default_val in defaults.items():
             if default_val is not None:
@@ -658,8 +706,8 @@ def add_widget(root, widget: T, props: dict=None,
     """添加子控件到根控件"""
     if subclass and unreal.MathLibrary.class_is_child_of(uclass(subclass), uclass(widget)):
         widget = subclass
-    if not isinstance(widget, unreal.Object):
-        widget = construct(uclass(widget), root)
+    if not isinstance(widget, unreal.Widget):
+        widget = construct(widget, root)
     if props:
         widget.set_editor_properties(props)
     slot = root.add_child(widget)
@@ -943,7 +991,7 @@ class Layout():
         return Viewport(self, mesh, size, animation, orbit, lighting, background, kwargs)
 
     def video(self, source=None, *, size=480, autoplay=True, loop=True, controls=True, **kwargs):
-        """Silent media playback from a local file or MediaSource. Close the handle on teardown."""
+        """静音播放本地文件、视频/流直链 URL（http(s)/rtsp/mms/file）或 MediaSource 资产/路径。关闭面板前调用 close()。"""
         from .media_widgets import Video
         return Video(self, source, size, autoplay, loop, controls, kwargs)
 
@@ -1096,6 +1144,29 @@ class Layout():
         return Layout(box, public=self._public_)
 
 
+    def slider(self, value=0.0, min: float=0.0, max: float=1.0, step: float=0.0,
+               on_value_changed: Callable[[float], Any]=None,
+               on_mouse_capture_begin: Callable[[], Any]=None,
+               on_mouse_capture_end: Callable[[], Any]=None,
+               subclass: unreal.Slider=unreal.EditorUtilitySlider,
+               **kwargs: padding_align_fill_clip_tooltip_hidden_subclass):
+        """添加滑动条，默认 EditorUtilitySlider，可绑定值变化与鼠标抓放回调"""
+        widget = add_widget(self.target, unreal.Slider, subclass=subclass, **kwargs)
+        widget.set_min_value(float(min))
+        widget.set_max_value(float(max))
+        if step:
+            widget.set_step_size(float(step))
+            widget.set_editor_property('mouse_uses_step', True)
+        widget.set_value(float(value))
+        if on_value_changed:
+            widget.on_value_changed.add_callable(on_value_changed)
+        if on_mouse_capture_begin:
+            widget.on_mouse_capture_begin.add_callable(on_mouse_capture_begin)
+        if on_mouse_capture_end:
+            widget.on_mouse_capture_end.add_callable(on_mouse_capture_end)
+        return Layout(widget, public=self._public_)
+
+
     def textbox(self, text='', hint='',
                 on_text_changed: Callable[[str], Any]=None,
                 on_text_committed: Callable[[str, unreal.TextCommit], Any]=None,
@@ -1169,7 +1240,7 @@ class Layout():
 
         widget_class = (subclass if subclass and unreal.MathLibrary.class_is_child_of(
             uclass(subclass), uclass(unreal.ComboBoxKey)) else unreal.ComboBoxKey)
-        box = construct(uclass(widget_class), self.target)
+        box = construct(widget_class, self.target)
 
         # 隐藏右侧黑色下拉箭头，避免遮挡文本
         style = box.get_editor_property('widget_style')

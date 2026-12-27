@@ -257,6 +257,22 @@ class MineprepWorldHandle(MineprepAPIHandle):
         return self
 
 
+def _filter_class(value, base):
+    """在交给 UE 查询前验证类型，避免非 Actor/组件类落入回调或全选分支。"""
+    if isinstance(value, type):
+        if issubclass(value, base):
+            return value
+    elif unreal.MathLibrary.class_is_child_of(value, base.static_class()):
+        return value
+    raise TypeError(f'需要 {base.__name__} 或其子类，收到 {value!r}')
+
+
+def _of_class(objects, cls):
+    if isinstance(cls, type):
+        return [obj for obj in objects if isinstance(obj, cls)]
+    return [obj for obj in objects if unreal.MathLibrary.class_is_child_of(obj.get_class(), cls)]
+
+
 class actor(MineprepWorldHandle):
     __iter__ = None
     _actor_class = unreal.Actor
@@ -266,8 +282,8 @@ class actor(MineprepWorldHandle):
         target = None
         if isinstance(name, unreal.Actor):
             target = name
-        elif isinstance(name, type):
-            target = unreal.GameplayStatics.get_actor_of_class(world(), name)
+        elif isinstance(name, (type, unreal.Class)):
+            target = unreal.GameplayStatics.get_actor_of_class(world(), _filter_class(name, unreal.Actor))
         elif name is not None:
             actors_list = unreal.GameplayStatics.get_all_actors_of_class(world(), self._actor_class)
             if isinstance(name, str):
@@ -510,10 +526,10 @@ class actors(MineprepWorldHandle):
             target = []
             if isinstance(name, unreal.Actor):
                 target = [name]
-            elif isinstance(name, Iterable) and not isinstance(name, (str, bytes, type)):
+            elif isinstance(name, (type, unreal.Class)):
+                target = unreal.GameplayStatics.get_all_actors_of_class(world(), _filter_class(name, unreal.Actor))
+            elif isinstance(name, Iterable) and not isinstance(name, (str, bytes)):
                 target = list(name)
-            elif isinstance(name, type):
-                target = unreal.GameplayStatics.get_all_actors_of_class(world(), name)
             elif name is not None:
                 actors_list = unreal.GameplayStatics.get_all_actors_of_class(world(), unreal.Actor)
                 if isinstance(name, str):
@@ -556,9 +572,9 @@ class selected(actors):
             return super().__new__(cls, name)
         subsystem = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
         picked = list(subsystem.get_selected_level_actors())
-        if isinstance(name, type):
+        if isinstance(name, (type, unreal.Class)):
             if name is not unreal.Actor:
-                picked = [a for a in picked if isinstance(a, name)]
+                picked = _of_class(picked, _filter_class(name, unreal.Actor))
         elif isinstance(name, str):
             pattern = name if '*' in name else f'*{name}*'
             picked = list(unreal.EditorFilterLibrary.by_actor_label(
@@ -589,8 +605,8 @@ class component(MineprepWorldHandle):
             return None
         if not name:
             return actor_obj.root_component
-        if isinstance(name, type):
-            return actor_obj.get_component_by_class(name)
+        if isinstance(name, (type, unreal.Class)):
+            return actor_obj.get_component_by_class(_filter_class(name, unreal.ActorComponent))
         
         comps = actor_obj.get_components_by_class(unreal.ActorComponent)
         if isinstance(name, str):
@@ -688,8 +704,8 @@ class components(MineprepWorldHandle):
             return []
         if not name:
             return actor_obj.get_components_by_class(unreal.ActorComponent)
-        if isinstance(name, type):
-            return actor_obj.get_components_by_class(name)
+        if isinstance(name, (type, unreal.Class)):
+            return actor_obj.get_components_by_class(_filter_class(name, unreal.ActorComponent))
         
         comps = actor_obj.get_components_by_class(unreal.ActorComponent)
         if isinstance(name, str):
@@ -734,8 +750,8 @@ class materials(MineprepWorldHandle):
             return mats
         if isinstance(name, unreal.MaterialInterface):
             return [m for m in mats if m == name]
-        if isinstance(name, type):
-            return [m for m in mats if isinstance(m, name)]
+        if isinstance(name, (type, unreal.Class)):
+            return _of_class(mats, _filter_class(name, unreal.MaterialInterface))
         if isinstance(name, str):
             name = f'*{name}*' if '*' not in name else name
             return unreal.EditorFilterLibrary.by_id_name(mats, name, unreal.EditorScriptingStringMatchType.MATCHES_WILDCARD)

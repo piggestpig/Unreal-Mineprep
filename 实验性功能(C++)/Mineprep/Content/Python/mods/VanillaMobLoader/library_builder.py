@@ -681,6 +681,17 @@ def build_mob_library(
                     save=True,
                 )
                 report['warnings'].extend(phys_info['warnings'])
+                from . import mount_sockets
+                mount_info = mount_sockets.ensure_entity_mount_sockets(
+                    existing,
+                    mob_id=spec.mob_id,
+                    rig_profile=spec.rig_profile,
+                    rebuild=False,
+                    save=True,
+                )
+                if mount_info['full_mesh'] is not None:
+                    existing = mount_info['full_mesh']
+                report['warnings'].extend(mount_info['warnings'])
                 report['reused'].append(spec.id)
                 report['assets'][spec.id] = {
                     'mesh': existing.get_path_name().split('.')[0],
@@ -754,6 +765,17 @@ def build_mob_library(
                 pre_reload_snapshot={'main_pa': pre_pa} if pre_pa is not None else None,
             )
             report['warnings'].extend(phys_info['warnings'])
+            from . import mount_sockets
+            mount_info = mount_sockets.ensure_entity_mount_sockets(
+                mesh,
+                mob_id=spec.mob_id,
+                rig_profile=spec.rig_profile,
+                rebuild=False,
+                save=True,
+            )
+            if mount_info['full_mesh'] is not None:
+                mesh = mount_info['full_mesh']
+            report['warnings'].extend(mount_info['warnings'])
 
             added_bones = upgrade_report.get('added_bones') or []
             if existing is None:

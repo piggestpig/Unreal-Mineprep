@@ -1,11 +1,16 @@
 """Transient UMG playback and preview controls for Layout."""
 import math
 import os
+import re
+import time
 
 import unreal
 import mcvars
 
 from . import i18n, tick, uasset, warn
+
+
+_URL_RE = re.compile(r'^[a-zA-Z][a-zA-Z0-9+.-]+://')
 
 
 def _size(size, aspect):
@@ -16,14 +21,27 @@ def _size(size, aspect):
     return size
 
 
+def _controls_width(size, width):
+    if isinstance(size, (float, int)):
+        return max(width, min(size, 240))
+    return width
+
+
 class Video:
     def __init__(self, layout, source, size, autoplay, loop, controls, kwargs):
         self.size = size
         self.root = layout.col(**kwargs)
         self.owner = layout.outer
+        hierarchy = layout.hierarchy
+        self._tree_root = hierarchy[0] if hierarchy else None
         self.in_mod = self.owner in mcvars.WidgetModMap
         self.syncing = False
-        self.box = self.root.sizebox(*_size(size, 16/9), align=(2, 1))
+        self._scrubbing = False
+        self._pending_seek = None
+        self._seek_hold_until = 0.0
+        self._ended = False
+        init_w, init_h = _size(size, 16 / 9)
+        self.box = self.root.sizebox(init_w, init_h, align=(2, 1))
         self.player = unreal.new_object(unreal.MediaPlayer)
         self.texture = unreal.new_object(unreal.MediaTexture)
         self.texture.set_media_player(self.player)
@@ -32,17 +50,31 @@ class Video:
                                      padding=0, align=(0, 0)).target
         self.player.set_editor_property('play_on_open', autoplay)
         self.player.set_looping(loop)
+        self.player.on_media_opened.add_callable(self._opened)
         self.player.on_media_open_failed.add_callable(self._failed)
+        self.player.on_end_reached.add_callable(self._on_end)
+        self.player.on_seek_completed.add_callable(self._on_seek_completed)
+        self.controls_box = None
+        self.button = None
+        self._button_label = None
         self.slider = None
+        self.label = None
         self._dimensions = None
         self.error = None
         if controls:
-            self.controls_box = self.root.sizebox(width=_size(size, 16/9)[0], align=(2, 1))
+            self.controls_box = self.root.sizebox(width=_controls_width(size, init_w), align=(2, 1))
             bar = self.controls_box.row()
-            self.button = bar.sizebox(width=38, align=(1, 2)).button('▶', padding=0, on_clicked=self.toggle)
+            self.button = bar.sizebox(width=32, height=24, align=(1, 2)).button(
+                '▶', size=10, text_padding=0, padding=0, align=(0, 0), on_clicked=self.toggle)
+            self._button_label = self.button.target.get_child_at(0)
             self.was_playing = False
-            self.slider = bar.custom(unreal.Slider, fill=1, align=(0, 2)).target
-            self.slider.on_value_changed.add_callable(self._seek_fraction)
+            self.slider = bar.slider(
+                fill=1, align=(0, 2),
+                on_mouse_capture_begin=self._begin_scrub,
+                on_value_changed=self._on_slider_changed,
+                on_mouse_capture_end=self._end_scrub,
+            ).target
+            self.slider.set_is_enabled(False)
             self.label = bar.text('', size=10, align=(2, 2)).target
         self._runner = tick(0.1)(self._update)()
         if source is not None:
@@ -64,56 +96,187 @@ class Video:
     def playing(self):
         return self.player.is_playing()
 
+    def _opened(self, _url):
+        self.error = None
+        self._ended = False
+
     def _failed(self, path):
         self.error = str(path)
+        self._ended = False
+        self._scrubbing = False
+        self._pending_seek = None
+        if self.label and unreal.SystemLibrary.is_valid(self.label):
+            self.label.set_text(i18n('播放失败', 'Playback failed'))
         warn(i18n('无法播放 {path}', 'Cannot play {path}').format(path=self.error))
+
+    def _on_end(self):
+        self._ended = True
+
+    def _on_seek_completed(self):
+        self._seek_hold_until = 0.0
 
     def open(self, source):
         self.error = None
+        self._dimensions = None
+        self._ended = False
+        self._scrubbing = False
+        self._pending_seek = None
+        self._seek_hold_until = 0.0
+        if self.slider:
+            self.syncing = True
+            try:
+                self.slider.set_value(0.0)
+                self.slider.set_is_enabled(False)
+            finally:
+                self.syncing = False
+            self.was_playing = False
+            if self._button_label and unreal.SystemLibrary.is_valid(self._button_label):
+                self._button_label.set_text('▶')
+            self.label.set_text(i18n('加载中…', 'Loading...'))
+
         if isinstance(source, unreal.MediaSource):
             ok = self.player.open_source(source)
         else:
-            ok = self.player.open_file(os.path.abspath(os.fspath(source)))
+            text = os.fspath(source).strip()
+            if not text:
+                self.player.close()
+                self._failed(source)
+                return False
+            if _URL_RE.match(text):
+                ok = self.player.open_url(text)
+            elif text.startswith('/') and unreal.EditorAssetLibrary.does_asset_exist(text):
+                asset = uasset(text)
+                if not isinstance(asset, unreal.MediaSource):
+                    self.player.close()
+                    self._failed(source)
+                    return False
+                ok = self.player.open_source(asset)
+            else:
+                ok = self.player.open_file(os.path.abspath(text))
         if not ok and self.error is None:
             self._failed(source)
         return ok
 
+    def _attached(self):
+        if not unreal.SystemLibrary.is_valid(self.target):
+            return False
+        if self.in_mod and self.owner not in mcvars.WidgetModMap:
+            return False
+        if self._tree_root is None:
+            return bool(self.root.target.get_parent())
+        if not unreal.SystemLibrary.is_valid(self._tree_root):
+            return False
+        cur = self.root.target
+        while cur is not None:
+            if cur == self._tree_root:
+                return True
+            cur = cur.get_parent()
+        return False
+
     def _update(self):
-        if (not unreal.SystemLibrary.is_valid(self.target) or not self.root.target.get_parent()
-                or (self.in_mod and self.owner not in mcvars.WidgetModMap)):
+        if not self._attached():
             self.close()
             return
         dims = self.texture.get_width(), self.texture.get_height()
         if dims != self._dimensions and min(dims) > 2:
             self._dimensions = dims
-            w, h = _size(self.size, dims[0]/dims[1])
+            w, h = _size(self.size, dims[0] / dims[1])
             self.box.target.set_width_override(w)
             self.box.target.set_height_override(h)
-            if self.slider:
-                self.controls_box.target.set_width_override(w)
+            if self.controls_box:
+                self.controls_box.target.set_width_override(_controls_width(self.size, w))
         if self.slider:
-            if self.was_playing != self.playing:
-                self.was_playing = self.playing
-                self.button.target.get_child_at(0).set_text('❚❚' if self.was_playing else '▶')
+            playing = self.playing
+            if self.was_playing != playing:
+                self.was_playing = playing
+                if self._button_label and unreal.SystemLibrary.is_valid(self._button_label):
+                    self._button_label.set_text('❚❚' if playing else '▶')
             t, d = self.time, self.duration
-            self.syncing = True
-            try:
-                self.slider.set_value(t / d if d > 0 else 0)
-            finally:
-                self.syncing = False
-            self.label.set_text(f'{t:.1f} / {d:.1f} s')
+            seekable = d > 0 and self.player.supports_seeking()
+            if not self._scrubbing and self.slider.get_is_enabled() != seekable:
+                self.slider.set_is_enabled(seekable)
+            if not self._scrubbing and time.monotonic() >= self._seek_hold_until:
+                self.syncing = True
+                try:
+                    self.slider.set_value(min(1.0, max(0.0, t / d)) if d > 0 else 0.0)
+                finally:
+                    self.syncing = False
+            if self.error is not None:
+                self.label.set_text(i18n('播放失败', 'Playback failed'))
+            elif self.player.is_preparing():
+                self.label.set_text(i18n('加载中…', 'Loading...'))
+            elif self.player.is_buffering():
+                self.label.set_text(i18n('缓冲中…', 'Buffering...'))
+            elif d > 0:
+                shown = (self._pending_seek * d) if (self._scrubbing and self._pending_seek is not None) else t
+                self.label.set_text(f'{shown:.1f} / {d:.1f} s')
+            elif playing:
+                self.label.set_text(f'{t:.1f} s')
+            else:
+                self.label.set_text('')
 
-    def _seek_fraction(self, value):
-        if not self.syncing:
-            self.seek(value * self.duration)
+    def _begin_scrub(self):
+        self._scrubbing = True
+        self._pending_seek = self.slider.get_value()
+        self._scrub_was_playing = bool(self.playing)
+        if self._scrub_was_playing:
+            self.pause()
+
+    def _on_slider_changed(self, value):
+        if self.syncing:
+            return
+        d = self.duration
+        if self._scrubbing:
+            self._pending_seek = value
+            if d > 0:
+                self.label.set_text(f'{value * d:.1f} / {d:.1f} s')
+                self.scrub(value * d)
+            return
+        if d > 0 and self.player.supports_seeking():
+            self.seek(value * d)
+
+    def _end_scrub(self):
+        self._scrubbing = False
+        target = self._pending_seek
+        self._pending_seek = None
+        was_playing = getattr(self, '_scrub_was_playing', False)
+        self._scrub_was_playing = False
+        d = self.duration
+        if target is not None and d > 0 and self.player.supports_seeking():
+            self.scrub(target * d)
+        if was_playing:
+            self.play()
+
+    def scrub(self, seconds):
+        d = self.duration
+        if d <= 0 or not self.player.supports_seeking():
+            return False
+        target = max(0.0, min(float(seconds), d))
+        self._ended = target >= d
+        self._seek_hold_until = time.monotonic() + 0.5
+        ts = unreal.MathLibrary.from_seconds(target)
+        if self.player.supports_scrubbing() and self.player.scrub(ts):
+            return True
+        return self.player.seek(ts)
 
     def seek(self, seconds):
-        return self.player.seek(unreal.MathLibrary.from_seconds(max(0., min(seconds, self.duration))))
+        d = self.duration
+        if d <= 0 or not self.player.supports_seeking():
+            return False
+        target = max(0.0, min(float(seconds), d))
+        self._ended = target >= d
+        self._seek_hold_until = time.monotonic() + 0.5
+        return self.player.seek(unreal.MathLibrary.from_seconds(target))
 
     def toggle(self):
         self.pause() if self.playing else self.play()
 
     def play(self):
+        d = self.duration
+        if self._ended or (d > 0 and not self.playing and self.time >= max(0.0, d - 0.05)
+                           and self.player.supports_seeking()):
+            self._ended = False
+            self.player.rewind()
         return self.player.play()
 
     def pause(self):
@@ -124,9 +287,18 @@ class Video:
             return
         self._runner.destroy()
         self._runner = None
-        self.player.on_media_open_failed.remove_callable(self._failed)
-        self.player.close()
-        self.texture.set_media_player(None)
+        if unreal.SystemLibrary.is_valid(self.player):
+            self.player.on_media_opened.remove_callable(self._opened)
+            self.player.on_media_open_failed.remove_callable(self._failed)
+            self.player.on_end_reached.remove_callable(self._on_end)
+            self.player.on_seek_completed.remove_callable(self._on_seek_completed)
+            self.player.close()
+        if unreal.SystemLibrary.is_valid(self.texture):
+            self.texture.set_media_player(None)
+        if self.slider and unreal.SystemLibrary.is_valid(self.slider):
+            self.slider.on_mouse_capture_begin.remove_callable(self._begin_scrub)
+            self.slider.on_value_changed.remove_callable(self._on_slider_changed)
+            self.slider.on_mouse_capture_end.remove_callable(self._end_scrub)
         if unreal.SystemLibrary.is_valid(self.root.target):
             self.root.target.remove_from_parent()
 

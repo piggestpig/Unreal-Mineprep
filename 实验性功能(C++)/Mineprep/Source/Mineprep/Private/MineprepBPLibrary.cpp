@@ -42,6 +42,8 @@
 #include "Layout/WidgetPath.h"
 #include "Containers/Ticker.h"
 #include "Misc/Paths.h"
+#include "Misc/CoreDelegates.h"
+#include "Templates/Atomic.h"
 #include "HAL/FileManager.h"
 #include "Widgets/SToolTip.h"
 #include "Misc/PackageName.h"
@@ -958,11 +960,79 @@ static FString MineprepCaptureSlateWidget(const TSharedRef<SWidget>& SlateWidget
     FSlateApplication& SlateApp = FSlateApplication::Get();
 
     // TakeScreenshot → GeneratePathToWidgetChecked：FindWidgetWindow 为真仍可能 assert。
-    // 只在 Unchecked + Visible 成功时才走屏幕截图。
+    // 只在 Unchecked + Visible 成功时才走屏幕截图，并先按窗口和裁剪祖先求出真实可见区域，
+    // 避免控件超出窗口/ScrollBox 时被 SlateRHIRenderer 裁切导致像素数不匹配而退回离屏渲染。
     FWidgetPath VisiblePath;
     if (SlateApp.GeneratePathToWidgetUnchecked(SlateWidget, VisiblePath, EVisibility::Visible))
     {
-        if (SlateApp.TakeScreenshot(SlateWidget, OutColorData, OutSize))
+        TSharedPtr<SWindow> WidgetWindow;
+        if (VisiblePath.IsValid())
+        {
+            WidgetWindow = VisiblePath.GetWindow();
+        }
+        if (WidgetWindow.IsValid())
+        {
+            const FArrangedWidget ArrangedWidget = VisiblePath.FindArrangedWidget(SlateWidget).Get(FArrangedWidget::GetNullWidget());
+            const FVector2f Position = FVector2f(ArrangedWidget.Geometry.AbsolutePosition);
+            const FVector2f Size = ArrangedWidget.Geometry.GetDrawSize();
+            const FVector2f WindowPos = WidgetWindow->GetPositionInScreen();
+            FVector2f WindowSize = WidgetWindow->GetViewportSize();
+            if (WindowSize.X < 1.f || WindowSize.Y < 1.f)
+            {
+                WindowSize = WidgetWindow->GetSizeInScreen();
+            }
+
+            FSlateRect VisibleRect(Position.X, Position.Y, Position.X + Size.X, Position.Y + Size.Y);
+            const FSlateRect WindowRect(WindowPos.X, WindowPos.Y, WindowPos.X + WindowSize.X, WindowPos.Y + WindowSize.Y);
+            VisibleRect = VisibleRect.IntersectionWith(WindowRect);
+
+            const int32 NumWidgets = VisiblePath.Widgets.Num();
+            for (int32 Index = 0; Index < NumWidgets - 1; ++Index)
+            {
+                const FArrangedWidget& Ancestor = VisiblePath.Widgets[Index];
+                if (Ancestor.Widget->GetClipping() != EWidgetClipping::Inherit)
+                {
+                    VisibleRect = VisibleRect.IntersectionWith(Ancestor.Geometry.GetLayoutBoundingRect());
+                }
+            }
+
+            if (VisibleRect.IsValid() && !VisibleRect.IsEmpty())
+            {
+                const float OffsetX = Position.X - WindowPos.X;
+                const float OffsetY = Position.Y - WindowPos.Y;
+                int32 MinX = FMath::Max(0, FMath::CeilToInt(VisibleRect.Left - Position.X));
+                int32 MinY = FMath::Max(0, FMath::CeilToInt(VisibleRect.Top - Position.Y));
+                int32 MaxX = FMath::Min(FMath::FloorToInt(Size.X), FMath::FloorToInt(VisibleRect.Right - Position.X));
+                int32 MaxY = FMath::Min(FMath::FloorToInt(Size.Y), FMath::FloorToInt(VisibleRect.Bottom - Position.Y));
+
+                const int32 WinW = FMath::FloorToInt(WindowSize.X);
+                const int32 WinH = FMath::FloorToInt(WindowSize.Y);
+                while (MinX < MaxX && static_cast<int32>(static_cast<float>(MinX) + OffsetX) < 0)
+                {
+                    ++MinX;
+                }
+                while (MinY < MaxY && static_cast<int32>(static_cast<float>(MinY) + OffsetY) < 0)
+                {
+                    ++MinY;
+                }
+                while (MaxX > MinX && static_cast<int32>(static_cast<float>(MaxX) + OffsetX) > WinW)
+                {
+                    --MaxX;
+                }
+                while (MaxY > MinY && static_cast<int32>(static_cast<float>(MaxY) + OffsetY) > WinH)
+                {
+                    --MaxY;
+                }
+
+                const FIntRect ClippedArea(MinX, MinY, MaxX, MaxY);
+                if (ClippedArea.Width() > 0 && ClippedArea.Height() > 0 &&
+                    SlateApp.TakeScreenshot(SlateWidget, ClippedArea, OutColorData, OutSize))
+                {
+                    return FString();
+                }
+            }
+        }
+        else if (SlateApp.TakeScreenshot(SlateWidget, OutColorData, OutSize))
         {
             return FString();
         }
@@ -979,10 +1049,11 @@ static FString MineprepCaptureSlateWidget(const TSharedRef<SWidget>& SlateWidget
     }
 
     const FVector2D DrawSizeD(DrawSize);
-    FWidgetRenderer WidgetRenderer(/* bUseGammaCorrection */ true);
+    // Slate 输出线性颜色，由 sRGB RT 硬件执行单次 sRGB 编码；读取时关闭 LinearToGamma，避免二次 Gamma 发灰。
+    FWidgetRenderer WidgetRenderer(/* bUseGammaCorrection */ false);
     WidgetRenderer.SetIsPrepassNeeded(true);
 
-    UTextureRenderTarget2D* RenderTarget = FWidgetRenderer::CreateTargetFor(DrawSizeD, TF_Bilinear, true);
+    UTextureRenderTarget2D* RenderTarget = FWidgetRenderer::CreateTargetFor(DrawSizeD, TF_Bilinear, /* bUseGammaCorrection */ true);
     if (!RenderTarget)
     {
         return TEXT("WidgetScreenshot: widget is not in the visible Slate tree, and offscreen RT create failed");
@@ -992,7 +1063,9 @@ static FString MineprepCaptureSlateWidget(const TSharedRef<SWidget>& SlateWidget
     FlushRenderingCommands();
 
     FTextureRenderTargetResource* Resource = RenderTarget->GameThread_GetRenderTargetResource();
-    const bool bReadOk = Resource && Resource->ReadPixels(OutColorData);
+    FReadSurfaceDataFlags ReadFlags(RCM_UNorm);
+    ReadFlags.SetLinearToGamma(false);
+    const bool bReadOk = Resource && Resource->ReadPixels(OutColorData, ReadFlags);
     OutSize = FIntVector(RenderTarget->SizeX, RenderTarget->SizeY, 0);
     RenderTarget->MarkAsGarbage();
 
@@ -3484,5 +3557,338 @@ FMineprepPhysicsAssetInfo Umineprep::InspectPhysicsAsset(
     }
 
     return OutInfo;
+}
+
+namespace
+{
+    struct FModalDialogSuppressFrame
+    {
+        TMap<FString, FString> AnswerRules;
+        TArray<FMineprepSuppressedDialog> Records;
+    };
+
+    TArray<FModalDialogSuppressFrame> GModalDialogSuppressStack;
+    TDelegate<EAppReturnType::Type(EAppMsgCategory, EAppMsgType::Type, const FText&, const FText&)> GPrevModalMessageDialog;
+    bool GbModalDialogDelegateHooked = false;
+    TAtomic<bool> GbModalDialogSuppressActive{ false };
+
+    const TCHAR* MessageTypeToName(EAppMsgType::Type MessageType)
+    {
+        switch (MessageType)
+        {
+        case EAppMsgType::Ok: return TEXT("Ok");
+        case EAppMsgType::YesNo: return TEXT("YesNo");
+        case EAppMsgType::OkCancel: return TEXT("OkCancel");
+        case EAppMsgType::YesNoCancel: return TEXT("YesNoCancel");
+        case EAppMsgType::CancelRetryContinue: return TEXT("CancelRetryContinue");
+        case EAppMsgType::YesNoYesAllNoAll: return TEXT("YesNoYesAllNoAll");
+        case EAppMsgType::YesNoYesAllNoAllCancel: return TEXT("YesNoYesAllNoAllCancel");
+        case EAppMsgType::YesNoYesAll: return TEXT("YesNoYesAll");
+        default: return TEXT("Unknown");
+        }
+    }
+
+    TArray<FString> MessageTypeToOptions(EAppMsgType::Type MessageType)
+    {
+        switch (MessageType)
+        {
+        case EAppMsgType::Ok:
+            return { TEXT("Ok") };
+        case EAppMsgType::YesNo:
+            return { TEXT("Yes"), TEXT("No") };
+        case EAppMsgType::OkCancel:
+            return { TEXT("Ok"), TEXT("Cancel") };
+        case EAppMsgType::YesNoCancel:
+            return { TEXT("Yes"), TEXT("No"), TEXT("Cancel") };
+        case EAppMsgType::CancelRetryContinue:
+            return { TEXT("Cancel"), TEXT("Retry"), TEXT("Continue") };
+        case EAppMsgType::YesNoYesAllNoAll:
+            return { TEXT("Yes"), TEXT("No"), TEXT("YesAll"), TEXT("NoAll") };
+        case EAppMsgType::YesNoYesAllNoAllCancel:
+            return { TEXT("Yes"), TEXT("No"), TEXT("YesAll"), TEXT("NoAll"), TEXT("Cancel") };
+        case EAppMsgType::YesNoYesAll:
+            return { TEXT("Yes"), TEXT("No"), TEXT("YesAll") };
+        default:
+            return { TEXT("Ok") };
+        }
+    }
+
+    const TCHAR* ReturnTypeToName(EAppReturnType::Type ReturnType)
+    {
+        switch (ReturnType)
+        {
+        case EAppReturnType::No: return TEXT("No");
+        case EAppReturnType::Yes: return TEXT("Yes");
+        case EAppReturnType::YesAll: return TEXT("YesAll");
+        case EAppReturnType::NoAll: return TEXT("NoAll");
+        case EAppReturnType::Cancel: return TEXT("Cancel");
+        case EAppReturnType::Ok: return TEXT("Ok");
+        case EAppReturnType::Retry: return TEXT("Retry");
+        case EAppReturnType::Continue: return TEXT("Continue");
+        default: return TEXT("No");
+        }
+    }
+
+    EAppReturnType::Type SafeDefaultForMessageType(EAppMsgType::Type MessageType)
+    {
+        switch (MessageType)
+        {
+        case EAppMsgType::Ok:
+            return EAppReturnType::Ok;
+        case EAppMsgType::YesNo:
+        case EAppMsgType::YesNoYesAllNoAll:
+        case EAppMsgType::YesNoYesAll:
+            return EAppReturnType::No;
+        case EAppMsgType::OkCancel:
+        case EAppMsgType::YesNoCancel:
+        case EAppMsgType::CancelRetryContinue:
+        case EAppMsgType::YesNoYesAllNoAllCancel:
+            return EAppReturnType::Cancel;
+        default:
+            return EAppReturnType::No;
+        }
+    }
+
+    bool TryParseReturnChoice(const FString& RawChoice, EAppMsgType::Type MessageType, EAppReturnType::Type& OutResult)
+    {
+        FString Token = RawChoice;
+        Token.TrimStartAndEndInline();
+        Token.ReplaceInline(TEXT("_"), TEXT(""));
+        Token.ReplaceInline(TEXT("-"), TEXT(""));
+        Token.ReplaceInline(TEXT(" "), TEXT(""));
+        if (Token.IsEmpty())
+        {
+            return false;
+        }
+
+        EAppReturnType::Type Candidate = EAppReturnType::No;
+        if (Token.Equals(TEXT("Yes"), ESearchCase::IgnoreCase) || Token.Equals(TEXT("True"), ESearchCase::IgnoreCase))
+        {
+            Candidate = (MessageType == EAppMsgType::Ok || MessageType == EAppMsgType::OkCancel)
+                ? EAppReturnType::Ok
+                : EAppReturnType::Yes;
+        }
+        else if (Token.Equals(TEXT("No"), ESearchCase::IgnoreCase) || Token.Equals(TEXT("False"), ESearchCase::IgnoreCase))
+        {
+            Candidate = (MessageType == EAppMsgType::OkCancel)
+                ? EAppReturnType::Cancel
+                : EAppReturnType::No;
+        }
+        else if (Token.Equals(TEXT("Ok"), ESearchCase::IgnoreCase))
+        {
+            Candidate = (MessageType == EAppMsgType::YesNo || MessageType == EAppMsgType::YesNoCancel
+                || MessageType == EAppMsgType::YesNoYesAllNoAll || MessageType == EAppMsgType::YesNoYesAllNoAllCancel
+                || MessageType == EAppMsgType::YesNoYesAll)
+                ? EAppReturnType::Yes
+                : EAppReturnType::Ok;
+        }
+        else if (Token.Equals(TEXT("Cancel"), ESearchCase::IgnoreCase))
+        {
+            Candidate = EAppReturnType::Cancel;
+        }
+        else if (Token.Equals(TEXT("YesAll"), ESearchCase::IgnoreCase))
+        {
+            Candidate = EAppReturnType::YesAll;
+        }
+        else if (Token.Equals(TEXT("NoAll"), ESearchCase::IgnoreCase))
+        {
+            Candidate = EAppReturnType::NoAll;
+        }
+        else if (Token.Equals(TEXT("Retry"), ESearchCase::IgnoreCase))
+        {
+            Candidate = EAppReturnType::Retry;
+        }
+        else if (Token.Equals(TEXT("Continue"), ESearchCase::IgnoreCase))
+        {
+            Candidate = EAppReturnType::Continue;
+        }
+        else
+        {
+            return false;
+        }
+
+        const FString CandidateName = ReturnTypeToName(Candidate);
+        if (!MessageTypeToOptions(MessageType).Contains(CandidateName))
+        {
+            return false;
+        }
+
+        OutResult = Candidate;
+        return true;
+    }
+
+    EAppReturnType::Type HandleSuppressedModalDialog(
+        EAppMsgCategory InCategory,
+        EAppMsgType::Type InMessageType,
+        const FText& InMessage,
+        const FText& InTitle)
+    {
+        if (!IsInGameThread())
+        {
+            if (GbModalDialogSuppressActive.Load())
+            {
+                const EAppReturnType::Type SafeResult = SafeDefaultForMessageType(InMessageType);
+                UE_LOG(LogTemp, Warning, TEXT("[SuppressedDialog][OffGameThread] %s | %s -> %s (type=%s)"),
+                    *InTitle.ToString(), *InMessage.ToString().Replace(TEXT("\n"), TEXT(" ")),
+                    ReturnTypeToName(SafeResult), MessageTypeToName(InMessageType));
+                return SafeResult;
+            }
+            return FPlatformMisc::MessageBoxExt(InMessageType, *InMessage.ToString(), *InTitle.ToString());
+        }
+
+        if (GModalDialogSuppressStack.IsEmpty())
+        {
+            if (GPrevModalMessageDialog.IsBound())
+            {
+                return GPrevModalMessageDialog.Execute(InCategory, InMessageType, InMessage, InTitle);
+            }
+            return SafeDefaultForMessageType(InMessageType);
+        }
+
+        FModalDialogSuppressFrame& Frame = GModalDialogSuppressStack.Last();
+        const FString TitleStr = InTitle.ToString();
+        const FString MessageStr = InMessage.ToString();
+
+        EAppReturnType::Type Result = SafeDefaultForMessageType(InMessageType);
+        bool bMatchedPreset = false;
+        const TCHAR* RuleNote = TEXT("");
+
+        // Longest-substring match (case-insensitive against title or message).
+        // Never depend on TMap iteration order: equal-length conflicts or invalid choices fall back safely.
+        int32 BestLen = 0;
+        TArray<const TPair<FString, FString>*> BestRules;
+        for (const TPair<FString, FString>& Rule : Frame.AnswerRules)
+        {
+            if (Rule.Key.IsEmpty())
+            {
+                continue;
+            }
+            if (TitleStr.Contains(Rule.Key, ESearchCase::IgnoreCase)
+                || MessageStr.Contains(Rule.Key, ESearchCase::IgnoreCase))
+            {
+                const int32 Len = Rule.Key.Len();
+                if (Len > BestLen)
+                {
+                    BestLen = Len;
+                    BestRules.Reset();
+                    BestRules.Add(&Rule);
+                }
+                else if (Len == BestLen)
+                {
+                    BestRules.Add(&Rule);
+                }
+            }
+        }
+
+        if (BestRules.Num() > 0)
+        {
+            bool bValid = true;
+            bool bConflict = false;
+            EAppReturnType::Type Chosen = Result;
+            for (int32 Idx = 0; Idx < BestRules.Num(); ++Idx)
+            {
+                EAppReturnType::Type Parsed = Result;
+                if (!TryParseReturnChoice(BestRules[Idx]->Value, InMessageType, Parsed))
+                {
+                    bValid = false;
+                    RuleNote = TEXT(", invalid_rule");
+                    break;
+                }
+                if (Idx == 0)
+                {
+                    Chosen = Parsed;
+                }
+                else if (Parsed != Chosen)
+                {
+                    bConflict = true;
+                    RuleNote = TEXT(", ambiguous_rule");
+                    break;
+                }
+            }
+            if (bValid && !bConflict)
+            {
+                Result = Chosen;
+                bMatchedPreset = true;
+            }
+        }
+
+        FMineprepSuppressedDialog Record;
+        Record.Title = TitleStr;
+        Record.Message = MessageStr;
+        Record.MessageType = MessageTypeToName(InMessageType);
+        Record.Options = MessageTypeToOptions(InMessageType);
+        Record.Returned = ReturnTypeToName(Result);
+        Record.bMatchedPreset = bMatchedPreset;
+        Frame.Records.Add(Record);
+
+        UE_LOG(LogTemp, Warning, TEXT("[SuppressedDialog] %s | %s -> %s (type=%s, preset=%s%s)"),
+            *TitleStr, *MessageStr.Replace(TEXT("\n"), TEXT(" ")),
+            *Record.Returned, *Record.MessageType,
+            bMatchedPreset ? TEXT("true") : TEXT("false"), RuleNote);
+
+        return Result;
+    }
+
+    void RestoreModalDialogDelegateIfIdle()
+    {
+        if (GbModalDialogDelegateHooked && GModalDialogSuppressStack.IsEmpty())
+        {
+            GbModalDialogSuppressActive.Store(false);
+            FCoreDelegates::ModalMessageDialog = GPrevModalMessageDialog;
+            GPrevModalMessageDialog.Unbind();
+            GbModalDialogDelegateHooked = false;
+        }
+    }
+}
+
+int32 Umineprep::PushModalDialogSuppressor(const TMap<FString, FString>& AnswerRules)
+{
+    if (!IsInGameThread())
+    {
+        UE_LOG(LogTemp, Warning, TEXT("[Mineprep] PushModalDialogSuppressor must be called on the game thread."));
+        return -1;
+    }
+
+    if (!GbModalDialogDelegateHooked)
+    {
+        GPrevModalMessageDialog = FCoreDelegates::ModalMessageDialog;
+        FCoreDelegates::ModalMessageDialog.BindStatic(&HandleSuppressedModalDialog);
+        GbModalDialogDelegateHooked = true;
+    }
+
+    FModalDialogSuppressFrame& Frame = GModalDialogSuppressStack.AddDefaulted_GetRef();
+    Frame.AnswerRules = AnswerRules;
+    GbModalDialogSuppressActive.Store(true);
+    return GModalDialogSuppressStack.Num();
+}
+
+TArray<FMineprepSuppressedDialog> Umineprep::PopModalDialogSuppressor()
+{
+    TArray<FMineprepSuppressedDialog> OutRecords;
+    if (!IsInGameThread())
+    {
+        UE_LOG(LogTemp, Warning, TEXT("[Mineprep] PopModalDialogSuppressor must be called on the game thread."));
+        return OutRecords;
+    }
+
+    if (!GModalDialogSuppressStack.IsEmpty())
+    {
+        OutRecords = MoveTemp(GModalDialogSuppressStack.Last().Records);
+        GModalDialogSuppressStack.Pop();
+    }
+
+    RestoreModalDialogDelegateIfIdle();
+    return OutRecords;
+}
+
+void Umineprep::ResetModalDialogSuppression()
+{
+    if (!IsInGameThread())
+    {
+        return;
+    }
+
+    GModalDialogSuppressStack.Reset();
+    RestoreModalDialogDelegateIfIdle();
 }
 

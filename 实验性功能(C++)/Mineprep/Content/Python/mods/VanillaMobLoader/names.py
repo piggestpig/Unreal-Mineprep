@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 
 LANGUAGES = ('en', 'zh', 'zh-Hant', 'zh-Hant-HK')
+I18N_DYNAMIC_PREFIXES = ('names.',)
 BABIES = {
     'chick': 'chicken', 'calf': 'cow', 'foal': 'horse', 'ghastling': 'ghast',
     'gurgle': 'drowned', 'kitten': 'cat', 'lamb': 'sheep', 'piglet': 'pig',
@@ -32,11 +33,14 @@ def _catalogs():
 
 
 def _record(record, fallback):
-    return {lang: record.get(lang) or record.get('en') or fallback for lang in LANGUAGES}
+    en = record.get('en') or fallback
+    zh = record.get('zh') or en
+    hant = record.get('zh-Hant') or zh
+    return {'en': en, 'zh': zh, 'zh-Hant': hant, 'zh-Hant-HK': record.get('zh-Hant-HK') or hant}
 
 
 def _apply(template, base):
-    record = _catalogs()[1]['names.' + template]
+    record = _record(_catalogs()[1]['names.' + template], '{name}')
     return {lang: record[lang].format(name=base[lang]) for lang in LANGUAGES}
 
 
@@ -109,4 +113,15 @@ def text(name):
 
 
 def description(entry):
-    return entry.description.replace('{0}', str(text(entry.name)))
+    if '{0}' not in entry.description:
+        return entry.description
+    name = text(entry.name)
+    if isinstance(name, str):
+        return entry.description.replace('{0}', name)
+    import unreal
+    # Only substitute the entity name. Other braces belong to the catalog.
+    parts = entry.description.split('{0}')
+    result = unreal.Text(parts[0])
+    for part in parts[1:]:
+        result = unreal.Text('{before}{name}{after}').format(before=result, name=name, after=part)
+    return result

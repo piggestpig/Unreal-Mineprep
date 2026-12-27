@@ -170,7 +170,7 @@
     "已清除 [{name}] 的按键绑定": {
       "zh": "已清除 [{name}] 的按键绑定",
       "en": "Cleared hotkey for [{name}]",
-      "zh-Hant": "已清除 [{name}] 的按鍵繫結"
+      "zh-Hant": "已清除 [{name}] 的按鍵綁定"
     },
     "快捷键冲突：已被 [{conflict_name}] 占用，已还原": {
       "zh": "快捷键冲突：已被 [{conflict_name}] 占用，已还原",
@@ -235,12 +235,14 @@
     "mod_info.Name": {
       "zh": "自定义快捷键",
       "en": "Editor Shortcuts",
-      "zh-Hant": "自訂快速鍵"
+      "zh-Hant": "自訂快速鍵",
+      "zh-Hant-HK": "自訂快捷鍵"
     },
     "mod_info.Description": {
       "zh": "管理与自定义 Mineprep 编辑器快捷键",
       "en": "Manage and customize Mineprep editor shortcuts",
-      "zh-Hant": "管理與自訂 Mineprep 編輯器快速鍵"
+      "zh-Hant": "管理與自訂 Mineprep 編輯器快速鍵",
+      "zh-Hant-HK": "管理與自訂 Mineprep 編輯器快捷鍵"
     }
   }
 }

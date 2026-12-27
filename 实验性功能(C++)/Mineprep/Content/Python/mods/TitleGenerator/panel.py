@@ -326,7 +326,7 @@ class TitleGenerator(mineprep.Mod):
             if runner is not None and self._action == 'catalog':
                 p = self._refresh_progress
                 if p.get('stage') == 'download':
-                    self._status.set_text(str(i18n('正在下载资源包 · {mb:.1f} MB', 'Downloading resources · {mb:.1f} MB')).format(mb=p.get('downloaded', 0)/1024**2))
+                    self._status.set_text(i18n('正在下载资源包 · {mb} MB', 'Downloading resources · {mb} MB').format(mb=f"{p.get('downloaded', 0)/1024**2:.1f}"))
                 elif p.get('stage') == 'cache':
                     self._status.set_text(i18n('正在缓存资源 · {done}/{total}', 'Caching resources · {done}/{total}').format(done=p['done'], total=p['total']))
             return
