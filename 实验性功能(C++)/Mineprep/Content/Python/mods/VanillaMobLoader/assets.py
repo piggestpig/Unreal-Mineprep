@@ -14,7 +14,7 @@ from .catalog import Catalog
 
 ROOTS = ('https://ewanhowell.com/assets',
          'https://raw.githubusercontent.com/ewanhowell5195/ewanhowell/main/public/assets',
-         'https://cdn.jsdelivr.net/gh/ewanhowell5195/ewanhowell/public/assets')
+         'https://esm.sh/gh/ewanhowell5195/ewanhowell/public/assets')
 CACHE = Path(__file__).parent / '__pycache__'
 
 
