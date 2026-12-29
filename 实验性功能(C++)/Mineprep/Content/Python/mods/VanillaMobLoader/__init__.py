@@ -1,6 +1,6 @@
 """MC 原版生物加载器：浏览、构建并放置 Blockbench CEM Template Loader 生物模型。
 
-上游模型目录：https://wynem.com/assets/json/cem_template_models.json
+上游模型目录：https://ewanhowell.com/assets/json/cem_template_models.json
 参考插件：https://github.com/ewanhowell5195/blockbenchPlugins/tree/main/cem_template_loader
 """
 from mineprep import i18n
