@@ -3,13 +3,16 @@ try:
     import unreal
 except ModuleNotFoundError:
     from mineprep.utils import Lazy as unreal
+from collections import Counter
 import json
 import math
 import re
 import struct
 from fnmatch import fnmatchcase
+from functools import cache
 from pathlib import Path
 
+from mineprep import categories, obj_metadata
 from mineprep.settings import paths
 from mineprep.utils import debug, show_editor_task
 from mineprep.material_tools import material_parameter_type, get_material_param, set_material_param, tex_source_files, _set_material_param
@@ -86,14 +89,14 @@ class _PreparationTask:
             self.finish(success, state)
 
 
-def _start_preparation(title, steps, *args, notify=True):
+def _start_preparation(title, steps, *args, notify=True, **options):
     global _active_preparation
     task = _PreparationTask(title, notify)
     _active_preparation = task
     try:
         if notify:
             task.notification = show_editor_task(title, begin=task.begin, cancel=task.cancel)
-        task.runner = task.run(steps(*args, task))
+        task.runner = task.run(steps(*args, task, **options))
         return task.runner
     except Exception:
         task.finish(False, '启动失败')
@@ -126,29 +129,80 @@ def _apply_emission_default(mat, texture_source):
     return False
 
 
-def prep_texture(tex, compression=unreal.TextureCompressionSettings.TC_EDITOR_ICON, detect_normal=False) -> unreal.Texture:
-    """将贴图设为最近邻过滤并刷新，适合像素风材质。
+_UNCOMPRESSED_TEXTURE_MAX_SIDE = 64
+_TEXTURE_ROLES = frozenset(('base', 'normal', 'specular'))
 
-    detect_normal 为 True 时按资产名是否以 _n 结尾区分法线与颜色贴图，
-    并盖掉导入时引擎对蓝色贴图的法线误判。
-    """
-    props = dict(filter=unreal.TextureFilter.TF_NEAREST,
-                 compression_settings=compression,
-                 oodle_preserve_extremes=True)
 
-    if detect_normal:
-        if tex.get_name().endswith('_n'):
-            props.update(compression_settings=unreal.TextureCompressionSettings.TC_NORMALMAP,
-                         srgb=False, lod_group=unreal.TextureGroup.TEXTUREGROUP_WORLD_NORMAL_MAP)
-        else:
-            props.update(srgb=True, lod_group=unreal.TextureGroup.TEXTUREGROUP_WORLD)
-    tex.set_editor_properties(props)
+def _texture_role(tex, role):
+    if role is None:
+        return None
+    if role == 'auto':
+        name = tex.get_name().lower()
+        return 'normal' if name.endswith('_n') else 'specular' if name.endswith('_s') else 'base'
+    if role in _TEXTURE_ROLES:
+        return role
+    raise ValueError(f'未知贴图角色: {role!r}')
 
+
+def _texture_size(tex) -> tuple[int, int]:
+    built = tex.blueprint_get_built_texture_size()
+    w, h = int(round(built.x)), int(round(built.y))
+    if w > 0 and h > 0:
+        return w, h
+    return int(tex.blueprint_get_size_x()), int(tex.blueprint_get_size_y())
+
+
+def _auto_texture_compression(tex, size=None):
+    w, h = size if size is not None else _texture_size(tex)
+    if w > 0 and h > 0 and min(w, h) > _UNCOMPRESSED_TEXTURE_MAX_SIDE:
+        return unreal.TextureCompressionSettings.TC_BC7
+    return unreal.TextureCompressionSettings.TC_EDITOR_ICON
+
+
+def _texture_prep_properties(tex, *, compression=None, role=None, size=None):
+    resolved_role = _texture_role(tex, role)
+    props = dict(
+        filter=unreal.TextureFilter.TF_NEAREST,
+        compression_settings=(_auto_texture_compression(tex, size)
+                              if compression is None else compression),
+        oodle_preserve_extremes=True,
+    )
+    if resolved_role is not None:
+        props.update(
+            srgb=resolved_role == 'base',
+            compression_no_alpha=False,
+            flip_green_channel=False,
+            lod_group=unreal.TextureGroup.TEXTUREGROUP_WORLD,
+        )
+    return props
+
+
+def _texture_property_diff(tex, props):
+    return {name: value for name, value in props.items()
+            if tex.get_editor_property(name) != value}
+
+
+def _finish_texture_build(tex):
     finish = getattr(getattr(unreal, 'mineprep', None), 'finish_build_texture', None)
     if finish:
         finish(tex)
     else:
         unreal.LandmassBlueprintFunctionLibrary.force_update_texture(tex)
+
+
+def prep_texture(tex, compression=None, *, role=None) -> unreal.Texture:
+    """将贴图设为最近邻过滤及推荐像素风属性并刷新。
+
+    role 支持 'base' / 'normal' / 'specular' / 'auto'（按 _n/_s 后缀判别）；
+    指定 role 时统一写入 sRGB、保留 Alpha、
+    不翻转绿通道和 World 分组；role=None 时保留调用方的 sRGB 等设置（兼容线性数据图）。
+    compression=None 时按短边 <= 64 选 TC_EDITOR_ICON，否则选 TC_BC7。
+    """
+    props = _texture_prep_properties(tex, compression=compression, role=role)
+    changed = _texture_property_diff(tex, props)
+    if changed:
+        tex.set_editor_properties(changed)
+    _finish_texture_build(tex)
     return tex
 
 
@@ -311,6 +365,11 @@ def _texture_id(value):
     return value
 
 
+@cache
+def _block_tiles(textures):
+    return frozenset(p.stem for p in (Path(textures) / 'block').glob('*.png'))
+
+
 def _mapped_texture_id(name):
     name = re.sub(r'\.(?:png|jpg|jpeg)$', '', str(name), flags=re.I)
     name = re.sub(r'\.\d+$', '', name).removeprefix('minecraft_block-')
@@ -320,6 +379,9 @@ def _mapped_texture_id(name):
         value = mapping.get(name, mapping.get(name.lower()))
         if value:
             return _texture_id(value if '/' in value or ':' in value else 'block/' + value)
+    # Resource packs can include newer blocks than the bundled exporter mappings.
+    if name and name in _block_tiles(paths.textures):
+        return 'minecraft:block/' + name
     return None
 
 
@@ -336,7 +398,9 @@ def identify_mc_texture(target):
         tagged = unreal.EditorAssetLibrary.get_metadata_tag(target, 'Mineprep.TextureID')
         if tagged:
             return _texture_id(tagged)
-        identities = {identity for source in tex_source_files(target)
+        # Only the recorded path matters here. Resolving symlinks per slot is expensive.
+        data = target.get_editor_property('asset_import_data')
+        identities = {identity for source in (data.extract_filenames() if data else ())
                       if (identity := _texture_id(source)) is not None}
         if len(identities) > 1:
             return None
@@ -350,7 +414,19 @@ def identify_mc_texture(target):
         name = str(target).replace('\\', '/').rsplit('/', 1)[-1]
     else:
         name = ''
-    return _mapped_texture_id(name) or (_mapped_texture_id(material.get_name()) if material else None)
+    return _mapped_texture_id(name) or (_material_identity(material) if material else None)
+
+
+def _material_identity(material):
+    mapped = _mapped_texture_id(material.get_name())
+    if mapped:
+        return mapped
+    while isinstance(material, unreal.MaterialInstance):
+        tagged = unreal.EditorAssetLibrary.get_metadata_tag(material, 'Mineprep.Water')
+        if tagged in categories.WATER_IDS:
+            return tagged
+        material = material.get_editor_property('parent')
+    return None
 
 
 def resolve_mc_texture(texture_id, resource_pack):
@@ -413,6 +489,9 @@ def _material_policy(material):
         if value:
             if value not in ('auto', 'skip', 'keep'):
                 raise ValueError(f'未知材质策略 {value!r}: {material.get_path_name()}')
+        elif isinstance(material, unreal.MaterialInstanceDynamic) and (
+                unreal.EditorAssetLibrary.get_metadata_tag(material, 'Mineprep.Water') in categories.WATER_IDS):
+            origin, value = 'water', 'keep'
         else:
             origin = 'prefix'
             name = material.get_name()
@@ -591,6 +670,14 @@ def _ordinary_component(component, scope):
             or ('skeletal' in scope and isinstance(component, unreal.SkeletalMeshComponent)))
 
 
+def _mesh_material_slots(component):
+    if isinstance(component, unreal.StaticMeshComponent) and component.static_mesh:
+        return component.static_mesh.get_editor_property('static_materials')
+    if isinstance(component, unreal.SkinnedMeshComponent) and component.get_skinned_asset():
+        return component.get_skinned_asset().get_editor_property('materials')
+    return ()
+
+
 def _material_slots(component, scope=None):
     if _ordinary_component(component, scope):
         for index in range(component.get_num_materials()):
@@ -600,11 +687,7 @@ def _material_slots(component, scope=None):
     yield 'overlay', 0, component.get_overlay_material()
     overlays = list(component.get_editor_property('material_slots_overlay_material'))
     # Asset defaults are read, then written as component overrides; never edit the mesh.
-    defaults = ()
-    if isinstance(component, unreal.StaticMeshComponent) and component.static_mesh:
-        defaults = component.static_mesh.get_editor_property('static_materials')
-    elif isinstance(component, unreal.SkinnedMeshComponent) and component.get_skinned_asset():
-        defaults = component.get_skinned_asset().get_editor_property('materials')
+    defaults = _mesh_material_slots(component)
     for index in range(max(len(overlays), len(defaults))):
         material = overlays[index] if index < len(overlays) else None
         if material is None and index < len(defaults):
@@ -674,12 +757,21 @@ def _prep_texture_name(identity, role):
     return 'T_' + _asset_label(path) + suffix
 
 
+def _source_image_size(source):
+    if source.suffix.lower() == '.png':
+        try:
+            return _read_png_size(source)
+        except (OSError, ValueError):
+            return None
+    return None
+
+
 def _import_prep_texture(source, role, identity, destination, imported):
     source = source.resolve()
     name = _prep_texture_name(identity, role)
-
-    compression = (unreal.TextureCompressionSettings.TC_EDITOR_ICON if role == 'base'
-                   else unreal.TextureCompressionSettings.TC_BC7)
+    size = _source_image_size(source)
+    compression = (_auto_texture_compression(None, size) if size is not None
+                   else unreal.TextureCompressionSettings.TC_EDITOR_ICON)
     factory = unreal.TextureFactory()
     factory.set_editor_properties(dict(create_material=False, no_alpha=False,
                                        compression_settings=compression))
@@ -692,10 +784,7 @@ def _import_prep_texture(source, role, identity, destination, imported):
     if not objects or not isinstance(objects[0], unreal.Texture2D):
         raise RuntimeError(f'贴图导入失败: {source}')
     texture = objects[0]
-    texture.set_editor_properties(dict(srgb=role == 'base', compression_no_alpha=False,
-                                       flip_green_channel=False,
-                                       lod_group=unreal.TextureGroup.TEXTUREGROUP_WORLD))
-    prep_texture(texture, compression=compression)
+    prep_texture(texture, compression=compression if size is not None else None, role=role)
     unreal.EditorAssetLibrary.set_metadata_tag(texture, 'Mineprep.TextureID', identity)
     if not unreal.EditorAssetLibrary.save_loaded_asset(texture):
         raise RuntimeError(f'贴图保存失败: {texture.get_path_name()}')
@@ -785,6 +874,51 @@ def _sync_parameter_metadata(material, records, checked):
     material.set_editor_properties(properties)
 
 
+def _new_inline_material(component, parent, stem):
+    owner = component.get_owner() or component
+    mid = unreal.MaterialInstanceDynamic(outer=owner, name=_unique_mid_name(owner, stem))
+    mid.modify()
+    mid.set_editor_property('parent', parent)
+    return mid
+
+
+def create_inline_material(component, source_material, *, parameters=None):
+    """同步创建独立、可随场景保存的 MID。保留已有覆盖，不绑定槽位或保存资产。"""
+    if not isinstance(component, unreal.MeshComponent) or not isinstance(source_material, unreal.MaterialInterface):
+        raise TypeError('需要 MeshComponent 和 MaterialInterface')
+    parent, overrides = _kept_material_source(source_material)
+    if not parent:
+        raise ValueError('动态材质缺少父材质')
+    records = _parameter_records(parent)
+    for key in parameters or ():
+        if not _parameter_kind(records, key):
+            raise ValueError(f'材质参数不存在：{key}')
+    mid = _new_inline_material(component, parent, f'MID_{component.get_name()}_{parent.get_name()}')
+    if isinstance(source_material, unreal.MaterialInstanceDynamic):
+        mid.copy_parameter_overrides(source_material)
+    _apply_parameters(mid, overrides, records)
+    _apply_parameters(mid, parameters or {}, records)
+    checked = _checked_parameters(parent, records) if isinstance(parent, unreal.MaterialInstance) else {}
+    _sync_parameter_metadata(mid, records, checked)
+    return mid
+
+
+def _material_use_counts(owner):
+    # Actor 下同一个 MID 可能同时用于身体、装扮、普通槽和覆盖槽。
+    components = [owner] if isinstance(owner, unreal.MeshComponent) else owner.get_components_by_class(unreal.MeshComponent)
+    return Counter(mat for comp in components
+                   for _, _, mat in _material_slots(comp) if isinstance(mat, unreal.MaterialInstanceDynamic))
+
+
+def is_exclusive_mid(component, material):
+    """检查同一 Actor 的网格中是否只有当前组件的一个槽位在使用该 MID。"""
+    if not isinstance(material, unreal.MaterialInstanceDynamic):
+        return False
+    owner = component.get_owner()
+    return bool(owner and material.get_outer() == owner and material in component.get_materials()
+                and _material_use_counts(owner)[material] == 1)
+
+
 def _save_preparation(task):
     task.stage('保存全部脏资源和关卡')
     yield  # Last cancellation opportunity before the synchronous editor save.
@@ -794,16 +928,61 @@ def _save_preparation(task):
 
 
 def _is_core_asset(asset):
-    return asset.get_path_name().split('.', 1)[0].casefold().startswith('/game/mineprep/材质/core/')
+    package = asset.get_path_name().split('.', 1)[0].casefold()
+    if not package.startswith('/game/mineprep/'):
+        return False
+    return any(part.endswith('core') for part in package.split('/')[3:-1])
+
+
+def _texture_skip_reason(texture, role):
+    """批量准备只处理常规表面贴图，避免重编码 HDR、遮罩等数据。"""
+    if _is_core_asset(texture):
+        return 'protected_core_asset'
+    if not texture.get_path_name().startswith('/Game/'):
+        return 'non_project_texture'
+    tc = unreal.TextureCompressionSettings
+    compression = texture.get_editor_property('compression_settings')
+    if compression not in (tc.TC_DEFAULT, tc.TC_EDITOR_ICON, tc.TC_BC7, tc.TC_NORMALMAP):
+        return 'data_texture'
+    if role == 'auto' and _texture_role(texture, role) == 'base' and (
+            compression == tc.TC_NORMALMAP or not texture.get_editor_property('srgb')):
+        return 'unknown_linear_texture'
+
+
+def _prepare_project_texture(texture, role, *, transaction='Mineprep: prepare texture'):
+    props = _texture_prep_properties(texture, role=role)
+    changed = _texture_property_diff(texture, props)
+    if not changed:
+        return False
+    with unreal.ScopedEditorTransaction(transaction):
+        texture.modify()
+        texture.set_editor_properties(changed)
+    return True
+
+
+def _material_role_textures(material, *, kept=False):
+    """提取材质的 MC 基础/法线/高光三类贴图；非 keep 普通材质回退到 BaseColor 主贴图。"""
+    found = []
+    for role, param_name in _TEXTURE_PARAMETERS.items():
+        if material_parameter_type(material, param_name) == 'texture':
+            tex = get_material_param(material, param_name)
+            if isinstance(tex, unreal.Texture2D):
+                found.append((tex, role))
+    if found or kept:
+        return found
+    source = _ordinary_source(material)
+    if source is not None and isinstance(source[2], unreal.Texture2D):
+        return [(source[2], 'base')]
+    return []
 
 
 def _sharpen_asset_textures(assets, report, task):
-    materials, textures = set(), set()
+    materials, textures = set(), {}
     for asset in assets:
         path = asset.get_path_name()
         task.stage(f'收集贴图 · {asset.get_name()}')
         if isinstance(asset, unreal.Texture2D):
-            used = [asset]
+            used = [(asset, 'auto')]
         else:
             if isinstance(asset, unreal.MaterialInterface):
                 surfaces = [asset]
@@ -828,23 +1007,26 @@ def _sharpen_asset_textures(assets, report, task):
                             report['skipped'].append(dict(asset=material.get_path_name(),
                                                           reason='material_policy_skip', **policy))
                         else:
-                            used.extend(unreal.MaterialEditingLibrary.get_material_used_textures(material))
-        for texture in used:
-            if texture in textures:
-                continue
-            textures.add(texture)
+                            used.extend(_material_role_textures(
+                                material, kept=policy['material_policy'] == 'keep'))
+        for texture, role in used:
             path = texture.get_path_name()
-            if _is_core_asset(texture):
-                report['skipped'].append(dict(asset=path, reason='protected_core_asset'))
-            elif not isinstance(texture, unreal.Texture2D) or not path.startswith('/Game/'):
-                report['skipped'].append(dict(asset=path, reason='non_project_texture'))
-            elif texture.get_editor_property('filter') != unreal.TextureFilter.TF_NEAREST:
-                task.stage(f'清晰化 · {texture.get_name()}')
-                with unreal.ScopedEditorTransaction('Mineprep: sharpen texture'):
-                    texture.modify()
-                    texture.set_editor_property('filter', unreal.TextureFilter.TF_NEAREST)
-                report['changed'].append(dict(asset=path, action='sharpen'))
-            yield
+            # Collect before writing: material bindings take precedence over filename hints.
+            if path not in textures:
+                textures[path] = (texture, set())
+            if role != 'auto':
+                textures[path][1].add(role)
+        yield
+    for path, (texture, roles) in textures.items():
+        role = next(iter(roles), 'auto')
+        reason = 'conflicting_texture_roles' if len(roles) > 1 else _texture_skip_reason(texture, role)
+        if reason:
+            report['skipped'].append(dict(asset=path, reason=reason))
+        else:
+            resolved_role = _texture_role(texture, role)
+            task.stage(f'清晰化 · {texture.get_name()}')
+            if _prepare_project_texture(texture, resolved_role, transaction='Mineprep: sharpen texture'):
+                report['changed'].append(dict(asset=path, action='sharpen', role=resolved_role))
         yield
 
 
@@ -926,7 +1108,8 @@ def _asset_steps(assets, action, resource_pack, save, task):
 def prepare_assets(assets, *, action='sharpen', resource_pack=None, save=True):
     """处理明确传入的资产，不读取选择或面板；返回共用互斥的 AsyncTaskRunner。
 
-    sharpen 仅设工程贴图最近邻；replace_textures 原地更新 MC 参数约定的 MIC。
+    sharpen 按基础/法线/高光角色规范化工程贴图属性（最近邻、按分辨率选无损/BC7、
+    sRGB 与 Alpha 等）；replace_textures 原地更新 MC 参数约定的 MIC。
     result 为 changed/skipped/imported_assets/saved。取消保留已完成修改；换包纹理即时保存。
     save=True 成功后保存全部脏资源和关卡，包括其他编辑。
     """
@@ -1012,15 +1195,104 @@ def _unsupported_kept_parameters(parent, records, parameters, animated, uses_sss
             or (basic and (name == ANIMATION_PARAMETER_NAME or uses_sss))]
 
 
-def _material_steps(components, level, parameters, resource_pack, scope, effect, save, task):
-    report = dict(components=0, modified_slots=0, converted_slots=0, imported_assets=[], changed=[], skipped=[],
-                  component_changes=[], saved=False)
+def _obj_header(mesh, read_header):
+    data = mesh.get_editor_property('asset_import_data')
+    files = data.extract_filenames() if data else ()
+    if len(files) != 1 or not files[0].lower().endswith('.obj'):
+        return obj_metadata.Header()
+    return read_header(files[0])
+
+
+def _obj_slots(mesh, header):
+    if header.exporter not in ('mineways', 'jmc2obj') or header.texture_type == 'ATLAS':
+        return None
+    names = tuple(str(s.get_editor_property('imported_material_slot_name')).lower()
+                  for s in mesh.get_editor_property('static_materials'))
+    return header, names
+
+
+def _obj_texture_id(name, base):
+    # A component may have been reskinned. Only trust a matching original slot.
+    stem = re.sub(r'_ncl\d+_\d+$', '', name.removeprefix('minecraft_block-'))
+    if base is not None and re.fullmatch(re.escape(stem) + r'(?:_y)?(?:_ncl\d+_\d+)?', base.get_name().lower()):
+        return _mapped_texture_id(stem)
+
+
+class _SurfaceQuery:
+    """Query-local caches. A material can appear on different meshes and slot indices."""
+    def __init__(self, *, inspect_normals=False):
+        read = cache(lambda path: obj_metadata.read_header(path, inspect_normals=inspect_normals))
+        self.header = cache(lambda mesh: _obj_header(mesh, read))
+        self._sources = {}
+        self._materials = {}
+        self._groups = {}
+
+    def source(self, component):
+        if isinstance(component, unreal.StaticMeshComponent) and component.static_mesh:
+            mesh = component.static_mesh
+            if mesh not in self._sources:
+                self._sources[mesh] = _obj_slots(mesh, self.header(mesh))
+            return self._sources[mesh]
+
+    def surface(self, material, component, index):
+        if material not in self._materials:
+            base = (material.get_texture_parameter_value('纹理贴图') if isinstance(material, unreal.MaterialInstance)
+                    else get_material_param(material, '纹理贴图'))
+            identity = (unreal.EditorAssetLibrary.get_metadata_tag(material, 'Mineprep.Water')
+                        if isinstance(material, unreal.MaterialInstanceDynamic) else None)
+            if identity not in categories.WATER_IDS:
+                identity = identify_mc_texture(base) if isinstance(base, unreal.Texture2D) else None
+            if not identity and (not base or not isinstance(material, unreal.MaterialInstanceDynamic)):
+                identity = _material_identity(material)
+            self._materials[material] = identity, base
+        identity, base = self._materials[material]
+        if not identity or identity in categories.WATER_IDS:
+            obj = self.source(component)
+            if obj and index < len(obj[1]):
+                slot = obj[1][index]
+                if not identity:
+                    identity = _obj_texture_id(slot, base)
+                elif not base and slot.removeprefix('minecraft_block-') == 'water_flow':
+                    identity = 'minecraft:block/water_flow'
+        if identity not in self._groups:
+            self._groups[identity] = categories.classify(identity, paths.blocks, load_mcprep_data()['blocks']['emit'])
+        return identity, self._groups[identity]
+
+    def nonblocking(self, component):
+        if not isinstance(component, unreal.StaticMeshComponent):
+            return False
+        mats = component.get_materials()
+        return bool(mats) and all(m and self.surface(m, component, i)[1].intersection(('plants', 'water'))
+                                  for i, m in enumerate(mats))
+
+
+def _material_steps(components, level, parameters, resource_pack, scope, effect, save, task, *,
+                    two_sided=None, selected_slots=None, query=None, water=True):
+    report = dict(components=0, modified_slots=0, converted_slots=0, imported_assets=[],
+                  prepared_textures=[], changed=[], skipped=[], component_changes=[], saved=False)
     textures = {}
+    prepared_textures = set()
     pack_files = {}
     animations = {}
     ordinary_sources = {}
     parameter_records = {}
     checked_parameters = {}
+    usage = {}
+
+    @cache
+    def water_template():
+        target = water
+        if target is True:
+            from .editor_tools import _water_material
+            target = _water_material()
+        if target is False:
+            return None
+        parent = unreal.load_asset(target) if isinstance(target, str) else target
+        if not isinstance(parent, unreal.MaterialInterface) or isinstance(parent, unreal.MaterialInstanceDynamic):
+            raise ValueError(f'需要有效的水材质资产: {target}')
+        return parent
+
+    query = query or _SurfaceQuery()
     complete = False
     try:
         yield  # Allow cancellation before the first component, and keep startup cheap.
@@ -1032,9 +1304,26 @@ def _material_steps(components, level, parameters, resource_pack, scope, effect,
         for number, component in enumerate(components, 1):
             task.stage(f'材质 {number}/{len(components)} · {component.get_name()}')
             pending = []
+            obj = query.source(component) if effect is None else None
             slots = tuple(_material_slots(component, scope))
             for kind, index, source_material in slots:
+                if selected_slots is not None:
+                    if kind != 'material' or (component, index) not in selected_slots:
+                        continue
+                    if source_material != selected_slots[component, index]:
+                        report['skipped'].append(dict(component=component.get_path_name(), kind=kind,
+                                                       index=index, reason='material_changed'))
+                        continue
                 policy = _material_policy(source_material)
+                formal = kind == 'material' and effect is None and resource_pack is None
+                managed = policy.get('policy_origin') == 'water'
+                if formal and managed and water_template() is None:
+                    defaults = _mesh_material_slots(component)
+                    original = defaults[index].material_interface if index < len(defaults) else None
+                    if original:
+                        source_material = original
+                        policy = _material_policy(original)
+                        managed = False
                 slot = dict(component=component.get_path_name(), kind=kind, index=index, **policy)
                 if policy['material_policy'] == 'skip':
                     report['skipped'].append(dict(slot, reason='material_policy_skip'))
@@ -1058,6 +1347,25 @@ def _material_steps(components, level, parameters, resource_pack, scope, effect,
                     family, old_level, overrides = profile
                     base = get_material_param(source_material, '纹理贴图')
                 identity = identify_mc_texture(base) if converted else identify_mc_texture(source_material)
+                if managed or (kept and identity in categories.WATER_IDS):
+                    identity, _ = query.surface(source_material, component, index)
+                sidedness = two_sided
+                if obj and kind == 'material' and index < len(obj[1]) and not kept:
+                    header, names = obj
+                    identity = identity or _obj_texture_id(names[index], base)
+                    if (sidedness is None and header.double_billboard_faces is False
+                            and categories.is_billboard(identity, paths.blocks)):
+                        sidedness = True
+                if sidedness is None and effect is None and kind == 'material' and categories.is_leaves(identity):
+                    sidedness = True
+                if (formal and (not kept or managed) and identity in categories.WATER_IDS
+                        and (water_parent := water_template()) is not None):
+                    if water_parent not in parameter_records:
+                        parameter_records[water_parent] = _parameter_records(water_parent)
+                    # Reuse the keep path to copy the water template, not the old LabPBR parameters.
+                    slot['water'] = True
+                    pending.append((slot, source_material, water_parent, None, {}, {}, identity, True, True))
+                    continue
                 if resource_pack is not None:
                     if identity is None:
                         report['skipped'].append(dict(slot, reason='unknown_texture'))
@@ -1088,6 +1396,8 @@ def _material_steps(components, level, parameters, resource_pack, scope, effect,
                     if effect == 'translucent':
                         # 半透明暂用单面以减少排序问题；待 UE 5.9 的排序方案验证后再评估双面。
                         family = _LABPBR_FAMILIES[2]
+                    elif sidedness is not None and family != _LABPBR_FAMILIES[2]:
+                        family = _LABPBR_FAMILIES[0 if sidedness else 1]
                     parent = unreal.load_asset(family[target_level - 1])
                 if parent not in parameter_records:
                     parameter_records[parent] = _parameter_records(parent)
@@ -1158,27 +1468,44 @@ def _material_steps(components, level, parameters, resource_pack, scope, effect,
                 with unreal.ScopedEditorTransaction('Mineprep: prepare component materials'):
                     component.modify()
                     for slot, source_material, parent, texture_source, overrides, bindings, identity, converted, kept in pending:
+                        if resource_pack is None and effect is None:
+                            for role, param_name in _TEXTURE_PARAMETERS.items():
+                                texture = parameters.get(param_name, bindings.get(param_name))
+                                if not isinstance(texture, unreal.Texture2D):
+                                    continue
+                                if _parameter_kind(parameter_records[parent], param_name) != 'texture':
+                                    continue
+                                tex_path = texture.get_path_name()
+                                if tex_path in prepared_textures:
+                                    continue
+                                prepared_textures.add(tex_path)
+                                if not _texture_skip_reason(texture, role) and _prepare_project_texture(texture, role):
+                                    report['prepared_textures'].append(tex_path)
                         stem = _material_stem(parent if kept else source_material, identity, texture_source,
                                               slot['kind'], slot['index'])
+                        owner = component.get_owner() or component
+                        stem = f'{component.get_name()}_{stem}'
                         name = source_material.get_name()
                         slot_name = (name == stem or (name.startswith(stem + '_')
                                      and name[len(stem) + 1:].isdigit()))
                         reusable = (isinstance(source_material, unreal.MaterialInstanceDynamic)
-                                    and source_material.get_outer() == component
-                                    and (slot_name or (kept and sum(m == source_material for _, _, m in slots) == 1))
+                                    and source_material.get_outer() == owner
+                                    and (slot_name or kept)
                                     and source_material.get_editor_property('parent') == parent)
+                        if reusable:
+                            if owner not in usage:
+                                usage[owner] = _material_use_counts(owner)
+                            reusable = usage[owner][source_material] == 1
                         if reusable:
                             material = source_material
                             material.modify()
                         else:
-                            # Python UObject construction sets RF_Transactional; the editor
-                            # parent property change initializes the MID render resources.
-                            material = unreal.MaterialInstanceDynamic(outer=component,
-                                name=_unique_mid_name(component, stem))
-                            material.set_editor_property('parent', parent)
+                            material = _new_inline_material(component, parent, stem)
                             if kept and isinstance(parent, unreal.MaterialInstance):
                                 material.copy_parameter_overrides(parent)
-                            if kept and isinstance(source_material, unreal.MaterialInstanceDynamic) and (
+                            if slot.get('water') or slot.get('policy_origin') == 'water':
+                                unreal.EditorAssetLibrary.set_metadata_tag(material, 'Mineprep.Water', identity)
+                            elif kept and isinstance(source_material, unreal.MaterialInstanceDynamic) and (
                                     slot['policy_source'] == source_material.get_path_name()):
                                 unreal.EditorAssetLibrary.set_metadata_tag(material, 'Mineprep.MaterialPolicy', 'keep')
                         checked = {} if kept else checked_parameters[parent]
@@ -1222,11 +1549,14 @@ def _material_steps(components, level, parameters, resource_pack, scope, effect,
         state = '完成' if complete else '取消或中止'
         unreal.log(f'Mineprep 材质{state}: {report["components"]} 个组件，'
                    f'{report["modified_slots"]} 个槽（转换 {report["converted_slots"]}），'
+                   f'{len(report["prepared_textures"])} 张规范化贴图，'
                    f'{len(report["imported_assets"])} 张导入/覆盖贴图，'
                    f'{len(report["skipped"])} 项跳过')
 
 
-def _material_inputs(targets, level, parameters, scope):
+def _material_inputs(targets, level, parameters, scope, two_sided=None):
+    if two_sided is not None and type(two_sided) is not bool:
+        raise ValueError('two_sided 必须为 bool 或 None')
     if level is not None and (type(level) is not int or level not in range(1, 5)):
         raise ValueError('LabPBR 等级只能为 1–4 或 None；不支持等级 0')
     if scope is not None:
@@ -1238,7 +1568,7 @@ def _material_inputs(targets, level, parameters, scope):
     return components, parameters, scope
 
 
-def _start_material_task(targets, level, parameters, resource_pack, scope, effect=None, save=False):
+def _start_material_task(targets, level, parameters, resource_pack, scope, effect=None, save=False, two_sided=None, water=True):
     running = _running_preparation()
     if running is not None:
         return running
@@ -1248,7 +1578,14 @@ def _start_material_task(targets, level, parameters, resource_pack, scope, effec
         raise ValueError('effect 只能为 enchant/disenchant/wind/translucent/emissive/interpolate 或 None')
     if effect == 'disenchant':
         parameters = {**(parameters or {}), '附魔颜色': (None, None, None, 0)}
-    components, parameters, scope = _material_inputs(targets, level, parameters, scope)
+    from .handles import materials
+    selected_slots = None
+    if isinstance(targets, materials):
+        if targets._slot_refs is None:
+            raise ValueError('Use a material selection from actor.mats() or component.mats()')
+        selected_slots = dict(zip(targets._slot_refs, targets.target, strict=True))
+        targets = dict.fromkeys(c for c, i in selected_slots)
+    components, parameters, scope = _material_inputs(targets, level, parameters, scope, two_sided)
     if effect == 'translucent':
         opacity = parameters.get('不透明R~G+B*A', (None, None, None, None))
         parameters['不透明R~G+B*A'] = (0, 1, opacity[2], opacity[3])
@@ -1258,29 +1595,33 @@ def _start_material_task(targets, level, parameters, resource_pack, scope, effec
             raise NotADirectoryError(resource_pack)
     title = titles[effect] if effect is not None else ('准备材质' if resource_pack is None else '更换材质')
     return _start_preparation(title, _material_steps,
-        components, level, parameters, resource_pack, scope, effect, save, notify=effect is None)
+        components, level, parameters, resource_pack, scope, effect, save, notify=effect is None,
+        two_sided=two_sided, selected_slots=selected_slots, water=water)
 
 
-def prepare_materials(targets, *, level=None, parameters=None, scope=None, effect=None, save=False):
-    """将 Actor/网格组件材质准备为独立、持久化 LabPBR MID，沿用绑定贴图。
+def prepare_materials(targets, *, level=None, parameters=None, scope=None, effect=None, two_sided=None, water=True, save=False):
+    """将 Actor/网格组件材质准备为独立、持久化 LabPBR MID，沿用并规范化绑定贴图。
 
     level 为 1–4 或 None；动画和启用的 SSS 至少 2 级。parameters 支持实际参数名和
     sss 简写（线性 RGB 保留透射 A，RGBA 指定全部，None 保留对应通道）。
+    effect 为 None 时同步规范化基础/法线/高光非核心工程贴图属性（快捷效果不改贴图资产）。
     scope 选择 static/skeletal/overlay，effect 选择快捷效果；普通材质尽力提取基础贴图。
-    返回 AsyncTaskRunner，result 汇总槽位、转换及组件改动；忙碌时返回当前任务。
+    two_sided 指定单双面；默认树叶及未导出背面的 Mineways 面片使用双面。保留 keep 和半透明系列。
+    water=True 使用场景编辑器蓝图默认水材质，False 按模型材质准备，也可传入材质资产或路径。
+    返回 AsyncTaskRunner，result 汇总槽位、转换、规范化贴图及组件改动；忙碌时返回当前任务。
     效果操作无通知；destroy() 保留已完成部分。save=True 保存全部脏资源和关卡。
     """
-    return _start_material_task(targets, level, parameters, None, scope, effect, save)
+    return _start_material_task(targets, level, parameters, None, scope, effect, save, two_sided, water)
 
 
-def replace_materials(targets, resource_pack, *, level=None, parameters=None, scope=None):
+def replace_materials(targets, resource_pack, *, level=None, parameters=None, scope=None, two_sided=None):
     """为 LabPBR 组件 MID 精确换包；缺基础图不动该槽，缺辅助图使用默认图。
 
     参数与 prepare_materials 相同；返回 AsyncTaskRunner，贴图和动画采用新来源。
     纹理保存至模型目录/资源包名称，按纹理 ID 命名，无哈希，同名覆盖并即时保存。
     忙碌时返回当前任务；取消保留已完成部分，关卡不自动保存。
     """
-    return _start_material_task(targets, level, parameters, resource_pack, scope)
+    return _start_material_task(targets, level, parameters, resource_pack, scope, two_sided=two_sided)
 
 
 def _facet_mesh_data(mesh, subsystem):
@@ -1329,19 +1670,18 @@ _COLLISION_POLICY_TAG = 'Mineprep.CollisionPolicy'
 _SIMPLE_AND_COMPLEX_POLICY = 'SimpleAndComplex'
 
 
-def _mesh_scene_steps(meshes, complex_collision, flat_shading, report, task, *, complex_meshes=None):
+def _mesh_scene_steps(meshes, complex_collision, flat_meshes, report, task, *, complex_meshes):
     subsystem = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
-    allow_complex = None if complex_meshes is None else set(complex_meshes)
     for number, mesh in enumerate(meshes, 1):
         task.stage(f'网格 {number}/{len(meshes)} · {mesh.get_name()}')
         path = mesh.get_path_name()
         dynamic = None
-        if flat_shading:
+        if mesh in flat_meshes:
             dynamic, reason = _facet_mesh_data(mesh, subsystem)
             if reason:
                 report['skipped'].append(dict(mesh=path, step='flat_shading', reason=reason))
         body = mesh.get_editor_property('body_setup')
-        mesh_complex = complex_collision if (allow_complex is None or mesh in allow_complex) else None
+        mesh_complex = complex_collision if mesh in complex_meshes else None
         if (mesh_complex is True
                 and unreal.EditorAssetLibrary.get_metadata_tag(mesh, _COLLISION_POLICY_TAG) == _SIMPLE_AND_COMPLEX_POLICY):
             report['skipped'].append(dict(mesh=path, step='complex_collision', reason='protected_simple_collision'))
@@ -1379,28 +1719,36 @@ def _mesh_scene_steps(meshes, complex_collision, flat_shading, report, task, *, 
 
 
 def _scene_steps(components, collision, complex_collision, flat_shading,
-                 ray_tracing_wpo, level, parameters, scope, save, with_materials, task):
+                 ray_tracing_wpo, level, parameters, scope, save, with_materials, task, *, two_sided=None, water=True):
     report = dict(meshes=[], components=[], materials=None, skipped=[], warnings=[], saved=False)
     complete = False
     try:
         yield
         ordinary = tuple(c for c in components if _ordinary_component(c, scope))
+        query = _SurfaceQuery(inspect_normals=flat_shading == 'auto')
+        nonblocking = set()
+        if collision == 'auto':
+            nonblocking = {c for c in ordinary if query.nonblocking(c)}
         # Only non-instanced StaticMeshComponents receive complex_collision changes; ISM/HISM
         # block meshes keep SimpleAndComplex so UE 5.8 ControlRigPhysics can collide with them.
-        complex_meshes = tuple(dict.fromkeys(
+        complex_meshes = {
             c.static_mesh for c in ordinary
-            if isinstance(c, unreal.StaticMeshComponent)
+            if complex_collision is not None and isinstance(c, unreal.StaticMeshComponent)
             and not isinstance(c, unreal.InstancedStaticMeshComponent)
+            and c not in nonblocking
             and c.static_mesh
-        ))
-        meshes = tuple(dict.fromkeys(
+        }
+        candidates = dict.fromkeys(
             c.static_mesh for c in ordinary
             if isinstance(c, unreal.StaticMeshComponent) and c.static_mesh
             and (flat_shading or c.static_mesh in complex_meshes)
-        ))
-        if meshes and (flat_shading or complex_collision is not None):
+        )
+        flat_meshes = {m for m in candidates if flat_shading is True
+                       or (flat_shading == 'auto' and query.header(m).needs_flat_shading)}
+        meshes = tuple(m for m in candidates if m in flat_meshes or m in complex_meshes)
+        if meshes:
             yield from _mesh_scene_steps(
-                meshes, complex_collision, flat_shading, report, task, complex_meshes=complex_meshes,
+                meshes, complex_collision, flat_meshes, report, task, complex_meshes=complex_meshes,
             )
         owners = set()
         for number, component in enumerate(ordinary, 1):
@@ -1412,12 +1760,13 @@ def _scene_steps(components, collision, complex_collision, flat_shading,
                     component.modify()
                     if collision is not None:
                         owner = component.get_owner()
-                        if collision and owner is not None and owner not in owners:
+                        enabled = collision and component not in nonblocking
+                        if enabled and owner is not None and owner not in owners:
                             owner.modify()
                             owner.set_actor_enable_collision(True)
                             owners.add(owner)
-                        component.set_collision_profile_name('BlockAll' if collision else 'NoCollision')
-                        if collision and isinstance(component, unreal.InstancedStaticMeshComponent):
+                        component.set_collision_profile_name('BlockAll' if enabled else 'NoCollision')
+                        if enabled and isinstance(component, unreal.InstancedStaticMeshComponent):
                             component.set_editor_property('multi_body_overlap', True)
                         actions.append('collision')
                     if set_wpo:
@@ -1427,7 +1776,8 @@ def _scene_steps(components, collision, complex_collision, flat_shading,
             yield
         # yield from shares this runner's lifetime: cancellation closes all steps.
         if with_materials:
-            report['materials'] = yield from _material_steps(components, level, parameters, None, scope, None, False, task)
+            report['materials'] = yield from _material_steps(
+                components, level, parameters, None, scope, None, False, task, two_sided=two_sided, query=query, water=water)
         if save:
             report['saved'] = yield from _save_preparation(task)
         complete = True
@@ -1453,18 +1803,23 @@ def _prepare_scene_shortcut(targets, action, state, scope):
 
 
 def prepare_scene(targets, *, collision=None, complex_collision=None, flat_shading=False,
-                  ray_tracing_wpo=True, level=None, parameters=None, scope=None, save=True):
+                  ray_tracing_wpo=True, level=None, parameters=None, scope=None, two_sided=None, water=True, save=True):
     """准备目标组件及共享静态网格，最后复用材质准备；返回 AsyncTaskRunner。
 
     collision/complex_collision/WPO 的 None 保留；关闭碰撞不改变资产复杂度。
-    flat_shading 处理单 LOD、非 Nanite 静态网格；scope/level/parameters 同材质准备。
+    collision='auto' 关闭纯花草、水面组件的碰撞，其余启用碰撞。
+    flat_shading='auto' 仅重算采样缺法线的 Mineways/jmc2obj 单 LOD、非 Nanite 网格。
     result 汇总 meshes/components/materials、跳过项及 saved；忙碌时返回当前任务。
     通知可取消并保留部分改动；save=True 默认保存全部脏资源和关卡，包括其他编辑。
     """
     running = _running_preparation()
     if running is not None:
         return running
-    components, parameters, scope = _material_inputs(targets, level, parameters, scope)
+    if collision is not None and type(collision) is not bool and collision != 'auto':
+        raise ValueError("collision 必须为 bool、None 或 'auto'")
+    if type(flat_shading) is not bool and flat_shading != 'auto':
+        raise ValueError("flat_shading 必须为 bool 或 'auto'")
+    components, parameters, scope = _material_inputs(targets, level, parameters, scope, two_sided)
     return _start_preparation('准备场景', _scene_steps, components, collision,
         None if collision is False else complex_collision, flat_shading,
-        ray_tracing_wpo, level, parameters, scope, save, True)
+        ray_tracing_wpo, level, parameters, scope, save, True, two_sided=two_sided, water=water)

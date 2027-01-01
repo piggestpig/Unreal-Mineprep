@@ -166,6 +166,7 @@ actor = m_vis.spawn(position=(0, 0, 2))
 ```
 
 - Always use `lowpoly_motion_custom(mid, time_offset=0.0, play_rate=1.0, loop=True)` (since `PlayRate = 0.0` pauses playback).
+- For Sequencer time, pass `use_mpc_time=True` to `lowpoly_motion_vertex_shader` and [key MPC1](sequencer.md#material-parameter-collections) in seconds. Use `loop=False` to hold the end pose.
 
 ---
 

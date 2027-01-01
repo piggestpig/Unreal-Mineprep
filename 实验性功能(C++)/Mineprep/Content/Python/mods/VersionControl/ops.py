@@ -3,6 +3,7 @@ import os
 import re
 import runpy
 import shutil
+import sys
 from pathlib import Path
 
 import unreal
@@ -14,11 +15,16 @@ _SKIP_COPY = frozenset({'Intermediate', 'Saved'})
 _INSTALLER_SKIP_DIRS = frozenset({'intermediate', 'saved', '__pycache__', 'cache', '.vscode'})
 _INSTALLER_SKIP_EXTS = frozenset({'.pdb', '.debug', '.sym'})
 _INSTALLER_PATCH = re.compile(r'\.patch_\d+\.(exe|exp|lib)$', re.IGNORECASE)
+_INSTALLER_DEBUGGAME = re.compile(r'-DebugGame\.', re.IGNORECASE)
 _TREES = (
     'Content/Mineprep',
     'Plugins/Mineprep',
     'Plugins/InlineMaterialInstance',
     'Plugins/MoviePipelineMaskRenderPass',
+    'Plugins/LegacyMobs',
+)
+_INSTALLER_EXTRA_TREES = (
+    'Config/Tags',
 )
 _PIP_LIB = 'Intermediate/PipInstall/Lib/site-packages'
 _REQUIRED = frozenset({'Content/Mineprep', 'Plugins/Mineprep'})
@@ -99,7 +105,13 @@ def dest_abs(rel_key, dest_root, *, installer=False):
             return os.path.join(dest_root, 'Mineprep', *parts[2:])
         if parts and parts[0] == 'Plugins':
             return os.path.join(dest_root, '实验性功能(C++)', *parts[1:])
+        if parts and parts[0] == 'Config':
+            return os.path.join(dest_root, 'MC_Startup', *parts)
     return os.path.join(dest_root, *parts)
+
+
+def _trees(*, installer=False):
+    return _TREES + _INSTALLER_EXTRA_TREES if installer else _TREES
 
 
 def _should_skip_dir(name, *, installer=False):
@@ -119,7 +131,7 @@ def _is_installer_junk(name):
     ext = os.path.splitext(name)[1].lower()
     if ext in _INSTALLER_SKIP_EXTS:
         return True
-    return bool(_INSTALLER_PATCH.search(name))
+    return bool(_INSTALLER_PATCH.search(name) or _INSTALLER_DEBUGGAME.search(name))
 
 
 def load_skip_fn(script_props):
@@ -248,10 +260,10 @@ def _iter_files(root, *, installer=False, manifest_skip=None, key_prefix=None, s
                 yield path
 
 
-def _source_trees():
+def _source_trees(*, installer=False):
     project = _project_root()
     trees = []
-    for rel in _TREES:
+    for rel in _trees(installer=installer):
         src = os.path.join(project, *rel.split('/'))
         if os.path.isdir(src):
             trees.append((src, rel))
@@ -265,14 +277,14 @@ def _source_trees():
 
 def _tree_pairs(dest_root, *, installer=False):
     pairs = []
-    for src, rel in _source_trees():
+    for src, rel in _source_trees(installer=installer):
         dst = dest_abs('/' + rel, dest_root, installer=installer)
         pairs.append((src, dst, rel))
     return pairs
 
 
 def _dest_tree_paths(dest_root, *, installer=False):
-    return [dest_abs('/' + rel, dest_root, installer=installer) for rel in _TREES]
+    return [dest_abs('/' + rel, dest_root, installer=installer) for rel in _trees(installer=installer)]
 
 
 def _map_items(value):
@@ -322,7 +334,7 @@ def classify_files(props, *, installer=False, skip_fn=None):
     added, newer, older = [], [], []
     if not dest_root or not os.path.isdir(dest_root):
         return added, newer, older
-    for src_root, _rel in _source_trees():
+    for src_root, _rel in _source_trees(installer=installer):
         for src in _iter_files(src_root, installer=installer, manifest_skip=manifest_skip, skip_fn=skip_fn):
             key = _rel_key(src, project)
             if _script_skips(skip_fn, key):
@@ -343,7 +355,7 @@ def classify_files(props, *, installer=False, skip_fn=None):
 def _source_relpaths(*, installer=False, skip_fn=None, manifest_skip=None):
     project = _project_root()
     keys = set()
-    for src_root, _rel in _source_trees():
+    for src_root, _rel in _source_trees(installer=installer):
         for src in _iter_files(src_root, installer=installer, manifest_skip=manifest_skip, skip_fn=skip_fn):
             key = _rel_key(src, project)
             if _script_skips(skip_fn, key):
@@ -360,7 +372,7 @@ def extra_relpaths(props, *, installer=False, skip_fn=None, manifest_skip=None):
         return extras
     manifest_skip = manifest_skip or _mod_manifest_filter(props)
     source = _source_relpaths(installer=installer, skip_fn=skip_fn, manifest_skip=manifest_skip)
-    for rel in _TREES:
+    for rel in _trees(installer=installer):
         dst_root = dest_abs('/' + rel, dest_root, installer=installer)
         if not os.path.isdir(dst_root):
             continue
@@ -392,7 +404,7 @@ def copy_stats(props, filter_props, extra_props=None, skip_fn=None, *, manifest_
     manifest_skip = manifest_skip or _mod_manifest_filter(props)
     added_c = added_s = newer_c = newer_s = older_c = older_s = same_c = same_s = 0
     script_s = 0
-    for src_root, _rel in _source_trees():
+    for src_root, _rel in _source_trees(installer=installer):
         for src in _iter_files(src_root, installer=installer, manifest_skip=manifest_skip, skip_fn=skip_fn):
             key = _rel_key(src, project)
             if _script_skips(skip_fn, key):
@@ -732,7 +744,88 @@ def _ue_ini_map(sections):
     return out
 
 
-def _patch_ue_ini_text(text, sets=None, removes=None):
+def _ue_ini_array_values(text, section, key, *, symbol_commands=True):
+    """Read the local array in file order. Loose INIs (FConfigFile::Read) append bare keys without +/- prefixes."""
+    values, current = [], ''
+    for line in text.splitlines():
+        header = _UE_INI_SECTION.match(line)
+        if header:
+            current = header.group(1)
+            continue
+        if current.casefold() != section.casefold() or line.lstrip().startswith(';'):
+            continue
+        parsed = _UE_INI_KV.match(line)
+        if not parsed:
+            continue
+        _, command, name, _, value = parsed.groups()
+        if not symbol_commands:
+            if command or name.strip().casefold() != key.casefold():
+                continue
+            values.append(value.strip())
+            continue
+        if name.strip().casefold() != key.casefold():
+            continue
+        value = value.strip()
+        if command == '!':
+            values.clear()
+        elif command == '-':
+            values = [item for item in values if item != value]
+        elif command == '.':
+            values.append(value)
+        elif command == '+':
+            if value not in values:
+                values.append(value)
+        else:
+            values = [value]
+    return values
+
+
+def _ue_ini_struct_field(value, field):
+    match = re.search(r'(?:^|[,(])\s*' + re.escape(field) +
+                      r'\s*=\s*(?:"([^"]*)"|([^,)]*))', value, re.IGNORECASE)
+    return (match.group(1) if match.group(1) is not None else match.group(2).strip()) if match else ''
+
+
+def _merge_ue_ini_arrays_text(text, arrays, *, symbol_commands=True):
+    """Append missing named structs without replacing the project's entries."""
+    nl = '\r\n' if '\r\n' in text else '\n'
+    prefix = '+' if symbol_commands else ''
+    for section, keys in (arrays or {}).items():
+        additions = []
+        for key, (identity_field, entries) in keys.items():
+            existing = {
+                _ue_ini_struct_field(value, identity_field).casefold(): value
+                for value in _ue_ini_array_values(text, section, key, symbol_commands=symbol_commands)
+            }
+            for value in entries:
+                identity = _ue_ini_struct_field(value, identity_field)
+                if not identity or identity.casefold() in existing:
+                    continue
+                additions.append(f'{prefix}{key}={value}')
+                existing[identity.casefold()] = value
+        if not additions:
+            continue
+        lines, current, insertion = text.splitlines(), '', None
+        for index, line in enumerate(lines):
+            header = _UE_INI_SECTION.match(line)
+            if header:
+                if current.casefold() == section.casefold():
+                    insertion = index
+                current = header.group(1)
+        if current.casefold() == section.casefold():
+            insertion = len(lines)
+        if insertion is None:
+            if lines and lines[-1].strip():
+                lines.append('')
+            lines.append(f'[{section}]')
+            insertion = len(lines)
+        lines[insertion:insertion] = additions
+        text = nl.join(lines) + nl
+    return text
+
+
+def _patch_ue_ini_text(text, sets=None, removes=None, arrays=None, *, symbol_commands=True):
+    text = _merge_ue_ini_arrays_text(text, arrays, symbol_commands=symbol_commands)
     want, drop = _ue_ini_map(sets), _ue_ini_map(removes)
     nl = '\r\n' if '\r\n' in text else '\n'
     ended = text.endswith('\n') or text.endswith('\r\n')
@@ -797,12 +890,55 @@ def _patch_ue_ini_text(text, sets=None, removes=None):
     return body
 
 
-def _patch_ini(file_path, sections, removes=None):
+def _patch_ini(file_path, sections=None, removes=None, arrays=None, *, symbol_commands=True):
     path = Path(file_path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    text = path.read_text(encoding='utf-8') if path.exists() else ''
-    path.write_text(_patch_ue_ini_text(text, sections, removes), encoding='utf-8')
+    text = path.read_text(encoding='utf-8-sig') if path.exists() else ''
+    path.write_text(
+        _patch_ue_ini_text(text, sections, removes, arrays, symbol_commands=symbol_commands),
+        encoding='utf-8',
+    )
     return path
+
+
+def _write_gasp_config(dest_root, source_root):
+    cfg, template = Path(dest_root) / 'Config', Path(source_root) / 'Config'
+    sections = (
+        ('DefaultEngine.ini', '/Script/Engine.DataDrivenConsoleVariableSettings',
+         {'CVarsArray': 'Name'}),
+        ('DefaultGameplayTags.ini', '/Script/GameplayTags.GameplayTagsSettings',
+         {'GameplayTagList': 'Tag', 'GameplayTagRedirects': 'OldTagName'}),
+    )
+    has_tag_files = False
+    tags_dir = template / 'Tags'
+    if tags_dir.is_dir():
+        section = '/Script/GameplayTags.GameplayTagsList'
+        keys = {'GameplayTagList': 'Tag', 'GameplayTagRedirects': 'OldTagName'}
+        for src in sorted(tags_dir.rglob('*.ini')):
+            source = src.read_text(encoding='utf-8-sig')
+            arrays = {section: {
+                key: (identity, _ue_ini_array_values(source, section, key, symbol_commands=False))
+                for key, identity in keys.items()
+            }}
+            if any(entries for _, entries in arrays[section].values()):
+                has_tag_files = True
+                _patch_ini(cfg / 'Tags' / src.relative_to(tags_dir), arrays=arrays, symbol_commands=False)
+    for filename, section, keys in sections:
+        src_path = template / filename
+        arrays = None
+        if src_path.is_file():
+            source = src_path.read_text(encoding='utf-8-sig')
+            extracted = {
+                key: (identity, _ue_ini_array_values(source, section, key))
+                for key, identity in keys.items()
+            }
+            if any(entries for _, entries in extracted.values()):
+                arrays = {section: extracted}
+        sets = ({section: {'ImportTagsFromConfig': 'True'}}
+                if filename == 'DefaultGameplayTags.ini' and (arrays or has_tag_files)
+                else None)
+        if sets or arrays:
+            _patch_ini(cfg / filename, sets, arrays=arrays)
 
 
 def _setting(key, default=''):
@@ -814,6 +950,7 @@ def _setting(key, default=''):
 
 
 def _write_project_ini(dest_root):
+    _write_gasp_config(dest_root, _project_root())
     ffmpeg = str(_setting('ffmpeg_path') or '').strip()
     cli = {}
     if ffmpeg:
@@ -837,7 +974,9 @@ def _write_project_ini(dest_root):
             'r.Deferred.SupportPrimitiveAlphaHoldout': 'True',
             'r.Translucency.HeterogeneousVolumes': 'True',
             'r.Substrate': 'True',
+            'r.Substrate.OpaqueMaterialRoughRefraction': 'True',
             'r.GenerateMeshDistanceFields': 'True',
+            'r.Velocity.TemporalResponsiveness.Supported': '1',
         },
         '/Script/Engine.GarbageCollectionSettings': {
             'gc.AssetClustreringEnabled': 'True',
@@ -873,8 +1012,14 @@ def _write_project_ini(dest_root):
     _patch_ini(os.path.join(dest_root, 'Config', 'DefaultEditorSettings.ini'), {
         '/Script/UnrealEd.EditorPerformanceSettings': {
             'bShowFrameRateAndMemory': 'True',
+            'bThrottleCPUWhenNotForeground': 'False',
         },
     })
+    mcp_autostart = {
+        '/Script/ModelContextProtocolEngine.ModelContextProtocolSettings': {
+            'bAutoStartServer': 'True',
+        },
+    }
     _patch_ini(os.path.join(dest_root, 'Config', 'DefaultEditorPerProjectUserSettings.ini'), {
         '/Script/UnrealEd.EditorLoadingSavingSettings': {
             'LoadLevelAtStartup': 'LastOpened',
@@ -882,7 +1027,13 @@ def _write_project_ini(dest_root):
         '/Script/AvalancheEditor.AvaEditorSettings': {
             'bAutoActivateMotionDesignViewport': 'False',
         },
+        **mcp_autostart,
     })
+    editor_saved = {'win32': 'WindowsEditor', 'darwin': 'MacEditor', 'linux': 'LinuxEditor'}.get(sys.platform)
+    if editor_saved:
+        user_ini = os.path.join(dest_root, 'Saved', 'Config', editor_saved, 'EditorPerProjectUserSettings.ini')
+        if os.path.isfile(user_ini):
+            _patch_ini(user_ini, mcp_autostart)
     _patch_ini(os.path.join(dest_root, 'Config', 'Windows', 'WindowsEngine.ini'), {
         'ShaderPlatformConfig PCD3D_SM6': {
             'BindlessConfiguration': 'Minimal',

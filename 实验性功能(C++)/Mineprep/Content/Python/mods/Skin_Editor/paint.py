@@ -230,12 +230,7 @@ class Pad:
 
     def show_hint(self, x, y, color=None):
         hint = self.hint
-        if not hint or not getattr(hint, 'target', None):
-            return
-        try:
-            if not unreal.SystemLibrary.is_valid(hint.target):
-                return
-        except Exception:
+        if not mineprep.is_valid(hint):
             return
         if color is None:
             hint.target.set_text(f'{y},{x}')
@@ -304,13 +299,11 @@ class Pad:
 
     def pick_color(self):
         hover = self.hover
-        if hover and getattr(hover, 'target', None):
+        if mineprep.is_valid(hover):
             try:
-                if unreal.SystemLibrary.is_valid(hover.target):
-                    uv = hover.get_mouse_uv()
-                    if 0.0 <= uv.x <= 1.0 and 0.0 <= uv.y <= 1.0:
-                        x, y = self.pixel(hover)
-                        self.hint_xy = (x, y)
+                uv = hover.get_mouse_uv()
+                if 0.0 <= uv.x <= 1.0 and 0.0 <= uv.y <= 1.0:
+                    self.hint_xy = self.pixel(hover)
             except Exception:
                 pass
         if not self.hint_xy:
@@ -328,9 +321,7 @@ class Pad:
 
     def sync_image(self):
         img = self.img
-        if not img or not getattr(img, 'target', None):
-            return
-        if not unreal.SystemLibrary.is_valid(img.target):
+        if not mineprep.is_valid(img):
             return
         size = display_size(self.width, self.height, self.tools.ViewSize)
         resource = self.rt

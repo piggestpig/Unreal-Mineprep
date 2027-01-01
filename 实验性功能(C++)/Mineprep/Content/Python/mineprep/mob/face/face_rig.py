@@ -352,22 +352,17 @@ def _resolve_face_component(target, face_component_key: str):
         return target
     if not isinstance(target, unreal.Actor):
         return None
-    body = (
-        target.skeletal_mesh_component
-        if isinstance(target, unreal.SkeletalMeshActor)
-        else target.get_component_by_class(unreal.SkeletalMeshComponent)
-    )
+    from ..actor_protocol import resolve_meshes
+
+    meshes = resolve_meshes(target)
+    if face_component_key == 'head':
+        return meshes.head
     if face_component_key == 'body':
-        return body
-    for comp in (target.get_components_by_class(unreal.SkeletalMeshComponent) or ()):
-        if face_component_key == 'head':
-            if (comp != body and comp.get_name() == 'Head'
-                    and comp.get_attach_parent() == body
-                    and str(comp.get_attach_socket_name()) == 'head'):
-                return comp
-        elif comp.get_name() == face_component_key:
+        return meshes.body
+    for comp in target.get_components_by_class(unreal.SkeletalMeshComponent):
+        if comp.get_name() == face_component_key:
             return comp
-    return body
+    return meshes.body
 
 
 def _set_channel_default(rig, ch_name: str, value) -> None:

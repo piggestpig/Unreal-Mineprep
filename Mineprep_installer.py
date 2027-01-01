@@ -10,7 +10,7 @@
 # 参数:
 #   --lite
 #       安装精简版，跳过源码、运动匹配、音效等少用资源（兼容旧写法 --lite 1）。
-#       省略则装完整内容。若安装包路径带 Lite，默认启用精简版。
+#       省略则装完整内容。若安装包路径或脚本文件名带 Lite，默认启用精简版（Mineprep-Lite 不含旧版生物）。
 #   --crossplatform
 #       同时拷贝 Windows / Mac / Linux 的平台文件。省略则只拷当前系统。
 #   --experimental DIGITS
@@ -308,8 +308,8 @@ def _ue_ini_map(sections):
     return out
 
 
-def _ue_ini_array_values(text, section, key):
-    """Read the local array in file order, including clear/remove commands."""
+def _ue_ini_array_values(text, section, key, *, symbol_commands=True):
+    """Read the local array in file order. Loose INIs (FConfigFile::Read) append bare keys without +/- prefixes."""
     values, current = [], ''
     for line in text.splitlines():
         header = _UE_INI_SECTION.match(line)
@@ -322,6 +322,11 @@ def _ue_ini_array_values(text, section, key):
         if not parsed:
             continue
         _, command, name, _, value = parsed.groups()
+        if not symbol_commands:
+            if command or name.strip().casefold() != key.casefold():
+                continue
+            values.append(value.strip())
+            continue
         if name.strip().casefold() != key.casefold():
             continue
         value = value.strip()
@@ -345,15 +350,16 @@ def _ue_ini_struct_field(value, field):
     return (match.group(1) if match.group(1) is not None else match.group(2).strip()) if match else ''
 
 
-def merge_ue_ini_arrays_text(text, arrays):
+def merge_ue_ini_arrays_text(text, arrays, *, symbol_commands=True):
     """Append missing named structs without replacing the project's entries."""
     nl = '\r\n' if '\r\n' in text else '\n'
+    prefix = '+' if symbol_commands else ''
     for section, keys in (arrays or {}).items():
         additions = []
         for key, (identity_field, entries) in keys.items():
             existing = {
                 _ue_ini_struct_field(value, identity_field).casefold(): value
-                for value in _ue_ini_array_values(text, section, key)
+                for value in _ue_ini_array_values(text, section, key, symbol_commands=symbol_commands)
             }
             conflict_field = {'cvarsarray': 'Type', 'gameplaytagredirects': 'NewTagName'}.get(key.casefold())
             for value in entries:
@@ -369,7 +375,7 @@ def merge_ue_ini_arrays_text(text, arrays):
                             print(f'Warning: {identity}: keeping existing {conflict_field}={old_field}; '
                                   f'Mineprep template has {conflict_field}={new_field}')
                     continue
-                additions.append(f'+{key}={value}')
+                additions.append(f'{prefix}{key}={value}')
                 existing[identity.casefold()] = value
         if not additions:
             continue
@@ -416,15 +422,15 @@ def write_gasp_config(dest, startup_dir):
         for src in sorted(tags_dir.rglob('*.ini')):
             source = src.read_text(encoding='utf-8-sig')
             arrays = {section: {
-                key: (identity, _ue_ini_array_values(source, section, key))
+                key: (identity, _ue_ini_array_values(source, section, key, symbol_commands=False))
                 for key, identity in keys.items()
             }}
             if any(entries for _, entries in arrays[section].values()):
-                patch_ue_ini(cfg / 'Tags' / src.relative_to(tags_dir), arrays=arrays)
+                patch_ue_ini(cfg / 'Tags' / src.relative_to(tags_dir), arrays=arrays, symbol_commands=False)
 
 
-def patch_ue_ini_text(text, sets=None, removes=None, arrays=None):
-    text = merge_ue_ini_arrays_text(text, arrays)
+def patch_ue_ini_text(text, sets=None, removes=None, arrays=None, *, symbol_commands=True):
+    text = merge_ue_ini_arrays_text(text, arrays, symbol_commands=symbol_commands)
     want, drop = _ue_ini_map(sets), _ue_ini_map(removes)
     nl = '\r\n' if '\r\n' in text else '\n'
     ended = text.endswith('\n') or text.endswith('\r\n')
@@ -489,11 +495,11 @@ def patch_ue_ini_text(text, sets=None, removes=None, arrays=None):
     return body
 
 
-def patch_ue_ini(path, sets=None, removes=None, arrays=None):
+def patch_ue_ini(path, sets=None, removes=None, arrays=None, *, symbol_commands=True):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     text = path.read_text(encoding='utf-8-sig') if path.exists() else ''
-    path.write_text(patch_ue_ini_text(text, sets, removes, arrays), encoding='utf-8')
+    path.write_text(patch_ue_ini_text(text, sets, removes, arrays, symbol_commands=symbol_commands), encoding='utf-8')
     return path
 
 
@@ -679,7 +685,7 @@ def estimate_size(opt):
         total += dir_size(str(MATERIAL_DIR), skip)
     if opt.exp_vr3d:
         total += dir_size(str(VR3D_DIR), skip)
-    if opt.exp_legacy:
+    if opt.exp_legacy and LEGACY_DIR.is_dir():
         total += dir_size(str(LEGACY_DIR), skip)
     _, copy_pack = resource_pack_plan(opt)
     if copy_pack:
@@ -883,7 +889,10 @@ def install(opt):
     if opt.exp_vr3d:
         copytree(VR3D_DIR, Path(dest) / 'Plugins' / 'MoviePipelineMaskRenderPass', general)
     if opt.exp_legacy:
-        copytree(LEGACY_DIR, Path(dest) / 'Plugins' / 'LegacyMobs', general)
+        if LEGACY_DIR.is_dir():
+            copytree(LEGACY_DIR, Path(dest) / 'Plugins' / 'LegacyMobs', general)
+        else:
+            print(f'[skip] {LEGACY_DIR} (not included in this package)')
 
     print(f'{tr(opt, "resource_source")}: {RESOURCE_PACK if copy_pack else pack_target}')
     print(f'{tr(opt, "resource_target")}: {pack_target}')
@@ -911,6 +920,8 @@ def print_plan(opt):
     print(f'  lite          {opt.lite}')
     print(f'  crossplatform {opt.crossplatform}')
     print(f'  experimental  {"".join(sorted(opt.experimental)) or 0}')
+    if opt.exp_legacy and not LEGACY_DIR.is_dir():
+        print(f'  [skip] {LEGACY_DIR} (not included in this package)')
     print(f'  gbuffer       {opt.gbuffer}')
     print(f'  preload       {opt.preload}')
     print(f'  optimize      {opt.optimize}')
@@ -984,7 +995,7 @@ def options_from_args(args):
     opt.lang = args.lang or detect_lang()
     opt.dry_run = args.dry_run
     opt.open_project = args.open_project
-    opt.lite = bool(args.lite or 'Lite' in PACKAGE_ROOT.name)
+    opt.lite = bool(args.lite or 'Lite' in PACKAGE_ROOT.name or 'Lite' in Path(__file__).name)
     if opt.command == 'new' and not opt.dest:
         opt.dest = str((PACKAGE_ROOT.parent / 'MC_Startup').resolve())
     return opt

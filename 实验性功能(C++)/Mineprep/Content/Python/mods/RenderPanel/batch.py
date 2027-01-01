@@ -136,11 +136,11 @@ def _run(item_ids, owner, on_item_done, remove_completed):
         while children or _pending(item_ids):
             settled = False
             for item, child, launch_error in list(children):
-                if child is not None and not child.done and child.gen is not None:
+                if child is not None and not child.done:
                     continue
                 result = child.result if child is not None and child.done and not child.error else None
                 error = launch_error or (child.error if child is not None else None)
-                if child is not None and not child.done:
+                if child is not None and child.cancelled:
                     error = str(i18n('渲染协程已被停止，UE 渲染可能仍在收尾'))
                 if error:
                     state = 'failed'

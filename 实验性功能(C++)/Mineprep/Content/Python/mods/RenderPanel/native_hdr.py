@@ -238,7 +238,11 @@ def _video_task(state, subsystem, config, output_dir, ffmpeg, notify):
         errored = lambda ex, pipeline, fatal, text: ops._on_error(state, ex, pipeline, fatal, text)
         executor.on_executor_finished_delegate.add_callable(finished)
         executor.on_executor_errored_delegate.add_callable(errored)
+        started = None
         try:
+            started = ops._bind_color_space(executor, state, ops.color_space_mpc_values(
+                s, color_mode='filmic_hdr', peak_nits=1000.0, paper_white_nits=203.0,
+            ))
             if not managed:
                 cdo = unreal.get_default_object(unreal.MoviePipelineCommandLineEncoderSettings.static_class())
                 ops._set(cdo, ExecutablePath=ffmpeg.replace('\\', '/'), CommandLineFormat='{AdditionalLocalArgs}',
@@ -250,6 +254,8 @@ def _video_task(state, subsystem, config, output_dir, ffmpeg, notify):
             while not state['finished']:
                 yield 0.1
         finally:
+            if started:
+                executor.on_individual_job_started_delegate.remove_callable(started)
             executor.on_executor_finished_delegate.remove_callable(finished)
             executor.on_executor_errored_delegate.remove_callable(errored)
         yield 0  # Allow native rendering/PIE teardown to finish before encoding.
@@ -393,6 +399,13 @@ def _gainmap_graph(s, *, graph=None, expose=False):
             ops._set(file_node, bOverride_Compression=True, Compression=unreal.EXRCompressionFormat.ZIP)
         file_nodes.append(file_node)
         nodes = [renderer, file_node, mrg._node(graph, unreal.MovieGraphRenderLayerNode, LayerName=branch)]
+        branch_mpc = mrg._mpc_color_node(graph, ops.color_space_mpc_values(
+            color_mode='filmic_hdr' if branch == 'HDR' else 'srgb',
+            peak_nits=s['peak_nits'] if branch == 'HDR' else 100.0,
+            paper_white_nits=s['paper_white_nits'] if branch == 'HDR' else 100.0,
+        ))
+        if branch_mpc is not None:
+            nodes.append(branch_mpc)
         mrg._connect(graph, nodes, branch)
         graph.add_labeled_edge(graph.get_input_node(), 'DefaultLayer', renderer, '')
         if expose:

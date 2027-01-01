@@ -7,6 +7,20 @@ from mineprep import i18n
 from . import encoding, ops, schema
 
 
+def _mpc_color_node(graph, values):
+    if not unreal.EditorAssetLibrary.does_asset_exist(ops._COLOR_SPACE_MPC):
+        return None
+    node = graph.create_node_by_class(unreal.MovieGraphMaterialParameterCollectionModifierNode)
+    # MPC changes require a named PostEditChangeProperty to build the dynamic bag.
+    node.set_editor_property('override_material_parameter_collection', True)
+    node.set_editor_property('material_parameter_collection', unreal.load_asset(ops._COLOR_SPACE_MPC))
+    view = node.get_dynamic_properties_view()
+    for name, value in values.items():
+        if not (view.set_value_float(name, value) and view.set_value_bool('bOverride_' + name, True)):
+            raise RuntimeError(f'{ops._COLOR_SPACE_MPC}: {name}')
+    return node
+
+
 def _node(graph, cls, **values):
     """在渲染图中创建设置节点，并自动勾选所传属性的 bOverride_ 开关。"""
     node = graph.create_node_by_class(cls)
@@ -110,6 +124,9 @@ def build_config(settings):
                                bAllocateHistoryPerPane=True, bFollowCameraOrientation=True)
     renderer = _node(graph, renderer_cls, **render_settings)
     beauty = [layer, renderer]
+    mpc_node = _mpc_color_node(graph, ops.color_space_mpc_values(s))
+    if mpc_node is not None:
+        beauty.append(mpc_node)
     ocio = _ocio(s['color'])
     if route['native']:
         if s['codec'] == 0:

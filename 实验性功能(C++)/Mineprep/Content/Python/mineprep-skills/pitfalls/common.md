@@ -48,6 +48,15 @@ Level Sequence transform channels store the same order: `Rotation.X` roll, `Rota
 
 MC structure facing / uvlock / roofs: [structure.md](structure.md). Character Control Rig axes: [anim.md](anim.md).
 
+## UE 5.8 Python / Asset Quirks
+
+| Symptom | Cause | Fix |
+|---------|--------|-----|
+| Slow object scans | An unfiltered iterator visits unrelated objects | Pass the target class to `unreal.ObjectIterator(cls)` when known. For PhysicsAsset bodies use `mineprep.mob.rig_assets.iter_skeletal_body_setups(pa)`. |
+| `AttributeError: 'Quat' object has no attribute 'inverse'` | UE 5.8 Python does not bind `FQuat::Inverse` | For unit quaternions use the conjugate: `unreal.Quat(-q.x, -q.y, -q.z, q.w)` |
+| Extruded `import_item` mesh spawns upside-down in hand | `mineprep.import_item` (`100×100×6.25 cm` for a default 16×16 image) maps `+X` right, **`-Y` image top (`+Y` bottom)**, `+Z` front normal | Account for `-Y = top` when authoring handheld/prop rotations |
+| `DeprecationWarning` on `EditorLevelLibrary` actor calls | `EditorLevelLibrary` is deprecated in UE 5.8 | Use `unreal.get_editor_subsystem(unreal.EditorActorSubsystem)` for actor listing, selection, spawning, and deletion |
+
 ## Generator panel errors
 
 For missing widget caches, unknown mob names or uncertain spawn outcomes, follow
@@ -75,6 +84,7 @@ for supplied structure files or composed cells; see [structure.md](../structure.
 | `WorldPositionOffset` wired to a Custom node `AdditionalOutput` stays `0` while `VertexInterpolator` outputs still run | UE 5.8 WPO translation reads the 0-initialized `inout` local without invoking the side-effect `CustomExpression` | Wire `WorldPositionOffset` to the Custom node's main **`return` pin (`OutputIndex = 0`, `CMOT_Float3`)**, keeping extra outputs like `Normal` in `AdditionalOutputs` |
 | Pixel-art surfaces show bright white/grey seam dots even in Unlit / TSR-off / NoMipmaps | Feeding stepped `PointSampledUVs` into implicit-derivative `Texture2DSample` with an anisotropic/linear sampler spikes `ddx`/`ddy` on every texel edge | Pass continuous UVs; compute `ddx`/`ddy` outside `[branch]`, sample Mip 0 via `Texture2DSampleLevel(..., 0)` when `mip <= 0`, and use `Texture2DSampleGrad` when `mip > 0` |
 | Emissive color turns greyscale on a Custom node | `AdditionalOutput` defaulted to `CMOT_Float1` | Explicitly set `OutputType = CMOT_Float3` for RGB outputs (`BaseColor`, `EmissiveColor`, `Normal`, `WPO`) |
+| Inline material edits disappear on rebuild or Undo | A rebuilt component may lose its MID, or the editor may lack parameter GUIDs | [Create an independent inline material](../api.md) with `mineprep.create_inline_material(component, source, parameters=...)` and bind it in the edit transaction. |
 
 ## warn
 

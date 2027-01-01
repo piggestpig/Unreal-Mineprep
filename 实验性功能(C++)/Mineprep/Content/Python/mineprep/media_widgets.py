@@ -7,7 +7,7 @@ import time
 import unreal
 import mcvars
 
-from . import i18n, tick, uasset, warn
+from . import i18n, is_valid, tick, uasset, warn
 
 
 _URL_RE = re.compile(r'^[a-zA-Z][a-zA-Z0-9+.-]+://')
@@ -66,7 +66,7 @@ class Video:
             bar = self.controls_box.row()
             self.button = bar.sizebox(width=32, height=24, align=(1, 2)).button(
                 '▶', size=10, text_padding=0, padding=0, align=(0, 0), on_clicked=self.toggle)
-            self._button_label = self.button.target.get_child_at(0)
+            self._button_label = self.button.first.target
             self.was_playing = False
             self.slider = bar.slider(
                 fill=1, align=(0, 2),
@@ -105,7 +105,7 @@ class Video:
         self._ended = False
         self._scrubbing = False
         self._pending_seek = None
-        if self.label and unreal.SystemLibrary.is_valid(self.label):
+        if is_valid(self.label):
             self.label.set_text(i18n('播放失败', 'Playback failed'))
         warn(i18n('无法播放 {path}', 'Cannot play {path}').format(path=self.error))
 
@@ -130,7 +130,7 @@ class Video:
             finally:
                 self.syncing = False
             self.was_playing = False
-            if self._button_label and unreal.SystemLibrary.is_valid(self._button_label):
+            if is_valid(self._button_label):
                 self._button_label.set_text('▶')
             self.label.set_text(i18n('加载中…', 'Loading...'))
 
@@ -158,13 +158,13 @@ class Video:
         return ok
 
     def _attached(self):
-        if not unreal.SystemLibrary.is_valid(self.target):
+        if not is_valid(self.target) or not is_valid(self.root):
             return False
         if self.in_mod and self.owner not in mcvars.WidgetModMap:
             return False
         if self._tree_root is None:
             return bool(self.root.target.get_parent())
-        if not unreal.SystemLibrary.is_valid(self._tree_root):
+        if not is_valid(self._tree_root):
             return False
         cur = self.root.target
         while cur is not None:
@@ -189,7 +189,7 @@ class Video:
             playing = self.playing
             if self.was_playing != playing:
                 self.was_playing = playing
-                if self._button_label and unreal.SystemLibrary.is_valid(self._button_label):
+                if is_valid(self._button_label):
                     self._button_label.set_text('❚❚' if playing else '▶')
             t, d = self.time, self.duration
             seekable = d > 0 and self.player.supports_seeking()
@@ -287,19 +287,19 @@ class Video:
             return
         self._runner.destroy()
         self._runner = None
-        if unreal.SystemLibrary.is_valid(self.player):
+        if is_valid(self.player):
             self.player.on_media_opened.remove_callable(self._opened)
             self.player.on_media_open_failed.remove_callable(self._failed)
             self.player.on_end_reached.remove_callable(self._on_end)
             self.player.on_seek_completed.remove_callable(self._on_seek_completed)
             self.player.close()
-        if unreal.SystemLibrary.is_valid(self.texture):
+        if is_valid(self.texture):
             self.texture.set_media_player(None)
-        if self.slider and unreal.SystemLibrary.is_valid(self.slider):
+        if is_valid(self.slider):
             self.slider.on_mouse_capture_begin.remove_callable(self._begin_scrub)
             self.slider.on_value_changed.remove_callable(self._on_slider_changed)
             self.slider.on_mouse_capture_end.remove_callable(self._end_scrub)
-        if unreal.SystemLibrary.is_valid(self.root.target):
+        if is_valid(self.root.target):
             self.root.target.remove_from_parent()
 
 
@@ -351,7 +351,7 @@ class Viewport:
 
     def clear(self):
         for actor in self.actors:
-            if unreal.SystemLibrary.is_valid(actor):
+            if is_valid(actor):
                 actor.destroy_actor()
         self.actors.clear()
         self.actor = self.component = None

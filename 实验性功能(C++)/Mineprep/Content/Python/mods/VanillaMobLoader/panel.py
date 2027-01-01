@@ -23,18 +23,6 @@ def label(category):
     return CATEGORIES.get(category, category)
 
 
-def _join_texts(parts, sep=' · '):
-    """用 ``unreal.Text.format`` 拼接多段文案，保留每段 ``i18n`` 文本的实时语言切换能力。"""
-    items = [p for p in parts if p is not None and p != '']
-    if not items:
-        return ''
-    result = items[0] if isinstance(items[0], unreal.Text) else unreal.Text(str(items[0]))
-    fmt = unreal.Text('{a}' + sep + '{b}')
-    for part in items[1:]:
-        result = fmt.format(a=result, b=part)
-    return result
-
-
 def picture(parent, size):
     node = parent.image(size=size, color=unreal.LinearColor(1, 1, 1, 0), padding=1, align=(2, 2))
     node.hide(unreal.SlateVisibility.SELF_HIT_TEST_INVISIBLE)
@@ -316,7 +304,7 @@ class VanillaMobLoader(mineprep.Mod):
                 group = (entry.category, entry.group)
                 if group not in self._groups:
                     section = self.grid.col(padding=0)
-                    title = section.text(_join_texts([label(entry.category), entry.group], ' '), size=12, padding=(2, 8))
+                    title = section.text(mineprep.join_text([label(entry.category), entry.group], ' '), size=12, padding=(2, 8))
                     wrap = section.wrapbox(inner_padding=6, padding=0)
                     self._groups[group] = (section, title, wrap)
 
@@ -509,7 +497,7 @@ class VanillaMobLoader(mineprep.Mod):
             self._status = ''
             self._update_status()
             return
-        parts = [_join_texts([names.text(e.name) for e in entries], ' + ')]
+        parts = [mineprep.join_text([names.text(e.name) for e in entries], ' + ')]
         try:
             face_opts = {'eye_depth': float(self.options.EyeDepth)} if self.options.CustomFaceParams else None
             status, asset_name, _asset_path = api.inspect_build_asset_status(
@@ -549,7 +537,7 @@ class VanillaMobLoader(mineprep.Mod):
                 }
                 reason = reasons.get(info, i18n('不可用', 'Unavailable'))
                 parts.append(i18n('不可放NPC：{reason}', 'NPC unavailable: {reason}').format(reason=reason))
-        self._status = _join_texts(parts)
+        self._status = mineprep.join_text(parts)
         self._update_status()
 
     def select(self, key):
@@ -624,7 +612,7 @@ class VanillaMobLoader(mineprep.Mod):
         if tex:
             self._fit_image(self._detail_image, tex, 170)
         entries = self.selected_entries()
-        self._detail_name.set_text(_join_texts([names.text(e.name) for e in entries], ' + '))
+        self._detail_name.set_text(mineprep.join_text([names.text(e.name) for e in entries], ' + '))
         values = {
             'id': entry.id,
             'category': label(entry.category),
@@ -637,8 +625,8 @@ class VanillaMobLoader(mineprep.Mod):
         }
         if len(entries) > 1:
             values = dict.fromkeys(values, '')
-            values['description'] = _join_texts([
-                _join_texts([
+            values['description'] = mineprep.join_text([
+                mineprep.join_text([
                     names.text(e.name), e.id, label(e.category), names.description(e),
                     'Model: ' + e.model, 'JEM: ' + e.filename + '.jem',
                     i18n('仅使用主皮肤', 'Primary skin only') if self.catalog.texture_count(e) > 1 else '',
@@ -776,7 +764,7 @@ class VanillaMobLoader(mineprep.Mod):
                         bp_res['name'] if bp_res is not None
                         else (result['mesh'].get_name() if result.get('reused_builtin') else name)
                     )
-                    shown_name = _join_texts([names.text(e.name) for e in entries], ' + ')
+                    shown_name = mineprep.join_text([names.text(e.name) for e in entries], ' + ')
                     if create_blueprint:
                         prefix = i18n('已生成NPC蓝图：{name} ({asset})', 'Created NPC Blueprint: {name} ({asset})').format(
                             name=shown_name, asset=shown_asset,
@@ -787,10 +775,10 @@ class VanillaMobLoader(mineprep.Mod):
                             if reload
                             else i18n('已放置：{name} ({asset})', 'Placed: {name} ({asset})')
                         ).format(name=shown_name, asset=shown_asset)
-                    status_parts = [prefix, _join_texts(source_parts, ' / ')]
+                    status_parts = [prefix, mineprep.join_text(source_parts, ' / ')]
                     if result['warnings']:
                         status_parts.append('; '.join(result['warnings']))
-                    self._status = _join_texts(status_parts)
+                    self._status = mineprep.join_text(status_parts)
                 except Exception as exc:
                     self._status = i18n('加载失败：{err}', 'Import failed: {err}').format(err=str(exc)[:220])
                     mineprep.warn('VanillaMobLoader', exc)
@@ -888,7 +876,7 @@ class VanillaMobLoader(mineprep.Mod):
 
             ids = list(dict.fromkeys(e.id for e in data.entries))
             progress = i18n('正在读取缓存并补齐缩略图', 'Loading cached thumbnails and downloading missing ones')
-            self._status = _join_texts([progress, f'0/{len(ids)}'])
+            self._status = mineprep.join_text([progress, f'0/{len(ids)}'])
             self._update_status()
             futures = {self.store.submit(self.store.thumbnail, ident): ident for ident in ids}
             for event in self._wait_batch(futures):
@@ -901,14 +889,14 @@ class VanillaMobLoader(mineprep.Mod):
                     if not self._apply_png(ident, raw or self.store.cached_png(ident)) and ident not in self.textures:
                         self._missing += 1
                     self.attempted.add(ident)
-                    self._status = _join_texts([progress, f'{len(self.attempted)}/{len(ids)}'])
+                    self._status = mineprep.join_text([progress, f'{len(self.attempted)}/{len(ids)}'])
                     self._update_status()
                 yield  # 每帧最多导入一张缩略图，下载等待期间也让出主线程。
 
             self._status = (i18n('全部资源刷新完成', 'Asset refresh complete') if saved and not self.store.unsaved else
                                i18n('刷新完成，但部分缓存未保存', 'Refresh complete; some cache was not saved'))
         except Exception as exc:
-            self._status = _join_texts([i18n('刷新停止，请重试', 'Refresh stopped; please retry'), str(exc)[:120]], ': ')
+            self._status = mineprep.join_text([i18n('刷新停止，请重试', 'Refresh stopped; please retry'), str(exc)[:120]], ': ')
             mineprep.warn('VanillaMobLoader', exc)
         finally:
             self.store.close()
@@ -925,7 +913,7 @@ class VanillaMobLoader(mineprep.Mod):
         messages = [self._status] if (self._status is not None and self._status != '') else []
         if self._missing:
             messages.append(i18n('部分缩略图不可用', 'Some thumbnails unavailable'))
-        text = _join_texts(messages)
+        text = mineprep.join_text(messages)
         key = (id(self._status), bool(self._missing), str(text))
         if key == self._status_text:
             return

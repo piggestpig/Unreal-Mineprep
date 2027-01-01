@@ -8,7 +8,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from zlib import crc32
 
-from .rig_assets import load_control_rig
+from .rig_assets import iter_skeletal_body_setups, load_control_rig
 from .rig_spec import GENERIC_CHANNELS, QUAD_LEGS, RIG_PATHS, SNIFFER_LEGS, SPIDER_LEGS, LOCOMOTOR_TAG
 
 _SUFFIX_RE = re.compile(r'_(?:body|raw|smooth|sharp|segment|2d|3d|extrude\w*|bevel(?:\d+(?:_\d+)?)?)$', re.IGNORECASE)
@@ -127,9 +127,7 @@ def _bounds_from_physics_asset(mesh, required_bones=None):
         return {}
     disabled = getattr(unreal.BodyCollisionResponse, 'BODY_COLLISION_DISABLED', None)
     bounds = {}
-    for obj in unreal.ObjectIterator():
-        if obj.get_outer() != pa or obj.get_class().get_name() != 'SkeletalBodySetup':
-            continue
+    for obj in iter_skeletal_body_setups(pa):
         try:
             if disabled is not None and obj.get_editor_property('collision_reponse') == disabled:
                 continue
@@ -256,12 +254,11 @@ def _resolve_body_skm(target):
 
     raw = _unwrap_target(target)
     if isinstance(raw, unreal.Actor):
-        skms = [c for c in raw.get_components_by_class(unreal.SkeletalMeshComponent)
-                if c and not _is_detached_head(c)]
-        component = next((c for c in skms if c.get_skeletal_mesh_asset()), None) or (skms[0] if skms else _resolve_skm(raw))
+        from .actor_protocol import resolve_meshes
+        component = resolve_meshes(raw).body
     else:
         component = _resolve_skm(raw)
-    if not component.get_skeletal_mesh_asset() or _is_detached_head(component):
+    if not component or not component.get_skeletal_mesh_asset() or _is_detached_head(component):
         raise ValueError('请选择生物的主身体骨骼网格体')
     return component
 

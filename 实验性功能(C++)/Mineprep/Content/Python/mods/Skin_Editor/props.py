@@ -79,3 +79,29 @@ class WardrobeOptions(mineprep.PropertyGroup):
     CustomDir: str = ''
 
 WardrobeOptions.localize()
+
+
+class ItemLocalOptions(mineprep.PropertyGroup):
+    ImageFile: unreal.FilePath = (
+        unreal.FilePath(),
+        {'FilePathFilter': 'Image files (*.png;*.webp;*.jpg;*.jpeg)|*.png;*.webp;*.jpg;*.jpeg'},
+    )
+
+ItemLocalOptions.localize()
+
+
+class ItemAssetOptions(mineprep.PropertyGroup):
+    Asset: unreal.StreamableRenderAsset = (
+        None,
+        {'AllowedClasses': '/Script/Engine.StaticMesh,/Script/Engine.SkeletalMesh'},
+    )
+
+ItemAssetOptions.localize()
+
+
+class ItemPoseOptions(mineprep.PropertyGroup):
+    Offset: unreal.Vector = unreal.Vector(0.0, 0.0, 0.0)
+    Rotation: unreal.Rotator = unreal.Rotator(pitch=0.0, yaw=0.0, roll=0.0)
+    Scale: float = (1.0, {'ClampMin': 0.05, 'ClampMax': 5.0, 'UIMin': 0.25, 'UIMax': 2.5, 'Delta': 0.02})
+
+ItemPoseOptions.localize()

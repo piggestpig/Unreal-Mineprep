@@ -82,13 +82,16 @@ def capture_settings(options=None, *, settings=None, frame=None):
     return s
 
 
-def build_still_config(settings, stage, cache_dir):
-    """预览纯 Python 回退的单次 MRQ 图片配置；不触发旧面板事件，不生成配置资产。"""
+def _stage_settings(settings, stage):
     if stage not in ('SDR', 'HDR'):
         raise ValueError(i18n('请选择 SDR 或 HDR 阶段'))
+    return ops.schema.apply_color_mode(dict(settings), 'ocio_hdr' if stage == 'HDR' else 'srgb')
+
+
+def build_still_config(settings, stage, cache_dir):
+    """预览纯 Python 回退的单次 MRQ 图片配置；不触发旧面板事件，不生成配置资产。"""
     is_hdr = stage == 'HDR'
-    s = dict(settings, hdr=int(is_hdr), color=int(is_hdr), image_formats=4 if is_hdr else 1,
-             color_mode='ocio_hdr' if is_hdr else 'srgb',
+    s = dict(_stage_settings(settings, stage), image_formats=4 if is_hdr else 1,
              warmup=int(settings['warmup']) + 20, engine_warmup=None, render_warmup=None, render_warmup_frames=None,
              video=0, audio=0, delete_source=0, image_transcode='No',
              vr=0, stereo=0, layers=0, custom_fps=0)
@@ -315,7 +318,7 @@ def _render_pair_fallback(s, state, subsystem):
                 director.set_editor_property('HDR渲染', unreal.CheckBoxState.CHECKED if mode else unreal.CheckBoxState.UNCHECKED)
             yield 0
             config, folder = build_still_config(settings, stage, s['cache_dir'])
-            part = dict(finished=False, success=False, fatal=False, errors=[], settings=settings)
+            part = dict(finished=False, success=False, fatal=False, errors=[], settings=_stage_settings(settings, stage))
             yield from ops._render_config(part, subsystem, config, sequence)
             state['success'] = state['success'] and part['success']
             state['errors'].extend(part['errors'])

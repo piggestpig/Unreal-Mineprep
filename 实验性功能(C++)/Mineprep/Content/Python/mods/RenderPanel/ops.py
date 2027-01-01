@@ -1059,6 +1059,62 @@ def _render_task(state, subsystem):
         _release_task(state)
 
 
+_COLOR_SPACE_MPC = '/Game/Mineprep/材质/Core/MPC_色彩空间转换'
+_COLOR_MODE_INDEX = {
+    'srgb': 0.0,
+    'filmic_hdr': 1.0,
+    'ocio_hdr': 2.0,
+    'linear': 3.0,
+    'acescg': 4.0,
+}
+
+
+def color_space_mpc_values(settings=None, *, color_mode=None, peak_nits=None, paper_white_nits=None):
+    """按 RenderPanel 色彩模式生成写入 MPC_色彩空间转换 的 5 个标准标量参数字典。"""
+    s = settings or {}
+    mode = str(color_mode or (schema.effective_color_mode(s) if s else 'srgb')).strip().lower()
+    if mode not in _COLOR_MODE_INDEX:
+        mode = 'srgb'
+    is_hdr = mode in ('filmic_hdr', 'ocio_hdr')
+    tone_curve = mode in ('srgb', 'filmic_hdr')
+    if mode == 'filmic_hdr':
+        peak = float(peak_nits if peak_nits is not None else s.get('filmic_peak_nits', 1000.0))
+        paper = float(paper_white_nits if paper_white_nits is not None else s.get('filmic_paper_white', 203.0))
+    elif mode == 'ocio_hdr':
+        peak = float(peak_nits if peak_nits is not None else 1000.0)
+        paper = float(paper_white_nits if paper_white_nits is not None else 203.0)
+    else:
+        peak = float(peak_nits if peak_nits is not None else 100.0)
+        paper = float(paper_white_nits if paper_white_nits is not None else 100.0)
+    return {
+        'ColorMode': _COLOR_MODE_INDEX[mode],
+        'ToneCurveEnabled': 1.0 if tone_curve else 0.0,
+        'IsHDR': 1.0 if is_hdr else 0.0,
+        'PaperWhiteNits': paper,
+        'PeakNits': peak,
+    }
+
+
+def _bind_color_space(executor, state, values):
+    """PIEExecutor starts the job after creating its world, before initializing the pipeline."""
+    # EditorAssetLibrary queries are unavailable once PIE is running.
+    if not unreal.EditorAssetLibrary.does_asset_exist(_COLOR_SPACE_MPC):
+        return None
+    collection = unreal.load_asset(_COLOR_SPACE_MPC)
+
+    def started(job):
+        try:
+            world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_game_world()
+            if world is None:
+                raise RuntimeError('Missing PIE world')
+            mineprep.mpc(collection, world=world).set(values)
+        except Exception as exc:
+            _on_error(state, executor, None, True, f'{_COLOR_SPACE_MPC}: {exc}')
+
+    executor.on_individual_job_started_delegate.add_callable(started)
+    return started
+
+
 def _render_config(state, subsystem, config, sequence, backend='MRQ'):
     """提交一份临时配置并等候本执行器结束；调用者负责保存与整个任务的占用。"""
     if subsystem.is_rendering():
@@ -1074,7 +1130,10 @@ def _render_config(state, subsystem, config, sequence, backend='MRQ'):
     executor.on_executor_errored_delegate.add_callable(error_cb)
     if capture_output:
         executor.on_individual_job_work_finished_delegate.add_callable(output_cb)
+    started = None
     try:
+        if backend != 'MRG':
+            started = _bind_color_space(executor, state, color_space_mpc_values(settings))
         # 使用私有队列提交，避免清空编辑器原有的 MRQ 队列。
         queue = unreal.MoviePipelineQueue()
         job = unreal.MoviePipelineEditorLibrary.create_job_from_sequence(queue, sequence)
@@ -1088,6 +1147,8 @@ def _render_config(state, subsystem, config, sequence, backend='MRQ'):
         while not state['finished']:
             yield 0.1
     finally:
+        if started:
+            executor.on_individual_job_started_delegate.remove_callable(started)
         executor.on_executor_finished_delegate.remove_callable(finished_cb)
         executor.on_executor_errored_delegate.remove_callable(error_cb)
         if capture_output:

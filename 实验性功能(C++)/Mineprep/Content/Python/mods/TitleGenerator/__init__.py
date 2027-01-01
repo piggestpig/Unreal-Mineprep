@@ -1,7 +1,7 @@
-"""像素标题生成器模组入口。"""
+"""像素标题生成器 v3 模组入口。"""
 
 mod_info = {
-    'Version': '2.0',
+    'Version': '3.0',
     'EnabledByDefault': True,
     'ReloadWithMineprep': True,
 }

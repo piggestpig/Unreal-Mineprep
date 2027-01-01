@@ -90,6 +90,34 @@ Returning `mp.lighting.environment()` directly from MCP PythonTools.run gives a 
 
 With MC天空, use `env.mc.configure(hour=8, sun_yaw=158)` for a local root yaw. For an absolute solar azimuth set the hour, wait for DaySequence evaluation, then use `env.aim_sun(azimuth=142)`. This turns only SunRoot's local Z and returns the sky handle. Height follows the hour. A native sun keeps its pitch when elevation is omitted. Mixed setups need an explicit target light or sky handle. Re-query after changing the environment.
 
+## Lighting presets
+
+`mp.lighting.presets()` lists names registered by enabled mods. [StylizedShading](../mods/StylizedShading/README.md) provides eight MC looks and saved `user/…` snapshots. Built-ins need a single MC sky. Snapshots support MC, native sky or post only.
+
+```python
+from mods.StylizedShading import api
+
+doc = api.capture()  # JSON-compatible values, no rendering
+print(doc['mode'], list(doc['components']), len(doc['post']))
+print(api.apply_snapshot(doc, preview=True))
+```
+
+Save with `api.save_json(path, doc)`, read with `api.load_json(path)` and apply explicitly with `api.apply_snapshot(doc)`. Capture includes MC SunRoot yaw, selected component properties and portable post overrides. Choose `mode='post'` for grading across sky types, `exposure=False` to omit auto exposure fields or `post=False` for sky only. In mixed scenes specify the same `mode='mc'` or `mode='native'` at capture and apply. Use `volume=label_or_actor` to override automatic tagged or sole volume selection. Review `missing_components` and `post_skipped`. Camera settings, asset references, local lights and post materials are outside the snapshot.
+
+For built-in MC looks:
+
+```python
+import mineprep as mp
+
+if 'sunset' in mp.lighting.presets():
+    plan = mp.lighting.preset('sunset', strength=.85, preview=True)
+    print(plan['changes'], plan['enable_overrides'], plan['post_skipped'])
+```
+
+Omit `preview=True` to apply. Start at `strength=1`. Compare .6 and 1.2 at the same camera and exposure. Strength scales haze, scattering, bounce and grading while keeping the preset hour. It ranges from 0 (subdued) to 1.5. The preset leaves SunRoot yaw, local lights, materials, Filmic tone curve and exposure alone. Optional `fixed_exposure=.4` requires a volume and sets manual exposure with +0.4 compensation. Aim the sun separately after the hour settles. Use gaps between branches for `sunset` and a window frame casting shadows across the floor for `window`.
+
+To return to the managed values and override flags before the first change, run `from mods.StylizedShading import api` and `api.restore()` in the same session with the same targets. Save a reusable look with `api.save_preset('Courtyard')`. Material preparation is separate and survives lighting restore.
+
 ## Light a subject
 
 For a shaded character in an already lit scene, start with one soft fill. Use the exact Actor label in your scene.
@@ -241,6 +269,7 @@ Use `hour` to control elevation and `sun_yaw` to turn the shared SunRoot around 
 | `fog_density`, `fog_height_falloff`, `fog_color` | Exponential height fog. Use a LinearColor or linear RGB/RGBA tuple. Color reads give a copy. |
 | `volumetric_fog_start`, `volumetric_fog_end`, `volumetric_fog_fade` | 体积雾开始/结束/淡入距离 in cm |
 | `volumetric_fog_anisotropy`, `fog_screen_space_scattering` | Scattering distribution and the Blueprint's screen-space scattering switch (bool) |
+| `volumetric_fog_albedo`, `shaft_occlusion`, `holdout` | Fog RGBA bytes (0–255), four sun/moon occlusion and transition values, and the Blueprint holdout switch |
 
 Sky writes target the Blueprint inputs except for `sun_yaw`, which edits SunRoot directly. Construction reapplies the sky parameters. Write exposed Blueprint inputs first, then component-only settings. On a later frame, compare `sky.sun_intensity` with `sky.comp('Sun').get('intensity')` and inspect verbose warnings.
 
@@ -252,7 +281,9 @@ Sky writes target the Blueprint inputs except for `sun_yaw`, which edits SunRoot
 | `highlight_contrast`, `shadow_contrast` | Local exposure contrast scales |
 | `bloom_intensity`, `bloom_threshold`, `vignette_intensity`, `motion_blur_amount`, `sharpen`, `tone_curve_amount` | Individual post-process settings |
 | `mega_lights`, `mega_lights_front_layer_translucency` | Boolean overrides. Use `clear_override('mega_lights')` to inherit again. Check project support, scalability, tracing, per-light flags and renderer warnings. |
-| `expand_gamut`, `blue_correction`, `saturation`, `contrast`, `shadow_gain` | Last three accept scalar or RGB (preserve W), or explicit XYZW. Reads return four values. |
+| `expand_gamut`, `blue_correction` | Scalar color controls |
+| `saturation`, `contrast`, `shadow_gain`, `midtone_gain`, `highlight_gain` | Accept scalar or RGB (preserve W), or explicit XYZW. Reads return four values. |
+| `lumen_diffuse_boost` | Lumen diffuse color boost. Start at 1 and check colored bounce on neutral surfaces as you raise it. |
 | `lumen_skylight_leaking`, `lumen_skylight_leaking_tint`, `ao_intensity`, `ao_radius` | Stored GI and AO controls. Verify their contribution in the chosen render path. |
 
 PostProcess reads give the volume's stored values. Writes enable the corresponding override and preserve other settings and Blendables. Use `clear_override(*names)` to relinquish control. A higher priority volume can still override this volume. The short field names apply to Python properties and `configure` only. Raw `get`, `set` and keyframe operations expect actual UE property names.

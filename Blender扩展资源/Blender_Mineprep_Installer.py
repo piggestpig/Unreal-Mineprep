@@ -56,9 +56,8 @@ bpy.types.Scene.mineprep = bpy.props.PointerProperty(type=MineprepProperties)
 mc = bpy.context.scene.mineprep
 lang = bpy.context.preferences.view.language
 system = {'win32': 'Win64', 'darwin': 'Mac', 'linux': 'Linux'}.get(platform)
-lite_only = "Lite" in bpy.path.basename(bpy.data.filepath)
-
 file_dir = os.path.dirname(bpy.data.filepath)
+lite_only = "Lite" in bpy.path.basename(bpy.data.filepath) or "Lite" in os.path.basename(file_dir)
 outer_dir = os.path.dirname(file_dir)
 ffmpeg_zipfile = join(file_dir, 'Mineprep', 'Render', 'ffmpeg.zip')
 ffmpeg_default = {'Win64': join(file_dir, 'Mineprep', 'Render', 'ffmpeg', 'Win64', 'ffmpeg.exe'),
@@ -71,6 +70,7 @@ exp_dir = join(file_dir, '实验性功能(C++)', 'Mineprep')
 material_dir = join(file_dir, '实验性功能(C++)', 'InlineMaterialInstance')
 vr3d_dir = join(file_dir, '实验性功能(C++)', 'MoviePipelineMaskRenderPass')
 legacy_dir = join(file_dir, '实验性功能(C++)', 'LegacyMobs')
+has_legacy = os.path.isdir(legacy_dir)
 blender_path = bpy.app.binary_path
 resource_pack_path = join(file_dir, 'Blender扩展资源', 'mc_default')
 
@@ -261,8 +261,8 @@ def _ue_ini_map(sections):
             bucket['keys'][key.casefold()] = (key, value)
     return out
 
-def _ue_ini_array_values(text, section, key):
-    """Read the local array in file order, including clear/remove commands."""
+def _ue_ini_array_values(text, section, key, *, symbol_commands=True):
+    """Read the local array in file order. Loose INIs (FConfigFile::Read) append bare keys without +/- prefixes."""
     values, current = [], ''
     for line in text.splitlines():
         header = _UE_INI_SECTION.match(line)
@@ -275,6 +275,11 @@ def _ue_ini_array_values(text, section, key):
         if not parsed:
             continue
         _, command, name, _, value = parsed.groups()
+        if not symbol_commands:
+            if command or name.strip().casefold() != key.casefold():
+                continue
+            values.append(value.strip())
+            continue
         if name.strip().casefold() != key.casefold():
             continue
         value = value.strip()
@@ -298,15 +303,16 @@ def _ue_ini_struct_field(value, field):
     return (match.group(1) if match.group(1) is not None else match.group(2).strip()) if match else ''
 
 
-def merge_ue_ini_arrays_text(text, arrays):
+def merge_ue_ini_arrays_text(text, arrays, *, symbol_commands=True):
     """Append missing named structs without replacing the project's entries."""
     nl = '\r\n' if '\r\n' in text else '\n'
+    prefix = '+' if symbol_commands else ''
     for section, keys in (arrays or {}).items():
         additions = []
         for key, (identity_field, entries) in keys.items():
             existing = {
                 _ue_ini_struct_field(value, identity_field).casefold(): value
-                for value in _ue_ini_array_values(text, section, key)
+                for value in _ue_ini_array_values(text, section, key, symbol_commands=symbol_commands)
             }
             conflict_field = {'cvarsarray': 'Type', 'gameplaytagredirects': 'NewTagName'}.get(key.casefold())
             for value in entries:
@@ -322,7 +328,7 @@ def merge_ue_ini_arrays_text(text, arrays):
                             print(f'Warning: {identity}: keeping existing {conflict_field}={old_field}; '
                                   f'Mineprep template has {conflict_field}={new_field}')
                     continue
-                additions.append(f'+{key}={value}')
+                additions.append(f'{prefix}{key}={value}')
                 existing[identity.casefold()] = value
         if not additions:
             continue
@@ -369,15 +375,15 @@ def write_gasp_config(dest, startup_dir):
         for src in sorted(tags_dir.rglob('*.ini')):
             source = src.read_text(encoding='utf-8-sig')
             arrays = {section: {
-                key: (identity, _ue_ini_array_values(source, section, key))
+                key: (identity, _ue_ini_array_values(source, section, key, symbol_commands=False))
                 for key, identity in keys.items()
             }}
             if any(entries for _, entries in arrays[section].values()):
-                patch_ue_ini(cfg / 'Tags' / src.relative_to(tags_dir), arrays=arrays)
+                patch_ue_ini(cfg / 'Tags' / src.relative_to(tags_dir), arrays=arrays, symbol_commands=False)
 
 
-def patch_ue_ini_text(text, sets=None, removes=None, arrays=None):
-    text = merge_ue_ini_arrays_text(text, arrays)
+def patch_ue_ini_text(text, sets=None, removes=None, arrays=None, *, symbol_commands=True):
+    text = merge_ue_ini_arrays_text(text, arrays, symbol_commands=symbol_commands)
     want, drop = _ue_ini_map(sets), _ue_ini_map(removes)
     nl = '\r\n' if '\r\n' in text else '\n'
     ended = text.endswith('\n') or text.endswith('\r\n')
@@ -441,11 +447,11 @@ def patch_ue_ini_text(text, sets=None, removes=None, arrays=None):
         return body + nl
     return body
 
-def patch_ue_ini(path, sets=None, removes=None, arrays=None):
+def patch_ue_ini(path, sets=None, removes=None, arrays=None, *, symbol_commands=True):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     text = path.read_text(encoding='utf-8-sig') if path.exists() else ''
-    path.write_text(patch_ue_ini_text(text, sets, removes, arrays), encoding='utf-8')
+    path.write_text(patch_ue_ini_text(text, sets, removes, arrays, symbol_commands=symbol_commands), encoding='utf-8')
     return path
 
 def get_abs_path(path):
@@ -568,7 +574,7 @@ def est_size():
         total += get_dir_size(material_dir, skip)
     if mc.exp_vr3d:
         total += get_dir_size(vr3d_dir, skip)
-    if mc.exp_legacy:
+    if mc.exp_legacy and has_legacy:
         total += get_dir_size(legacy_dir, skip)
     if copy_pack:
         total += get_dir_size(resource_pack_path, set())
@@ -651,7 +657,7 @@ def install():
         shutil.copytree(material_dir, join(install_path, 'Plugins', 'InlineMaterialInstance'), dirs_exist_ok=True, ignore=ignored_files)
     if mc.exp_vr3d:
         shutil.copytree(vr3d_dir, join(install_path, 'Plugins', 'MoviePipelineMaskRenderPass'), dirs_exist_ok=True, ignore=ignored_files)
-    if mc.exp_legacy:
+    if mc.exp_legacy and has_legacy:
         shutil.copytree(legacy_dir, join(install_path, 'Plugins', 'LegacyMobs'), dirs_exist_ok=True, ignore=ignored_files)
 
     #修改插件配置文件
@@ -873,7 +879,8 @@ class Installer1(bpy.types.Operator):
         layout.prop(mc, "exp_basic", text=loc(14,"(1) Mineprep C++ 拓展模块"))
         layout.prop(mc, "exp_material", text=loc(31,"(2) 为材质参数面板添加关键帧按钮和本地化翻译"))
         layout.prop(mc, "exp_vr3d", text=loc(15,"(3) 解锁双目立体全景渲染"))
-        layout.prop(mc, "exp_legacy", text=loc(40,"(4) 旧版生物（将在1.0版本前移除）"))
+        if has_legacy:
+            layout.prop(mc, "exp_legacy", text=loc(40,"(4) 旧版生物（将在1.0版本前移除）"))
 
 
         layout.separator(type='LINE')
@@ -938,7 +945,8 @@ class Installer2(bpy.types.Operator):
         layout.prop(mc, "exp_basic", text=loc(14,"(1) Mineprep C++ 拓展模块"))
         layout.prop(mc, "exp_material", text=loc(31,"(2) 为材质参数面板添加关键帧按钮和本地化翻译"))
         layout.prop(mc, "exp_vr3d", text=loc(15,"(3) 解锁双目立体全景渲染"))
-        layout.prop(mc, "exp_legacy", text=loc(40,"(4) 旧版生物（将在1.0版本前移除）"))
+        if has_legacy:
+            layout.prop(mc, "exp_legacy", text=loc(40,"(4) 旧版生物（将在1.0版本前移除）"))
 
 
         layout.separator(type='LINE')
@@ -1033,5 +1041,7 @@ if __name__ == "__main__":
         mc.page = 0
     if lite_only:
         mc.lite_version = True
+    if not has_legacy:
+        mc.exp_legacy = False
     bpy.ops.dialog.welcome('INVOKE_DEFAULT')
 

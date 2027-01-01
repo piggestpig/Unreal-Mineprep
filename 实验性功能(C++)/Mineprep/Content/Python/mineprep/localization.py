@@ -17,6 +17,23 @@ from mineprep.utils import Lazy, prints, debug, warn, send2trash
 from contextlib import contextmanager
 
 
+def join_text(parts, sep=' · '):
+    """Join nonempty labels without freezing localized Text. Offline, return a string."""
+    items = [p for p in parts if p is not None and str(p) != '']
+    if unreal is Lazy:
+        return sep.join(map(str, items))
+    if not items:
+        return unreal.Text('')
+    if len(items) == 1:
+        value = items[0]
+        return value if isinstance(value, unreal.Text) else unreal.Text(str(value))
+    # Keep the separator and labels out of the format string, including any literal braces.
+    pattern = '{sep}'.join(f'{{p{i}}}' for i in range(len(items)))
+    return unreal.Text(pattern).format(sep=sep, **{
+        f'p{i}': p if isinstance(p, unreal.Text) else str(p) for i, p in enumerate(items)
+    })
+
+
 def loctext(key='', source_string=''):
     """获取本地化文本"""
     source_string = source_string or key

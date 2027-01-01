@@ -1,7 +1,7 @@
 schema_version = 2
 Name = ['像素标题生成器', 'Pixel Title Generator']
-Description = { "zh" = "逐字生成立体像素标题", en = "Generate 3D pixel titles", "zh-Hant" = "逐字產生立體像素標題" }
-Version = '2.0'
+Description = { "zh" = "多行多词立体像素标题生成与 .mctitle 互通工具", en = "Multi-line / multi-word 3D pixel title generator with .mctitle support", "zh-Hant" = "多行多詞立體像素標題產生與 .mctitle 互通工具" }
+Version = '3.0'
 CreatedBy = 'Pig'
 Credits = '[Minecraft Title Generator](https://github.com/ewanhowell5195/MinecraftTitleGenerator)'
 EnabledByDefault = true

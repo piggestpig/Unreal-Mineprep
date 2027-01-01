@@ -7,7 +7,7 @@ from pathlib import Path
 import unreal
 import mineprep
 from mineprep import i18n
-from . import ops as skin_ops, wardrobe_catalog as wcat, wardrobe_ops as wops, wardrobe_physics as wphys
+from . import ops as skin_ops, skin_shave, wardrobe_catalog as wcat, wardrobe_ops as wops, wardrobe_physics as wphys
 
 SLOT_FILTERS = ('all', 'hair', 'hat', 'face_acc', 'back', 'body')
 PHYSICS_CHOICES = (
@@ -15,16 +15,6 @@ PHYSICS_CHOICES = (
     ('dynamics', i18n('轻量飘动', 'Dynamics')),
     ('collision', i18n('物理碰撞', 'Collision')),
 )
-
-
-def _alive(lay) -> bool:
-    t = getattr(lay, 'target', None) if lay is not None else None
-    if not t:
-        return False
-    try:
-        return bool(unreal.SystemLibrary.is_valid(t))
-    except Exception:
-        return False
 
 
 def _lang_code() -> str:
@@ -66,6 +56,10 @@ class WardrobeTab:
         self._unequip_btn = None
         self._sample_btn = None
         self._sync_mat_btn = None
+        self._shave_btn = None
+        self._restore_skin_btn = None
+        self._keep_front_cb = None
+        self._keep_front_outer = False
         self._transform_prop = None
 
     def _extra_dirs(self) -> tuple[str, ...]:
@@ -82,7 +76,7 @@ class WardrobeTab:
             return None
         sig = (int(st.st_mtime_ns), int(st.st_size))
         cached = self._thumb_cache.get(thumb_path)
-        if cached is not None and cached[0] == sig and unreal.SystemLibrary.is_valid(cached[1]):
+        if cached is not None and cached[0] == sig and mineprep.is_valid(cached[1]):
             return cached[1]
         try:
             raw = wcat.load_thumbnail_buffer(p)
@@ -98,7 +92,7 @@ class WardrobeTab:
 
     @staticmethod
     def _apply_thumb_image(image_node, tex, size: int) -> bool:
-        if not _alive(image_node):
+        if not mineprep.is_valid(image_node):
             return False
         if tex is None:
             image_node.set_brush_resource_object(None)
@@ -170,12 +164,12 @@ class WardrobeTab:
         self._equip_btn = act_row.button(
             i18n('穿戴 / 替换', 'Equip / Swap'),
             on_clicked=self.equip_selected,
-            size=12, padding=(3, 2), fill=1,
+            size=12, padding=(3, 2), fill=1, text_scaling=True,
         )
         self._unequip_btn = act_row.button(
             i18n('卸下当前槽位', 'Unequip Slot'),
             on_clicked=self.unequip_selected_slot,
-            size=12, padding=(3, 2), fill=1,
+            size=12, padding=(3, 2), fill=1, text_scaling=True,
         )
 
         # Physics mode switcher
@@ -186,7 +180,7 @@ class WardrobeTab:
             b = prow.button(
                 label,
                 on_clicked=partial(self.set_physics_mode, mode_key),
-                size=11, padding=(3, 2), fill=1,
+                size=11, padding=(3, 2), fill=1, text_scaling=True,
             )
             self._physics_btns[mode_key] = b
 
@@ -195,12 +189,12 @@ class WardrobeTab:
         self._sync_mat_btn = crow.button(
             i18n('同步身体材质', 'Sync Body Material'),
             on_clicked=self.sync_body_mat,
-            size=11, padding=(3, 2), fill=1,
+            size=11, padding=(3, 2), fill=1, text_scaling=True,
         )
         self._sample_btn = crow.button(
             i18n('吸取头顶发色', 'Sample Head Hair Color'),
             on_clicked=self.sample_hair_color,
-            size=11, padding=(3, 2), fill=1,
+            size=11, padding=(3, 2), fill=1, text_scaling=True,
         )
 
         self._transform_prop = right.prop(
@@ -208,6 +202,26 @@ class WardrobeTab:
             on_property_changed=self._on_option_changed,
             pass_rootname=True,
             fill=1,
+        )
+
+        srow = right.row(padding=(0, 4), align=(0, 2))
+        self._shave_btn = srow.button(
+            i18n('剔除头部外层皮肤', 'Clear Outer Head'),
+            tooltip=i18n('仅支持标准玩家皮肤和内置独立头部，保留原贴图。', 'For standard player skins and built-in heads. Keeps the original texture.'),
+            on_clicked=self.shave_outer_head,
+            size=11, padding=(3, 2), fill=1, text_scaling=True,
+        )
+        self._restore_skin_btn = srow.button(
+            i18n('恢复原皮肤', 'Restore Skin'),
+            on_clicked=self.restore_outer_head,
+            size=11, padding=(3, 2), fill=1, text_scaling=True,
+        )
+        self._keep_front_cb = srow.checkbox(
+            i18n('保留正面', 'Keep Front'),
+            size=10,
+            on_check_state_changed=self._on_keep_front_toggled,
+            align=(3, 2),
+            padding=(4, 0, 2, 0),
         )
 
         self._rebuild_list()
@@ -230,7 +244,7 @@ class WardrobeTab:
         entries = self._filtered_entries()
         if not any(e.id == self.selected_id for e in entries):
             self.selected_id = entries[0].id if entries else ''
-        if not _alive(self._list_box):
+        if not mineprep.is_valid(self._list_box):
             return
         self._list_box.clear_children()
         self._item_btns = {}
@@ -242,6 +256,7 @@ class WardrobeTab:
                 on_clicked=partial(self.select_item, entry.id),
                 padding=0,
                 align=(0, 0),
+                clip=True,
             )
             content = btn.col(padding=4, align=(0, 0))
             tex = self._load_thumb_texture(entry.thumbnail_path)
@@ -253,12 +268,19 @@ class WardrobeTab:
                     align=(2, 2),
                 )
                 self._apply_thumb_image(img, tex, 80)
-            content.text(
+            title_box = content.scalebox(
+                align=(0, 2),
+                padding=(0, 1),
+                props={
+                    'stretch': unreal.Stretch.SCALE_TO_FIT,
+                    'stretch_direction': unreal.StretchDirection.DOWN_ONLY,
+                },
+            )
+            title_box.text(
                 entry.display_name(lang),
                 size=10,
-                wrap=True,
-                align=(2, 1),
-                padding=(0, 1),
+                align=(2, 2),
+                padding=0,
             )
             if entry.has_lite():
                 content.text(
@@ -275,13 +297,13 @@ class WardrobeTab:
             btn.set_tool_tip_text('\n'.join(tip_lines))
             self._item_btns[entry.id] = btn
         for k, btn in self._filter_btns.items():
-            if _alive(btn):
+            if mineprep.is_valid(btn):
                 btn.set_render_opacity(1.0 if k == self.slot_filter else 0.55)
         self._highlight_items()
 
     def _highlight_items(self) -> None:
         for item_id, btn in self._item_btns.items():
-            if _alive(btn):
+            if mineprep.is_valid(btn):
                 active = (item_id == self.selected_id)
                 btn.target.set_background_color(
                     unreal.LinearColor(0.28, 0.62, 1.0, 1.0) if active else unreal.LinearColor(1.0, 1.0, 1.0, 1.0)
@@ -295,9 +317,13 @@ class WardrobeTab:
         if bool(getattr(self.options, 'AutoEquip', True)):
             actor = self._current_actor()
             entry = self._active_entry()
-            if actor is not None and entry is not None and wops.resolve_host_target(actor, entry.anchor)[1] is not None:
+            if actor is not None and entry is not None and wops.resolve_host_spec(actor, entry.anchor).valid:
                 comp = wops.list_wardrobe_components(actor).get(entry.slot)
-                if comp is None or wops.component_item_id(comp) != entry.id:
+                if (
+                    comp is None
+                    or wops.component_item_id(comp) != entry.id
+                    or not wops.is_component_attached_validly(actor, comp)
+                ):
                     self.equip_selected()
                     return
         self._refresh_selection_ui()
@@ -347,7 +373,7 @@ class WardrobeTab:
             self.physics_mode = wops.component_physics_mode(comp)
 
     def refresh(self) -> None:
-        if not _alive(self._status):
+        if not mineprep.is_valid(self._status):
             return
         actor = self._current_actor()
         self._actor = actor
@@ -359,13 +385,15 @@ class WardrobeTab:
             self._status.target.set_text(actor.get_actor_label())
         else:
             anchor = entry.anchor if entry else 'head'
-            host, bone = wops.resolve_host_target(actor, anchor)
-            if host is None:
+            spec = wops.resolve_host_spec(actor, anchor)
+            if spec.comp is None:
                 self._status.target.set_text(i18n('选中的 Actor 中未找到骨骼网格体', 'No skeletal mesh component on the selected actor'))
-            elif bone is None:
-                self._status.target.set_text(f'{actor.get_actor_label()} › {host.get_name()} › (缺少 {anchor} 骨)')
+            elif not spec.valid:
+                self._status.target.set_text(f'{actor.get_actor_label()} › {spec.comp.get_name()} › (缺少 {anchor} 骨)')
+            elif spec.host_mode == 'Head':
+                self._status.target.set_text(f'{actor.get_actor_label()} › {spec.comp.get_name()}')
             else:
-                self._status.target.set_text(f'{actor.get_actor_label()} › {host.get_name()} › {bone}')
+                self._status.target.set_text(f'{actor.get_actor_label()} › {spec.comp.get_name()} › {spec.bone}')
 
         self._refresh_selection_ui()
 
@@ -378,25 +406,25 @@ class WardrobeTab:
 
         tex = self._load_thumb_texture(base_entry.thumbnail_path) if base_entry else None
         has_thumb = self._apply_thumb_image(self._detail_image, tex, 96)
-        if _alive(self._detail_thumb_box):
+        if mineprep.is_valid(self._detail_thumb_box):
             self._detail_thumb_box.hide(not has_thumb)
 
-        if _alive(self._detail_title):
+        if mineprep.is_valid(self._detail_title):
             self._detail_title.target.set_text(base_entry.display_name(lang) if base_entry else '')
         has_lite = bool(base_entry and base_entry.has_lite())
-        if _alive(self._lite_cb):
+        if mineprep.is_valid(self._lite_cb):
             self._lite_cb.hide(not has_lite)
 
         meta1, meta2 = wcat.format_entry_meta_lines(entry, lang)
-        if _alive(self._detail_meta):
+        if mineprep.is_valid(self._detail_meta):
             self._detail_meta.target.set_text(meta1)
             self._detail_meta.hide(not bool(meta1))
-        if _alive(self._detail_stats):
+        if mineprep.is_valid(self._detail_stats):
             self._detail_stats.target.set_text(meta2)
             self._detail_stats.hide(not bool(meta2))
 
-        worn = wops.list_wardrobe_components(actor) if actor else {}
-        if _alive(self._worn_text):
+        worn = wops.list_wardrobe_components(actor, include_hands=False) if actor else {}
+        if mineprep.is_valid(self._worn_text):
             if worn:
                 parts = [f'{s}: {wops.component_item_id(c) or c.get_name()} ({wops.component_physics_mode(c)})'
                          for s, c in worn.items()]
@@ -407,10 +435,10 @@ class WardrobeTab:
 
         comp = worn.get(entry.slot) if entry else None
         worn_entry = self._worn_entry(comp)
-        can_equip = bool(actor and entry and wops.resolve_host_target(actor, entry.anchor)[1] is not None)
-        if _alive(self._equip_btn):
+        can_equip = bool(actor and entry and wops.resolve_host_spec(actor, entry.anchor).valid)
+        if mineprep.is_valid(self._equip_btn):
             self._equip_btn.target.set_is_enabled(can_equip)
-        if _alive(self._unequip_btn):
+        if mineprep.is_valid(self._unequip_btn):
             self._unequip_btn.target.set_is_enabled(comp is not None)
         target_entry = worn_entry if comp is not None else entry
         sync_avail = bool(actor and target_entry and target_entry.allow_sync_body_material)
@@ -428,12 +456,12 @@ class WardrobeTab:
         if active_mat_mode == 'sync_body' and not sync_avail and sample_avail:
             active_mat_mode = 'sample_tint'
 
-        if _alive(self._sync_mat_btn):
+        if mineprep.is_valid(self._sync_mat_btn):
             self._sync_mat_btn.target.set_is_enabled(sync_avail)
             self._sync_mat_btn.set_render_opacity(
                 1.0 if (sync_avail and active_mat_mode == 'sync_body') else (0.55 if sync_avail else 0.25)
             )
-        if _alive(self._sample_btn):
+        if mineprep.is_valid(self._sample_btn):
             self._sample_btn.target.set_is_enabled(sample_avail)
             self._sample_btn.set_render_opacity(
                 1.0 if (sample_avail and active_mat_mode == 'sample_tint') else (0.55 if sample_avail else 0.25)
@@ -446,16 +474,31 @@ class WardrobeTab:
             else (entry.default_physics if entry else 'static')
         )
         for mkey, btn in self._physics_btns.items():
-            if _alive(btn):
+            if mineprep.is_valid(btn):
                 avail = (comp is not None) and (mkey in supported)
                 btn.set_render_opacity(1.0 if (avail and mkey == active_mode) else (0.55 if avail else 0.25))
                 btn.target.set_is_enabled(avail)
 
+        shave_st = skin_shave.read_shave_state(actor)
+        if shave_st.is_shaved:
+            self._keep_front_outer = shave_st.keep_front
+        if mineprep.is_valid(self._shave_btn):
+            self._shave_btn.target.set_is_enabled(shave_st.can_shave)
+            self._shave_btn.set_render_opacity(
+                1.0 if shave_st.is_shaved else (0.72 if shave_st.can_shave else 0.25)
+            )
+        if mineprep.is_valid(self._restore_skin_btn):
+            self._restore_skin_btn.target.set_is_enabled(shave_st.is_shaved)
+            self._restore_skin_btn.set_render_opacity(1.0 if shave_st.is_shaved else 0.35)
+
         # Sync live transform, tint color & Lite checkbox into UI without triggering feedback writeback.
         self._syncing = True
         try:
-            if _alive(self._lite_cb):
+            if mineprep.is_valid(self._lite_cb):
                 self._lite_cb.target.set_is_checked(bool(self.use_lite))
+            if mineprep.is_valid(self._keep_front_cb):
+                self._keep_front_cb.target.set_is_enabled(shave_st.can_shave)
+                self._keep_front_cb.target.set_is_checked(bool(self._keep_front_outer))
             if comp is not None:
                 loc = wops.get_component_offset(comp)
                 rot = comp.get_editor_property('relative_rotation')
@@ -600,6 +643,36 @@ class WardrobeTab:
             if worn_entry is not None and worn_entry.allow_sync_body_material:
                 wops.sync_body_material(actor, comp)
         self._refresh_selection_ui()
+
+    def shave_outer_head(self) -> None:
+        actor = self._current_actor()
+        if actor is None:
+            return
+        try:
+            report = skin_shave.shave_actor_head_outer(actor, keep_front=self._keep_front_outer)
+            if not report.get('changed'):
+                mineprep.prints(i18n('头部外层区域原本透明，无需剃除', 'Outer head layer is already empty'))
+        except Exception as exc:
+            mineprep.warn('皮肤&装扮编辑器', exc)
+        self._refresh_selection_ui()
+
+    def restore_outer_head(self) -> None:
+        actor = self._current_actor()
+        if actor is None:
+            return
+        try:
+            skin_shave.restore_actor_head_outer(actor)
+        except Exception as exc:
+            mineprep.warn('皮肤&装扮编辑器', exc)
+        self._refresh_selection_ui()
+
+    def _on_keep_front_toggled(self, checked: bool) -> None:
+        if self._syncing:
+            return
+        self._keep_front_outer = bool(checked)
+        actor = self._current_actor()
+        if actor is not None and skin_shave.read_shave_state(actor).is_shaved:
+            self.shave_outer_head()
 
     def _on_option_changed(self, prop_name) -> None:
         if self._syncing:

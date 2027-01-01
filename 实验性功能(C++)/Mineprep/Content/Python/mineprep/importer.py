@@ -536,7 +536,7 @@ def _import_texture_asset(source, texture_package_path, asset_name=None) -> unre
     texture_name = _sanitize_asset_name(asset_name or source.stem)
     imported = _run_import_task(_make_import_task(source, texture_package_path, texture_name))
     texture_asset = imported[0]
-    prep_texture(texture_asset, detect_normal=True)
+    prep_texture(texture_asset, role='base')
     return texture_asset
 
 

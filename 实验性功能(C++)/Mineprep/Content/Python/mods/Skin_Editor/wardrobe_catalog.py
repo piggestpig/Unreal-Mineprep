@@ -17,10 +17,18 @@ WARDROBE_TAG_SLOT = 'Mineprep.Wardrobe.Slot='
 WARDROBE_TAG_ID = 'Mineprep.Wardrobe.Id='
 WARDROBE_TAG_PHYSICS = 'Mineprep.Wardrobe.Physics='
 WARDROBE_TAG_ANCHOR = 'Mineprep.Wardrobe.Anchor='
+WARDROBE_TAG_LOGIC_ANCHOR = 'Mineprep.Wardrobe.LogicAnchor='
+WARDROBE_TAG_HOST = 'Mineprep.Wardrobe.Host='
 WARDROBE_TAG_ANCHOR_OFFSET = 'Mineprep.Wardrobe.AnchorOffset='
+WARDROBE_TAG_BASE_ROT = 'Mineprep.Wardrobe.BaseRot='
+WARDROBE_TAG_BASE_SCALE = 'Mineprep.Wardrobe.BaseScale='
 WARDROBE_TAG_MATERIAL = 'Mineprep.Wardrobe.Material='
+WARDROBE_TAG_GRIP = 'Mineprep.Wardrobe.Grip='
+WARDROBE_TAG_SOURCE = 'Mineprep.Wardrobe.Source='
+WARDROBE_TAG_LABEL = 'Mineprep.Wardrobe.Label='
 
-VALID_SLOTS = ('hair', 'hair_front', 'hat', 'face_acc', 'back', 'body')
+VALID_SLOTS = ('hair', 'hair_front', 'hat', 'face_acc', 'back', 'body', 'hand_l', 'hand_r')
+HAND_SLOTS = ('hand_l', 'hand_r')
 VALID_PHYSICS_MODES = ('static', 'dynamics', 'collision')
 VALID_MATERIAL_MODES = ('sync_body', 'sample_tint')
 
@@ -32,6 +40,8 @@ SLOT_LABELS = {
     'face_acc': ('面饰', 'Face'),
     'back': ('背部', 'Back'),
     'body': ('服装', 'Body'),
+    'hand_l': ('左手', 'Left Hand'),
+    'hand_r': ('右手', 'Right Hand'),
 }
 
 # 顶部筛选按钮与槽位的一对多分组：独立槽位 `hair_front` 可与 `hair` 自由叠戴，但在面板中同归「头发」分类。
@@ -47,13 +57,16 @@ def slot_matches_filter(slot: str, filter_key: str) -> bool:
 
 
 # 头部优先匹配 real_head（狼等动物 head -> real_head 层级），再回退到标准人形 head；
-# 上胸优先匹配 upper_body，使胸前发饰随上身俯仰而不会在低头时穿入胸膛。
+# 上胸优先匹配 upper_body，使胸前发饰随上身俯仰而不会在低头时穿入胸膛；
+# 手部优先匹配专用手骨/插槽，再回退到直臂骨骼（由握点解析补出臂端偏移）。
 ANCHOR_BONE_ALIASES: dict[str, tuple[str, ...]] = {
     'head': ('real_head', 'head', 'head_parts', 'Head'),
     'upper_body': ('upper_body', 'chest', 'spine_03', 'body', 'torso'),
     'torso': ('body', 'upper_body', 'spine_03', 'chest', 'torso'),
     'back': ('body', 'upper_body', 'spine_03', 'chest'),
     'root': ('root', 'pelvis', 'body'),
+    'hand_r': ('right_hand', 'hand_r', 'right_arm', 'arm_r'),
+    'hand_l': ('left_hand', 'hand_l', 'left_arm', 'arm_l'),
 }
 
 ASSETS_DIR = Path(__file__).resolve().parent / 'wardrobe_assets'

@@ -29,12 +29,25 @@ def register():
     panel.SkinEditor.register(True)
 
 
+def show(page='materials'):
+    """打开单例「皮肤&装扮编辑器」并跳到指定页（materials / paint / wardrobe / items / 0..3）。"""
+    from . import panel
+    return panel.show(page)
+
+
+def current():
+    """返回当前打开面板的页面 ID；未打开时返回 None。"""
+    from . import panel
+    return panel.current()
+
+
 def unregister():
     import sys
     from . import panel
     panel.SkinEditor.unregister()
     for sub in (
-        'api', 'panel', 'ops', 'paint', 'props', 'util', 'snippets',
+        'api', 'panel', 'ops', 'paint', 'props', 'snippets', 'item_ops', 'item_panel',
+        'skin_shave',
         'wardrobe_catalog', 'wardrobe_models', 'wardrobe_ops', 'wardrobe_physics', 'wardrobe_panel',
     ):
         sys.modules.pop(f'{__name__}.{sub}', None)

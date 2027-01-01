@@ -5,29 +5,16 @@ from urllib.request import Request, urlopen
 from urllib.parse import quote
 import io
 import json
-import os
 import threading
-import uuid
 import zlib
 
+from mineprep.files import atomic_write
 from .catalog import Catalog
 
 ROOTS = ('https://ewanhowell.com/assets',
          'https://raw.githubusercontent.com/ewanhowell5195/ewanhowell/main/public/assets',
          'https://esm.sh/gh/ewanhowell5195/ewanhowell/public/assets')
 CACHE = Path(__file__).parent / '__pycache__'
-
-
-def atomic_write(path, data):
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temp = path.with_name(path.name + '.' + uuid.uuid4().hex + '.tmp')
-    try:
-        temp.write_bytes(data)
-        os.replace(temp, path)
-    finally:
-        if temp.exists():
-            temp.unlink()
 
 
 class AssetStore:
@@ -179,7 +166,7 @@ def load_settings(cache=CACHE):
 def save_settings(category, selected, cache=CACHE, **options):
     try:
         atomic_write(Path(cache) / 'settings.json', json.dumps(
-            dict(category=category, selected=selected, **options), ensure_ascii=True).encode('utf-8'))
+            dict(category=category, selected=selected, **options), ensure_ascii=True))
         return True
     except OSError:
         return False

@@ -1,4 +1,4 @@
-"""Load shipped masters without creating, updating or saving assets."""
+"""Load shipped masters and inspect the physics bodies owned by a rig."""
 from . import rig_spec as spec
 from .face import protocol as face
 
@@ -23,6 +23,21 @@ MATERIALS = {
     face.FACE2D_CORE_MATERIAL: (face.FACE_MAT_VERSION_TAG, face.FACE2D_MATERIAL_VERSION),
     face.FACE3D_CORE_MATERIAL: (face.FACE_MAT_VERSION_TAG, face.FACE3D_MATERIAL_VERSION),
 }
+
+
+def iter_skeletal_body_setups(physics_asset):
+    """仅将 SkeletalBodySetup 实例交给 Python，并限定在指定物理资产内。"""
+    import unreal
+
+    if physics_asset is None:
+        return
+    # UE 5.8 的 Python 模块未直接导出 SkeletalBodySetup。
+    cls = unreal.load_class(None, '/Script/Engine.SkeletalBodySetup')
+    if cls is None:
+        raise RuntimeError('无法加载 /Script/Engine.SkeletalBodySetup')
+    for body in unreal.ObjectIterator(cls):
+        if body.get_outer() == physics_asset:
+            yield body
 
 
 def _load(path, expected_type, versions, *, label='内置绑定', require_class=True):

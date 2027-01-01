@@ -88,13 +88,13 @@ Unknown names forward to the UWidget: `pages.set_active_widget_index(i)`, not `p
 
 | Method | Notes |
 |--------|--------|
-| `text` / `title` / `label` | `text(..., wrap=True)` auto-wraps to slot width. Text slots always H-fill; `align=(2, v)` / `(3, v)` set `TextJustify` center/right. `title` defaults center |
-| `button` / `operator` | `on_clicked` / `on_hovered` / `on_unhovered`, all zero-argument (`partial` to bind values); default `EditorUtilityButton`. Empty `text` skips the inner label. When a `sizebox` limits button width, prefer `text_scaling=True` to fit long labels |
-| `checkbox` | `on_check_state_changed`; default `EditorUtilityCheckBox` |
+| `text` / `title` / `label` | `text(..., wrap=True)` auto-wraps to slot width. Text slots always H-fill; `align=(2, v)` / `(3, v)` set `TextJustify` center/right. `title` defaults center. `label` exposes `first` = text, `second` = optional icon |
+| `button` / `operator` | `on_clicked` / `on_hovered` / `on_unhovered`, all zero-argument (`partial` to bind values); default `EditorUtilityButton`. Empty `text` skips the inner label; non-empty `text` clips by default and exposes `first` = text `Layout`. Set `text_scaling=True` to shrink long labels cleanly via `ScaleBox(DOWN_ONLY)` (`second` = `ScaleBox`) |
+| `checkbox` | `on_check_state_changed`; default `EditorUtilityCheckBox`; exposes `first` = text `Layout` |
 | `spinbox` | `on_value_changed` / `on_value_committed`; default `EditorUtilitySpinBox` |
 | `slider` | `value=0.0`, `min=0.0`, `max=1.0`, `step=0.0`, `on_value_changed` / `on_mouse_capture_begin` / `on_mouse_capture_end`; default `EditorUtilitySlider` |
 | `textbox` | `hint` / `on_text_changed` / `on_text_committed`; default `EditorUtilityMultiLineEditableTextBox` (multiline widget type) |
-| `combo` | ComboBoxKey; `options` is a list (`key=str(item)`) or `{key: text}`; a label may be `unreal.Text`; generate defaults to `make_combo_text`; callbacks get `str`; `on_selection_changed` / `on_opening`; default `EditorUtilityComboBoxKey`; the down arrow is hidden |
+| `combo` | List of keys or `{key: label}` (including localized Text). [Updating choices](#updating-choices) |
 | `prop(data, property=None, text=None, categories=None, properties=None, searching=False, on_property_changed=None, pass_rootname=False)` | Omit `property` → full DetailsView. Set `property` → SinglePropertyView for a simple value or supported struct header; use full Details for containers and paired inline toggles. Filters/search apply only to the full view; see **prop** below |
 | `row` / `col` / `column` | Boxes |
 | `splitter` | Draggable two-pane layout; add content to `.first` / `.second`, not the returned container. See below |
@@ -108,7 +108,27 @@ Unknown names forward to the UWidget: `pages.set_active_widget_index(i)`, not `p
 
 Interactive builders default to **Editor Utility** subclasses (`EditorUtilityButton`, `EditorUtilityCheckBox`, `EditorUtilitySpinBox`, `EditorUtilitySlider`, `EditorUtilityMultiLineEditableTextBox`, `EditorUtilityComboBoxKey`). They use the editor Slate style. For `layout.custom`, pick `unreal.EditorUtility…` over the raw UMG type when it exists. Override with `subclass=` only when needed.
 
-Prefer `layout.combo` (`{key: unreal.Text}`) for localized combo labels. If you must construct `EditorUtilityComboBoxString` via `layout.custom`, call `add_option` before parenting and pass `font`, `foreground_color`, and `selected_option` in `props=`.
+For nested panels, `layout.scrollbox(wheel='always', clip=True)` keeps wheel input and clips overflow.
+Use `'never'` to let a parent handle scrolling, or `'auto'` to consume when scrollable.
+Omitting `wheel` keeps the widget default.
+
+Buttons follow the UE palette by default. Use `bg=(0.02, 0.08, 0.15, 1)` for an accent
+or `bg=(normal, hovered, pressed)` for explicit linear colors. For small symbols try
+`row.sizebox(26, 24).button('+', compact=True)`. Adjust styling to fit the tool.
+
+### Updating choices
+
+```python
+combo = layout.combo({'': 'Automatic', 'grass': 'Grass'}, selected='',
+                     on_selection_changed=lambda key, reason: print(key))
+combo.set_options(options={'': 'Automatic', 'stone': 'Stone'}, selected='stone', notify=False)
+combo.select('', notify=False)
+key = combo.get_selected()
+```
+
+- Keys are strings. `''` is a real choice. `None` means no selection. Pass a zero-based integer to select by index.
+- `set_options` keeps the current key when possible, falls back to the first option and clears an empty list. `select(None)` clears explicitly. An unknown key in `select` raises `LookupError`.
+- Programmatic changes call the Layout callback once for a changed key, with reason `DIRECT`. Use `notify=False` to sync controls from a document. User selections still notify normally.
 
 ### Common kwargs (`**kwargs` → `add_widget`)
 
@@ -200,9 +220,13 @@ Keep a **Python reference** to the `Layout` node (`right`) from `draw()`; callba
 
 ### Cached browser / selection panels
 
-For a small browser, search and selection can update existing widgets with
-`set_text`, brush changes and `hide()` instead of rebuilding the form. Rebuild
-regions when their structure changes. Hiding a row does not clear selection.
+| Change | Update |
+|--------|--------|
+| Label or button caption | `label.set_text(text)` or `button.first.set_text(text)` |
+| Visibility | `hide(state)` preserves selection |
+| Choices or current key | `set_options(...)` or `select(key, notify=False)` |
+| Image | Update the brush or texture |
+| Structure | Rebuild the affected region. For a full `redraw()`, consider scroll position, focus and splitter ratio. |
 
 Clear the previous image resource and its visibility when the next selection
 has no texture; updating the label alone leaves a stale preview. Preserve aspect

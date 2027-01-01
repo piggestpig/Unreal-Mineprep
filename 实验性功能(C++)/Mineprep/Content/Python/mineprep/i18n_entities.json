@@ -12,6 +12,12 @@
       "zh-Hant": "相思木儲物箱船",
       "zh-Hant-HK": "相思木儲物箱船"
     },
+    "acacia chest boat": {
+      "en": "Acacia Boat with Chest",
+      "zh": "金合欢木运输船",
+      "zh-Hant": "儲物箱相思木船",
+      "zh-Hant-HK": "儲物箱相思木船"
+    },
     "acacia hanging sign": {
       "en": "Acacia Hanging Sign",
       "zh": "悬挂式金合欢木告示牌",
@@ -69,11 +75,23 @@
       "zh-Hant-HK": "墨西哥蠑螈",
       "_tags": "🟩🌊"
     },
+    "bamboo chest raft": {
+      "en": "Bamboo Raft with Chest",
+      "zh": "运输竹筏",
+      "zh-Hant": "儲物箱竹筏",
+      "zh-Hant-HK": "儲物箱竹筏"
+    },
     "bamboo hanging sign": {
       "en": "Bamboo Hanging Sign",
       "zh": "悬挂式竹告示牌",
       "zh-Hant": "懸掛式竹告示牌",
       "zh-Hant-HK": "竹吊牌"
+    },
+    "bamboo raft": {
+      "en": "Bamboo Raft",
+      "zh": "竹筏",
+      "zh-Hant": "竹筏",
+      "zh-Hant-HK": "竹筏"
     },
     "bamboo sign": {
       "en": "Bamboo Sign",
@@ -136,6 +154,12 @@
       "zh": "白桦木运输船",
       "zh-Hant": "樺木儲物箱船",
       "zh-Hant-HK": "樺木儲物箱船"
+    },
+    "birch chest boat": {
+      "en": "Birch Boat with Chest",
+      "zh": "白桦木运输船",
+      "zh-Hant": "儲物箱樺木船",
+      "zh-Hant-HK": "儲物箱樺木船"
     },
     "birch hanging sign": {
       "en": "Birch Hanging Sign",
@@ -268,6 +292,12 @@
       "zh": "樱花木运输船",
       "zh-Hant": "櫻花木儲物箱船",
       "zh-Hant-HK": "櫻花木儲物箱船"
+    },
+    "cherry chest boat": {
+      "en": "Cherry Boat with Chest",
+      "zh": "樱花木运输船",
+      "zh-Hant": "儲物箱櫻花木船",
+      "zh-Hant-HK": "儲物箱櫻花木船"
     },
     "cherry hanging sign": {
       "en": "Cherry Hanging Sign",
@@ -407,6 +437,12 @@
       "zh-Hant": "牆上的緋紅蕈木告示牌",
       "zh-Hant-HK": "牆上的猩紅菌木指示牌"
     },
+    "cushion": {
+      "en": "Cushion",
+      "zh": "坐垫",
+      "zh-Hant": "坐墊",
+      "zh-Hant-HK": "咕臣"
+    },
     "dark oak boat": {
       "en": "Dark Oak Boat",
       "zh": "深色橡木船",
@@ -418,6 +454,12 @@
       "zh": "深色橡木运输船",
       "zh-Hant": "黑橡木儲物箱船",
       "zh-Hant-HK": "黑橡木儲物箱船"
+    },
+    "dark oak chest boat": {
+      "en": "Dark Oak Boat with Chest",
+      "zh": "深色橡木运输船",
+      "zh-Hant": "儲物箱黑橡木船",
+      "zh-Hant-HK": "儲物箱黑橡木船"
     },
     "dark oak hanging sign": {
       "en": "Dark Oak Hanging Sign",
@@ -620,6 +662,13 @@
       "zh-Hant-HK": "青蛙",
       "_tags": "🟩🌊"
     },
+    "frostbite": {
+      "en": "Frostbite",
+      "zh": "冻尸",
+      "zh-Hant": "凍屍",
+      "zh-Hant-HK": "凍屍",
+      "_tags": "🟩"
+    },
     "ghast": {
       "en": "Ghast",
       "zh": "恶魂",
@@ -724,6 +773,12 @@
       "zh-Hant-HK": "屍殼",
       "_tags": "🟩"
     },
+    "ice ball": {
+      "en": "Ice Ball",
+      "zh": "冰球",
+      "zh-Hant": "冰球",
+      "zh-Hant-HK": "冰球"
+    },
     "illusioner": {
       "en": "Illusioner",
       "zh": "幻术师",
@@ -755,6 +810,12 @@
       "zh": "丛林木运输船",
       "zh-Hant": "叢林木儲物箱船",
       "zh-Hant-HK": "叢林木儲物箱船"
+    },
+    "jungle chest boat": {
+      "en": "Jungle Boat with Chest",
+      "zh": "丛林木运输船",
+      "zh-Hant": "儲物箱叢林木船",
+      "zh-Hant-HK": "儲物箱叢林木船"
     },
     "jungle hanging sign": {
       "en": "Jungle Hanging Sign",
@@ -848,6 +909,12 @@
       "zh-Hant": "紅樹林木儲物箱船",
       "zh-Hant-HK": "紅樹木儲物箱船"
     },
+    "mangrove chest boat": {
+      "en": "Mangrove Boat with Chest",
+      "zh": "红树木运输船",
+      "zh-Hant": "儲物箱紅樹林木船",
+      "zh-Hant-HK": "儲物箱紅樹木船"
+    },
     "mangrove hanging sign": {
       "en": "Mangrove Hanging Sign",
       "zh": "悬挂式红树木告示牌",
@@ -865,6 +932,12 @@
       "zh": "墙上的红树木告示牌",
       "zh-Hant": "牆上的紅樹林木告示牌",
       "zh-Hant-HK": "牆上的紅樹木指示牌"
+    },
+    "mannequin": {
+      "en": "Mannequin",
+      "zh": "玩家模型",
+      "zh-Hant": "玩家模型",
+      "zh-Hant-HK": "玩家模型"
     },
     "minecart": {
       "en": "Minecart",
@@ -940,6 +1013,12 @@
       "zh-Hant": "橡木儲物箱船",
       "zh-Hant-HK": "橡木儲物箱船"
     },
+    "oak chest boat": {
+      "en": "Oak Boat with Chest",
+      "zh": "橡木运输船",
+      "zh-Hant": "儲物箱橡木船",
+      "zh-Hant-HK": "儲物箱橡木船"
+    },
     "oak hanging sign": {
       "en": "Oak Hanging Sign",
       "zh": "悬挂式橡木告示牌",
@@ -982,6 +1061,12 @@
       "zh": "苍白橡木运输船",
       "zh-Hant": "蒼白橡木儲物箱船",
       "zh-Hant-HK": "蒼白橡木儲物箱船"
+    },
+    "pale oak chest boat": {
+      "en": "Pale Oak Boat with Chest",
+      "zh": "苍白橡木运输船",
+      "zh-Hant": "儲物箱蒼白橡木船",
+      "zh-Hant-HK": "儲物箱蒼白橡木船"
     },
     "pale oak hanging sign": {
       "en": "Pale Oak Hanging Sign",
@@ -1137,6 +1222,18 @@
       "zh-Hant": "北極熊",
       "zh-Hant-HK": "北極熊",
       "_tags": "🟩"
+    },
+    "poplar boat": {
+      "en": "Poplar Boat",
+      "zh": "杨木船",
+      "zh-Hant": "楊木船",
+      "zh-Hant-HK": "楊木船"
+    },
+    "poplar chest boat": {
+      "en": "Poplar Boat with Chest",
+      "zh": "杨木运输船",
+      "zh-Hant": "儲物箱楊木船",
+      "zh-Hant-HK": "儲物箱楊木船"
     },
     "potion": {
       "en": "Potion",
@@ -1354,6 +1451,12 @@
       "zh": "云杉木运输船",
       "zh-Hant": "杉木儲物箱船",
       "zh-Hant-HK": "杉木儲物箱船"
+    },
+    "spruce chest boat": {
+      "en": "Spruce Boat with Chest",
+      "zh": "云杉木运输船",
+      "zh-Hant": "儲物箱杉木船",
+      "zh-Hant-HK": "儲物箱杉木船"
     },
     "spruce hanging sign": {
       "en": "Spruce Hanging Sign",

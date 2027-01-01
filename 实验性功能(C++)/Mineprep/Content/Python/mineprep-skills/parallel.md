@@ -76,7 +76,7 @@ independently.
 
 ## `@tick`
 
-Repeats on Slate post-tick and **does not stop by itself**. Call `runner.destroy()`.
+Repeats on Slate post-tick until `runner.destroy()`. Use `@mineprep.tick(0.1, stop_on_error=True)` to stop on the first exception.
 
 ```python
 @mineprep.tick              # every frame
@@ -91,7 +91,7 @@ runner = heartbeat()
 # runner.destroy()
 ```
 
-Exceptions `warn` and the tick continues. Do not use ticker `delay=0` as a loop (same-tick busy-wait holds the GIL).
+By default the tick continues after errors. Repeated identical warnings are throttled. A successful tick clears `runner.error` and resets `runner.error_count`.
 
 ## `@asynctask`
 
@@ -122,16 +122,16 @@ runner = task()   # returns immediately; callback ~0.5s later
 
 `def task(callback=on_done)` is only a function parameter. Put the finish callback on `@asynctask(callback=...)`.
 
-Read `runner.done`, `runner.result` and `runner.error` for completion/failure.
-Currently `destroy()` closes the generator and stops polling but does not set
-`done` or a cancelled status. Jobs exposing cancellation must track that state
-explicitly; a pending flag alone cannot distinguish cancellation from running.
+### Task results
 
-MCP `run` does not wait for later frames. A yielding task comes back as `pending`, stored on `_async`; read that on a later call. See [remote.md](remote.md).
+Both `AsyncTaskRunner` and `ThreadRunner` set `done` on success, failure or cancellation.
+Check `cancelled` and `error` before using `result`. A failed callback sets `callback_error` and leaves the result intact.
+Calling `destroy()` on a pending task closes the coroutine or stops delivery of a thread result. The worker can still finish.
+For MCP polling see [remote.md](remote.md).
 
 ## `until`
 
-Generator for `yield from` inside `@asynctask`. It waits `delay` seconds (default 0.1) before the first `find()`. After a miss it waits `step` seconds (default 0.1) and tries again. `timeout` (default 5s) is that polling time and does not include `delay`. `delay=0` checks on the current tick. Any truthy result ends the wait and becomes the `yield from` result, including `True`. An invalid `unreal.Object` keeps polling. Falsy values (`None`, `False`, `0`, `''`) keep polling. Timeout calls `throw`. Pass `label` so the message is not a lambda's `<lambda>`.
+Inside `@asynctask`, wait for a truthy result or a live UObject. By default the first check runs after 0.1 s (`delay=0` checks immediately), then every 0.1 s until `timeout=5` s excluding the initial delay. A timeout raises with the supplied `label`.
 
 ```python
 cam = yield from mineprep.until(
@@ -140,10 +140,7 @@ cam = yield from mineprep.until(
 )
 ```
 
-Blueprint-created objects and newly opened sequence bindings may need another
-editor frame. Use `until` when readiness is asynchronous; an already available
-object needs no wait. Keep `step > 0` when relying on `until`'s timeout: its
-internal counter adds `step` after each miss, so `step=0` never advances it.
+Use a finite positive `step` for `until`. For a single frame use `yield`.
 
 ## Re-entrancy (same thread)
 

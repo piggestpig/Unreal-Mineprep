@@ -10,7 +10,7 @@ except ModuleNotFoundError:
     unreal = None
 
 from .wardrobe_catalog import VALID_PHYSICS_MODES, WARDROBE_META_SOURCE_HASH
-from mineprep.mob.rig_assets import load_anim_blueprint
+from mineprep.mob.rig_assets import iter_skeletal_body_setups, load_anim_blueprint
 from mineprep.mob.rig_spec import HAIR_DYNAMICS_ABP_PATH
 
 
@@ -48,9 +48,20 @@ def _set_parent_aux_collision(actor, enabled: bool) -> None:
     if actor is None:
         return
     try:
-        actor.set_editor_property('启用辅助碰撞箱', bool(enabled))
-    except Exception:
-        pass
+        cur = bool(actor.get_editor_property('启用辅助碰撞箱'))
+    except Exception:  # 普通 SkeletalMeshActor 没有 MC 辅助碰撞箱
+        return
+    if enabled:
+        from mineprep.mob.aux_collision import sync_actor_aux_collision
+        if not sync_actor_aux_collision(actor, enable=True):
+            return
+    elif cur:
+        actor.modify()
+        actor.set_editor_property('启用辅助碰撞箱', False)
+    else:
+        return
+    from . import wardrobe_ops
+    wardrobe_ops.apply_wardrobe_attachment(actor)
 
 
 def validate_dynamics_topology(bone_parents: dict[str, str | None], entry=None) -> list[str]:
@@ -623,22 +634,20 @@ def ensure_wardrobe_physics_asset(mesh, entry=None, *, rebuild: bool = False, so
         return existing_pa
 
     # Replace placeholder box shapes with smooth KSphylElem capsules.
-    for obj in unreal.ObjectIterator():
-        if obj.get_outer() == pa and obj.get_class().get_name() == 'SkeletalBodySetup':
-            bn_str = str(obj.get_editor_property('bone_name'))
-            spec = capsule_specs.get(bn_str)
-            if spec is None:
-                continue
-            ctr, rot_pyr, radius, cyl_len = spec
-            sp = unreal.KSphylElem()
-            sp.set_editor_property('center', unreal.Vector(*ctr))
-            sp.set_editor_property('rotation', unreal.Rotator(pitch=rot_pyr[0], yaw=rot_pyr[1], roll=rot_pyr[2]))
-            sp.set_editor_property('radius', float(radius))
-            sp.set_editor_property('length', float(cyl_len))
-            agg = obj.get_editor_property('agg_geom')
-            agg.set_editor_property('box_elems', [])
-            agg.set_editor_property('sphyl_elems', [sp])
-            obj.set_editor_property('agg_geom', agg)
+    for obj in iter_skeletal_body_setups(pa):
+        spec = capsule_specs.get(str(obj.get_editor_property('bone_name')))
+        if spec is None:
+            continue
+        ctr, rot_pyr, radius, cyl_len = spec
+        sp = unreal.KSphylElem()
+        sp.set_editor_properties(dict(
+            center=unreal.Vector(*ctr),
+            rotation=unreal.Rotator(pitch=rot_pyr[0], yaw=rot_pyr[1], roll=rot_pyr[2]),
+            radius=float(radius), length=float(cyl_len),
+        ))
+        agg = obj.get_editor_property('agg_geom')
+        agg.set_editor_properties(dict(box_elems=[], sphyl_elems=[sp]))
+        obj.set_editor_property('agg_geom', agg)
 
     # Enable graded SLERP angular orientation + velocity drive on all hair joints so arched hairstyles
     # (like high ponytails) keep their plump volume under gravity while staying bouncy on impact.

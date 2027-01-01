@@ -19,16 +19,6 @@ def _color(rgba):
     return unreal.LinearColor(*rgba)
 
 
-def _alive(node) -> bool:
-    target = getattr(node, 'target', None)
-    if not target:
-        return False
-    try:
-        return bool(unreal.SystemLibrary.is_valid(target))
-    except Exception:
-        return False
-
-
 _SOURCE_TABS = (
     ('all', i18n('全部', 'All')),
     ('custom', i18n('自制', 'Custom')),
@@ -76,17 +66,6 @@ def _fmt_text(pattern: str, **kwargs):
     if text_cls is None or not callable(getattr(text_cls, 'format', None)):
         return pattern.format(**kwargs)
     return text_cls(pattern).format(**kwargs)
-
-
-def _join_text(sep: str, *parts):
-    """Join mixed unreal.Text / str items into a live culture-reactive unreal.Text."""
-    items = [p for p in parts if p is not None and str(p) != '']
-    if not items:
-        return ''
-    if len(items) == 1:
-        return items[0]
-    pattern = sep.join(f'{{p{i}}}' for i in range(len(items)))
-    return _fmt_text(pattern, **{f'p{i}': item for i, item in enumerate(items)})
 
 
 def short_clip_name(clip: str) -> str:
@@ -333,7 +312,7 @@ class MCAnimConverter(mineprep.Mod):
             return
 
         def _on_sel_changed(_selection_set=None):
-            if not _alive(getattr(self, 'status_text', None)):
+            if not mineprep.is_valid(getattr(self, 'status_text', None)):
                 self._unbind_selection()
                 return
             self._sync_from_selection()
@@ -842,8 +821,8 @@ class MCAnimConverter(mineprep.Mod):
                 else (i18n('原版', 'Vanilla') if src == 'vanilla' else i18n('外部文件', 'External'))
             )
             header_text = (
-                _join_text(' · ', src_label, items[0]['file']) if src == 'external'
-                else _join_text(' · ', src_label, skeleton_group_label(skel_grp))
+                mineprep.join_text([src_label, items[0]['file']]) if src == 'external'
+                else mineprep.join_text([src_label, skeleton_group_label(skel_grp)])
             )
             hdr = sec.text(header_text, size=10, padding=(4, 4, 4, 2))
             item_ids = []
@@ -858,7 +837,7 @@ class MCAnimConverter(mineprep.Mod):
                     tag_parts.append(i18n('循环', 'Loop'))
                 elif entry['loop'] is False:
                     tag_parts.append(i18n('单次', 'Once'))
-                row.text(_join_text(' · ', *tag_parts), size=9, align=(3, 2))
+                row.text(mineprep.join_text(tag_parts), size=9, align=(3, 2))
                 tip_lines = [entry['clip'], entry['file']]
                 if entry['desc']:
                     tip_lines.append(entry['desc'])
@@ -947,7 +926,7 @@ class MCAnimConverter(mineprep.Mod):
             meta_parts.append(i18n('循环', 'Loop'))
         elif entry['loop'] is False:
             meta_parts.append(i18n('单次', 'Once'))
-        self.clip_meta.set_text(_join_text(' · ', *meta_parts))
+        self.clip_meta.set_text(mineprep.join_text(meta_parts))
         detail_lines = [entry['clip'], entry['file']]
         if entry['desc']:
             detail_lines.append(entry['desc'])
@@ -1008,7 +987,7 @@ class MCAnimConverter(mineprep.Mod):
         else:
             behavior = i18n('默认仅叠加相关曲线', 'Layers only its own curves by default')
         kind = i18n('动态片段', 'Animated clip') if face_presets.is_animated_preset(preset) else i18n('姿势预设', 'Pose preset')
-        self.preset_meta.set_text(_join_text(' · ', kind, behavior))
+        self.preset_meta.set_text(mineprep.join_text([kind, behavior]))
         curves = preset.get('curves') or {}
         if not curves:
             self.preset_curves_text.set_text(i18n('全部 17 条表情曲线归零', 'Resets all 17 facial curves to 0.0'))
@@ -1027,7 +1006,7 @@ class MCAnimConverter(mineprep.Mod):
     # ------------------------------------------------------------------
 
     def _set_status(self, message):
-        if _alive(getattr(self, 'status_text', None)):
+        if mineprep.is_valid(getattr(self, 'status_text', None)):
             self.status_text.set_text(message)
 
     def _report_error(self, label_text, err):
@@ -1120,7 +1099,7 @@ class MCAnimConverter(mineprep.Mod):
 
     def _refresh_rig_status(self):
         self._refresh_locomotor_status()
-        if not _alive(getattr(self, 'face_rig_info', None)):
+        if not mineprep.is_valid(getattr(self, 'face_rig_info', None)):
             return
         target = self.props.Actor
         if not util.is_skm_actor(target):
@@ -1153,13 +1132,13 @@ class MCAnimConverter(mineprep.Mod):
     def _sync_locomotor_controls(self):
         self._syncing_locomotor_ui = True
         try:
-            if _alive(getattr(self, 'locomotor_mode_picker', None)):
+            if mineprep.is_valid(getattr(self, 'locomotor_mode_picker', None)):
                 self.locomotor_mode_picker.target.set_selected_option(unreal.Name(self.locomotor_mode))
-            if _alive(getattr(self, 'locomotor_style_picker', None)):
+            if mineprep.is_valid(getattr(self, 'locomotor_style_picker', None)):
                 self.locomotor_style_picker.target.set_selected_option(unreal.Name(self.locomotor_style))
-            if _alive(getattr(self, 'locomotor_style_box', None)):
+            if mineprep.is_valid(getattr(self, 'locomotor_style_box', None)):
                 self.locomotor_style_box.hide(self._effective_locomotor_is_generic())
-            if _alive(getattr(self, 'locomotor_terrain_box', None)):
+            if mineprep.is_valid(getattr(self, 'locomotor_terrain_box', None)):
                 self.locomotor_terrain_box.target.set_is_checked(bool(self.locomotor_terrain))
         finally:
             self._syncing_locomotor_ui = False
@@ -1169,7 +1148,7 @@ class MCAnimConverter(mineprep.Mod):
             return
         self.locomotor_mode = str(value or 'auto')
         is_generic = self._effective_locomotor_is_generic()
-        if _alive(getattr(self, 'locomotor_style_box', None)):
+        if mineprep.is_valid(getattr(self, 'locomotor_style_box', None)):
             self.locomotor_style_box.hide(is_generic)
         # Update terrain checkbox to the new mode's recommendation when no locomotor is active yet.
         has_active = False
@@ -1181,7 +1160,7 @@ class MCAnimConverter(mineprep.Mod):
                 pass
         if not has_active:
             self.locomotor_terrain = bool(is_generic)
-            if _alive(getattr(self, 'locomotor_terrain_box', None)):
+            if mineprep.is_valid(getattr(self, 'locomotor_terrain_box', None)):
                 self._syncing_locomotor_ui = True
                 try:
                     self.locomotor_terrain_box.target.set_is_checked(self.locomotor_terrain)
@@ -1199,7 +1178,7 @@ class MCAnimConverter(mineprep.Mod):
         self.locomotor_terrain = bool(checked)
 
     def _refresh_locomotor_status(self):
-        if not _alive(getattr(self, 'locomotor_info', None)):
+        if not mineprep.is_valid(getattr(self, 'locomotor_info', None)):
             return
         target = self.props.Actor
         actor_key = target.get_path_name() if util.is_skm_actor(target) else None
@@ -1233,7 +1212,7 @@ class MCAnimConverter(mineprep.Mod):
         elif actor_changed:
             self.locomotor_mode = 'auto'
             self.locomotor_terrain = bool(info['default_terrain'])
-        self.locomotor_info.set_text(_join_text(' · ', *parts))
+        self.locomotor_info.set_text(mineprep.join_text(parts))
         self._sync_locomotor_controls()
 
     def _locomotor_action(self, action):

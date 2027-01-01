@@ -22,7 +22,7 @@ _EXPORTS = {
         "import_block", "import_item", "resolve_block_json_path", "get_all_blocks",
     ),
     "utils": (
-        "cast", "uclass", "world", "prints", "warn", "throw", "panic", "enum",
+        "cast", "is_valid", "uclass", "world", "prints", "warn", "throw", "panic", "enum",
         "askopenfilename", "askopenfilenames", "send2trash", "set_actor_label", "select_actors",
         "undo", "open_main_panel", "get_hotkey_object", "construct", "uasset", "copy", "List",
         "SafeList", "WrapList", "iscollection", "debug", "resolve_soft", "dialog", "askdirectory",
@@ -36,10 +36,12 @@ _EXPORTS = {
     "dialogs": (
         "suppress_dialogs",
     ),
+    "files": ("atomic_write",),
+    "material_collections": ("mpc",),
     "prep": (
         "prep_texture", "load_mcprep_data", "colorize_material", "apply_mc_material_defaults",
         "identify_mc_texture", "resolve_mc_texture", "prepare_materials", "replace_materials",
-        "prepare_scene", "prepare_assets",
+        "prepare_scene", "prepare_assets", "create_inline_material",
     ),
     "material_tools": (
         "update_texture", "tex_to_array",
@@ -47,7 +49,7 @@ _EXPORTS = {
         "tex_source_files", "export_tex_cache", "import_data_tex",
     ),
     "localization": (
-        "localize", "loctext", "nsloctext", "loctable_col", "bilingual", "tooltip",
+        "localize", "loctext", "nsloctext", "loctable_col", "bilingual", "tooltip", "join_text",
         "Internationalization", "i18n", "I18N", "collect_i18n", "check_i18n",
         "copy_engine_culture", "editor_has_culture",
     ),

@@ -21,7 +21,7 @@ When a mod has operations useful from scripts as well as UI, share the core impl
 - **Explicit inputs**: the panel reads its `PropertyGroup` and passes plain arguments/config to the core operation. Core operations must not require a `Mod` instance, live widgets, an open tab, or simulated button clicks.
 - **Return useful results**: return created Actors, assets, or job handles. Separate pure-Python computation from `unreal.*` game-thread calls.
 - **Async work**: expose completion/result and cancellation behavior (reusing [parallel.md](parallel.md) where suitable).
-- **Module layout**: put operations in the single mod file, `ops.py`, or `importer.py`. Add an optional `api.py` only when coordinating multiple submodules. Keep package imports free of panel-opening side effects.
+- **Examples**: [TitleGenerator](../mods/TitleGenerator/README.md) shares layout between preview and generation. [RenderPanel](../mods/RenderPanel/README.md) exposes render presets. Choose the module layout that fits the tool. Keep package imports free of panel-opening side effects.
 
 ### Single file (`mods/my_mod.py`) - complete example
 
@@ -96,6 +96,8 @@ preserves the currently enabled set.
 | `draw()` | Build UI (called from `__init__`) |
 | `redraw()` | Clear children + `draw` again — **never** from inside `draw` |
 | `register(open=False)` | Create/update BP and menu entry; `open=True` opens after mods initialization. During initialization, opening is suppressed unless `open=2` |
+| `MyMod.open()` | Open a registered panel and return its instance. With `_unique_ = True`, focus the existing tab. |
+| `MyMod.instance()` | Get the newest live instance or `None` without opening a window. |
 | `unregister()` | Close the blueprint's registered tab, warn about leftovers, remove registry/menu entry; the Blueprint close event calls `destruct()` |
 
 Panel asset path: `/Game/mc/mods/{ClassName}`. Toolbar under Mineprep main menu. Remember last Details values: PropertyGroup `_autosave_ = True` — [ui.md](ui.md).
@@ -107,7 +109,19 @@ directly. Minimal UI mods can use `mineprep.ui(...)` in `register()`.
 
 Keep PropertyGroup instances on the Mod, and retain `Layout` nodes when callbacks need to update or toggle visibility (`right.hide(flag)`) without a full `redraw()`. See [ui.md](ui.md#visibility-without-redraw) for two-column forms, sizing, footers, and paint RTs.
 
-**Mod keys / close:** override `on_key_down`, `on_key_up`, `on_mouse_wheel`, or `destruct` as needed. Default `on_key_down` opens the Mod folder on Pause/Break and saves a panel screenshot to `mods/Showcase/image/` on numpad Add (when Showcase and `unreal.mineprep.widget_screenshot` are available); call `super().on_key_down(key)` to retain both. Unbind owned selection callbacks and release `mineprep.parallel` handles in `destruct()`.
+**Shortcuts** receive an `unreal.Key` while the panel has focus. Let text fields handle editing shortcuts such as Ctrl+Z. Forward unused keys to retain Pause/Break (open folder) and numpad Add (Showcase screenshot).
+
+```python
+def on_key_down(self, key):
+    refresh = unreal.Key()
+    refresh.import_text('R')
+    keys = unreal.InputLibrary
+    if keys.equal_equal_key_key(key, refresh) and keys.modifier_keys_state_is_control_down(keys.get_modifier_keys_state()):
+        return self.refresh()
+    super().on_key_down(key)
+```
+
+In `destruct()`, unbind selection callbacks and cancel panel-owned [tasks](parallel.md).
 
 VAT Tools' asset synchronization rules belong in [pitfalls/vat.md](pitfalls/vat.md).
 
@@ -149,7 +163,8 @@ def trace_box(next_call, self, *args, **kwargs):
 
 - **Execution order**: higher mod `Priority` wraps outermost (`high before -> low before -> original -> low after -> high after`); ties break by mod name, manifest file order, and declaration order. Inspect active chains with `mineprep.mixin.describe("editor_tools.spawn_mob")` (or `describe()`).
 - **Lifecycle**: injection scripts are loaded independently before mods on cold startup and full `mineprep.reload()` (without running the mod's `__init__.py` top-level). Keep injection files lightweight and import mod internals inside hook functions. Enabling/disabling an injection mod takes effect after full `mineprep.reload()`.
-- **Scope & failure isolation**: targets must use their defining path (re-exported aliases, inherited subclass paths, replacing a class object itself, `@property`, and private `_` names are rejected). Any syntax/import/target error rolls back that entire mod's injections and skips enabling it while other mods continue.
+- **Scope**: use the defining path. For an existing single-underscore function or method, opt in per hook, e.g. `@inject("prep._material_level", private=True)`. Private signatures may change. Modules and classes must remain public. Missing targets, external definitions, aliases, inherited methods, properties and double-underscore names are rejected.
+- **Failure isolation**: syntax/import/target errors roll back the mod's injections and skip enabling it while other mods continue.
 
 ## Reload workflow
 

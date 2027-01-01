@@ -33,7 +33,7 @@ Implementation: `Plugins/Mineprep/Content/Python/mcptools.py` (registered at sta
 ### Usage notes
 
 - **Session & `loglevel`**: `run(code, loglevel=1)` shares one namespace across the editor process (`unreal` and `mineprep` refresh each call; avoid `reset()` in shared sessions). Use **`loglevel=0`** for routine calls (`0` = Warning/Error/Fatal excluding `LogSlate*`; `1` = adds `LogPython`/`LogTemp`/`LogBlueprintUserMessages`; `2` = drops Slate/HTTP/MCP noise; `3` = unfiltered). Return values via the **last expression** rather than `print()`.
-- **Yielding `@asynctask`**: returns `{"pending": true, "name": "<func>"}` immediately and stores the runner in `_async`. Check `_async` in a later call instead of waiting inside `run`.
+- **Tasks**: return an `@asynctask` or `@thread` runner as the last expression. If `pending`, evaluate `_async` in a later call. Check `cancelled`, `error` and `callback_error` when present. A callback failure can still include a valid result.
 - **Return format & truncation**: returns `{ok, result, logs, error}` (200k char cap; sequences/maps cap at 80 items with `truncated` / `truncation_details`). UObjects serialize as `{"uobject": "<path>", "label": "..."}` and Mineprep handles as `{"handle": "<class>", "target": ...}`. For >80 items, store plain paths in a variable and slice across calls.
 - **Log window fallback**: if `logs` is flagged `log_window_limit`, the 20k-entry in-memory log buffer wrapped before the call's marker.
 - **Reload**: after editing `mineprep/` or reloadable mods, call `mineprep.reload()` ([api.md](api.md#reload)). After editing `mcptools.py` itself, run `importlib.reload(mcptools); mcptools.register()` (or restart the editor).

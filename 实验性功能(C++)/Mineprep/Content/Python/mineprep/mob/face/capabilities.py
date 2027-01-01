@@ -443,22 +443,19 @@ def describe_actor_capabilities(target) -> dict:
         if mesh is not None:
             comp_meshes['body'] = mesh
     elif isinstance(target, unreal.Actor):
-        body = (
-            target.skeletal_mesh_component
-            if isinstance(target, unreal.SkeletalMeshActor)
-            else target.get_component_by_class(unreal.SkeletalMeshComponent)
-        )
-        if body is not None and body.get_skeletal_mesh_asset() is not None:
-            comp_meshes['body'] = body.get_skeletal_mesh_asset()
-        for comp in (target.get_components_by_class(unreal.SkeletalMeshComponent) or ()):
-            mesh = comp.get_skeletal_mesh_asset()
-            if comp == body or mesh is None:
+        from ..actor_protocol import is_wardrobe_component, resolve_meshes
+
+        meshes = resolve_meshes(target)
+        if meshes.body:
+            comp_meshes['body'] = meshes.body.get_skeletal_mesh_asset()
+        if meshes.head:
+            comp_meshes['head'] = meshes.head.get_skeletal_mesh_asset()
+        # 自定义角色的表情网格可能另有名称。
+        for comp in target.get_components_by_class(unreal.SkeletalMeshComponent):
+            if comp in (meshes.driver, meshes.body, meshes.head) or is_wardrobe_component(comp):
                 continue
-            if (comp.get_name() == 'Head'
-                    and comp.get_attach_parent() == body
-                    and str(comp.get_attach_socket_name()) == 'head'):
-                comp_meshes['head'] = mesh
-            else:
+            mesh = comp.get_skeletal_mesh_asset()
+            if mesh:
                 comp_meshes.setdefault(comp.get_name(), mesh)
     else:
         raise ValueError('target 须为 Actor、SkeletalMeshComponent 或 SkeletalMesh')

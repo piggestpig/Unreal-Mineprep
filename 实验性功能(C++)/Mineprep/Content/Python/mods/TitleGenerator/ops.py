@@ -1,45 +1,164 @@
-"""标题生成、资源刷新与材质/网格资产构建操作。"""
+"""TitleGenerator v3 核心操作：资源刷新、标题构建、场景读回、按行增量更新与脚本入口。"""
 import json
 import math
+from pathlib import Path
 import re
 from time import perf_counter
 import uuid
 
+import mineprep
 from . import catalog as sources
-from . import geometry, output, texture
+from . import document, font_sheet, geometry, output, texture
 
-DEFAULTS = dict(font='minecraft-ten', layout='top', source='premade', texture='flat', overlay='none',
-                file='', gradient_top='#FFCF76', gradient_bottom='#DA371E', tint='#FFFFFF',
-                overlay_tint='#FFFFFF', overlay_opacity=1., overlay_blend='overlay',
-                edge_brightness=35., border_color='', height_cm=100., thickness=1.,
-                character_spacing=0., row_spacing=0., row=None, terminators=False,
-                disable_shifting=False, lighting='unlit', output_mode='actors', name='', location=(0., 0., 0.))
-ROOT_TAG = 'MineprepTitleGenerator='
+ROOT_TAG_V3 = 'MineprepTitleV3='
+LINE_TAG_V3 = 'MineprepTitleLine='
+OUTPUT_TAG = 'MineprepTitleOutput='
+LEGACY_TAG = 'MineprepTitleGenerator='
+
 _active = set()
-_parents = set()
+_busy_roots = set()
 _refreshing = False
 
 
-def catalog(font='minecraft-ten'):
-    """读取本地已缓存的字体、贴图与叠加层选项；未下载素材时返回空字典。"""
-    fonts = sources.entries()
-    selected = font if font in fonts else next(iter(fonts), '')
-    metadata = sources.font(selected) if selected else {}
-    return dict(font=selected, fonts={key: v['name'] for key, v in fonts.items()},
-                textures=sources.choices(metadata, 'textures'), overlays=sources.choices(metadata, 'overlays'))
+def _titles_state_dir():
+    d = sources.cache_dir() / 'titles'
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def _state_file(title_id):
+    return _titles_state_dir() / f'{title_id}.json'
+
+
+def _save_state_record(title_id, payload, anchor_asset=None):
+    blob = json.dumps(payload, ensure_ascii=False, indent=2)
+    mineprep.atomic_write(_state_file(title_id), blob)
+    if anchor_asset is not None:
+        try:
+            import unreal as ue
+            ue.EditorAssetLibrary.set_metadata_tag(anchor_asset, 'Mineprep.TitleDoc', blob)
+            output.save_asset(anchor_asset)
+        except Exception:
+            pass
+
+
+def _load_state_record(title_id, asset_path=''):
+    sf = _state_file(title_id)
+    if sf.is_file():
+        try:
+            return json.loads(sf.read_text(encoding='utf-8'))
+        except (OSError, ValueError):
+            pass
+    # 回退：从 UE 资产目录中的元数据恢复（跨机器共享工程时自动找回完整配置）
+    if asset_path:
+        try:
+            import unreal as ue
+            for apath in ue.EditorAssetLibrary.list_assets(asset_path, recursive=True, include_folder=False):
+                asset = ue.load_asset(apath)
+                if asset is None:
+                    continue
+                raw = ue.EditorAssetLibrary.get_metadata_tag(asset, 'Mineprep.TitleDoc')
+                if raw:
+                    data = json.loads(raw)
+                    mineprep.atomic_write(sf, raw)
+                    return data
+        except Exception:
+            pass
+    return None
+
+
+def _parse_root_tag(actor):
+    for t in (actor.tags or ()):
+        s = str(t)
+        if s.startswith(ROOT_TAG_V3):
+            body = s[len(ROOT_TAG_V3):]
+            tid, _, apath = body.partition('|')
+            return 'v3', tid, apath
+        if s.startswith(LEGACY_TAG):
+            return 'legacy', '', ''
+    return None, '', ''
+
+
+def _parse_line_tag(actor):
+    for t in (actor.tags or ()):
+        s = str(t)
+        if s.startswith(LINE_TAG_V3):
+            body = s[len(LINE_TAG_V3):]
+            lid, _, ahash = body.partition('|')
+            return lid, ahash
+    return None, ''
+
+
+def find_root(actor):
+    """从选中的标题根物体或任意子物体向上查找 v3 标题根 Actor。"""
+    cur = actor
+    while mineprep.is_valid(cur):
+        kind, tid, apath = _parse_root_tag(cur)
+        if kind == 'v3':
+            return cur, tid, apath
+        if kind == 'legacy':
+            raise ValueError('选中对象是旧版 TitleGenerator (v2) 生成的标题，v3 不再支持读回编辑，请新建标题或使用 .mctitle 导入。')
+        cur = cur.get_attach_parent_actor()
+    raise ValueError('请选中新版像素标题生成器生成的标题根物体或其子物体。')
+
+
+def read_from_actor(actor):
+    """从关卡中选中的标题 Actor 读回 (root_actor, TitleDocument, state_dict)。"""
+    root, title_id, asset_path = find_root(actor)
+    record = _load_state_record(title_id, asset_path)
+    if not record or 'doc' not in record:
+        raise ValueError(f'未能找到标题 {title_id} 的配置记录（请确认缓存或资产目录 {asset_path} 完整）。')
+    doc = document.TitleDocument.from_dict(record['doc'])
+    return root, doc, record
+
+
+def catalog_summary():
+    ready = sources.is_ready()
+    if not ready:
+        return {'ready': False, 'fonts': {}, 'strips': {}, 'tileables': {}, 'shapes': {}}
+    return {
+        'ready': True,
+        'fonts': sources.fonts(),
+        'strips': sources.strips(),
+        'tileables': sources.tileables(),
+        'shapes': sources.shapes(),
+    }
+
+
+def load_mctitle(source):
+    return document.load_mctitle(source)
+
+
+def save_mctitle(doc, path=None):
+    return document.export_mctitle(doc, path=path)
+
+
+def preview(source, path=None, *, width=1200, height=420):
+    """离线预览 TitleDocument 或 .mctitle。指定 path 时写入 PNG，否则返回 RGBA 数组。"""
+    from .preview import render_preview
+    doc = source if isinstance(source, document.TitleDocument) else _load_for_script(source)
+    rgba = render_preview(doc, width=width, height=height)
+    return texture.write_png(path, rgba) if path is not None else rgba
+
+
+def _load_for_script(source):
+    import warnings
+    doc, notes = load_mctitle(source)
+    for note in notes:
+        warnings.warn(note, stacklevel=3)
+    return doc
 
 
 def _launch(operation, on_done):
-    import mineprep
     holder = []
 
     def tracked():
         try:
-            yield  # 首帧先返回句柄，下一帧再开始执行任务
-            result = yield from operation()
-            return result
+            yield
+            return (yield from operation())
         finally:
-            _active.discard(holder[0])
+            if holder:
+                _active.discard(holder[0])
 
     runner = mineprep.asynctask(callback=on_done)(tracked)()
     holder.append(runner)
@@ -47,241 +166,399 @@ def _launch(operation, on_done):
     return runner
 
 
-def refresh_catalog(*, font='minecraft-ten', refresh=True, progress=None, on_done=None):
-    """在线下载并缓存全部字体资源包；refresh=False 时仅读取本地缓存。"""
-    import mineprep
+def refresh_catalog(*, progress=None, on_done=None, local_zip=None, cancel=None, force=False):
+    """后台线程检查更新并缓存新版资源包；可通过传入 cancel Event 随时取消。"""
     from threading import Event
-    cancel = Event()
+    cancel_ev = cancel if cancel is not None else Event()
 
     def operation():
         global _refreshing
-        if not refresh:
-            return catalog(font)
         if _refreshing:
             raise ValueError('已有资源刷新任务，请等待完成。')
         _refreshing = True
         try:
-            summary = yield from mineprep.asyncthread(sources.refresh_all)(progress=progress, cancel=cancel)
-            return dict(catalog(font), resources=summary)
+            def run():
+                summary = sources.refresh_all(
+                    progress=progress, cancel=cancel_ev, local_zip=local_zip, force=force,
+                )
+                if not summary.get('up_to_date'):
+                    font_sheet.clear_font_cache()
+                return summary
+            summary = yield from mineprep.asyncthread(run)()
+            return {'resources': summary, **catalog_summary()}
+        except GeneratorExit:
+            cancel_ev.set()
+            raise
         finally:
-            cancel.set()
             _refreshing = False
 
     return _launch(operation, on_done)
 
 
-def find_root(actor):
-    """从选中的标题根物体或其子字形 Actor 向上查找标题根物体。"""
-    while actor is not None:
-        if any(str(t).startswith(ROOT_TAG) for t in actor.tags):
-            return actor
-        actor = actor.get_attach_parent_actor()
-    raise ValueError('请选中本模组生成的标题空物体或其中一个字。')
+def _prepare_lines_worker(doc, existing_hashes=None):
+    """后台纯 Python 线程：构建整篇文档布局，仅对需要更新的行合成贴图与输出计划。"""
+    t0 = perf_counter()
+    built_lines = geometry.build_document(doc)
+    geo_s = perf_counter() - t0
+    existing_hashes = existing_hashes or {}
+
+    t1 = perf_counter()
+    prepared = []
+    token = uuid.uuid4().hex[:8]
+    atlas_root = sources.cache_dir() / 'atlases' / token
+    inst_root = sources.cache_dir() / 'instances' / token
+
+    for bl in built_lines:
+        ahash = document.line_asset_hash(doc, bl.line, bl.match_scale)
+        # 判断本行是否需要重建网格/贴图（还是复用现有行资产仅更新变换）
+        needs_rebuild = existing_hashes.get(bl.line_id) != ahash
+        entry = {
+            'built_line': bl,
+            'line_id': bl.line_id,
+            'asset_hash': ahash,
+            'needs_rebuild': needs_rebuild,
+            'plan': None,
+            'word_atlases': [],
+            'gpu_textures': [],
+        }
+        if needs_rebuild:
+            plan = output.prepare_line(bl, doc.output_mode)
+            entry['plan'] = plan
+            for w_idx, bw in enumerate(bl.words):
+                rgba = texture.compose_word_atlas(bw, max_density=2)
+                ap = texture.write_png(atlas_root / f'{bl.line_id}_w{w_idx}.png', rgba)
+                w_light, w_em, w_bf = output.resolve_word_lighting(doc, bl.line, bw.word)
+                entry['word_atlases'].append({
+                    'word_idx': w_idx,
+                    'word_id': bw.word_id,
+                    'path': ap,
+                    'lighting': w_light,
+                    'emissive': w_em,
+                    'bypass_filmic': w_bf,
+                })
+            if plan['groups']:
+                entry['gpu_textures'] = output.write_textures(plan, inst_root / bl.line_id)
+        prepared.append(entry)
+
+    return prepared, {'geometry_seconds': geo_s, 'prepare_seconds': perf_counter() - t1}
 
 
-def _state(root):
-    return json.loads(next(str(t)[len(ROOT_TAG):] for t in root.tags if str(t).startswith(ROOT_TAG)))
+def _line_label(bl, index):
+    if bl.line.kind == 'shape':
+        return f'L{index + 1}_{bl.line.shape or "Shape"}'
+    txt = document.line_text(bl.line)
+    return f'L{index + 1}_{txt[:14]}' if txt else f'L{index + 1}'
 
 
-def _prepare(text, options):
-    started = perf_counter()
-    font, base, overlay = sources.resolve(options['font'], options)
-    load_seconds = perf_counter()-started
-    started = perf_counter()
-    glyphs, row_span = geometry.layout_lines(text, font, options)
-    geometry_seconds = perf_counter()-started
-    started = perf_counter()
-    plan = output.prepare(glyphs, options['output_mode'])
-    plan['row_span'] = row_span
-    token = uuid.uuid4().hex
-    plan['textures'] = output.write_textures(plan, sources.cache_dir()/'instances'/token) if plan['groups'] else []
-    output_seconds = perf_counter()-started
-    started = perf_counter()
-    image = texture.compose(texture.read(base), font, options, texture.read(overlay) if overlay else None)
-    path = sources.cache_dir() / 'atlases' / (token+'.png')
-    texture.write(path, image)
-    return plan, path, dict(load_seconds=load_seconds, layout_seconds=geometry_seconds,
-                           output_seconds=output_seconds, atlas_seconds=perf_counter()-started)
-
-
-_save = output.save
-
-
-def _material(lit):
+def _line_outputs(line_actor, lid, ahash, asset_path):
+    """只接管带标记的输出。旧 v3 网格用所属行的资产目录识别。"""
     import unreal as ue
-    name = 'M_TitleLit' if lit else 'M_TitleUnlit'
-    folder = '/Game/mc/titles/_Materials'
-    path = folder+'/'+name
-    if ue.EditorAssetLibrary.does_asset_exist(path):
-        material = ue.load_asset(path)
-        if not isinstance(material, ue.Material):
-            raise TypeError(f'标题母材质路径被其他类型占用：{path}')
-        return material
-    material = ue.AssetToolsHelpers.get_asset_tools().create_asset(name, folder, ue.Material, ue.MaterialFactoryNew())
-    if material is None:
-        raise RuntimeError(f'无法创建母材质：{path}')
-    material.set_editor_property('blend_mode', ue.BlendMode.BLEND_MASKED)
-    material.set_editor_property('two_sided', False)
-    material.set_editor_property('shading_model', ue.MaterialShadingModel.MSM_DEFAULT_LIT if lit else ue.MaterialShadingModel.MSM_UNLIT)
-    edit = ue.MaterialEditingLibrary
-    atlas = edit.create_material_expression(material, ue.MaterialExpressionTextureSampleParameter2D, -350, 0)
-    atlas.set_editor_property('parameter_name', 'Atlas')
-    atlas.set_editor_property('texture', ue.load_asset('/Engine/EngineResources/WhiteSquareTexture'))
-    target = ue.MaterialProperty.MP_BASE_COLOR if lit else ue.MaterialProperty.MP_EMISSIVE_COLOR
-    if not edit.connect_material_property(atlas, 'RGB', target) or not edit.connect_material_property(atlas, 'A', ue.MaterialProperty.MP_OPACITY_MASK):
-        raise RuntimeError('无法连接标题材质图。')
-    if lit:
-        for prop, value in ((ue.MaterialProperty.MP_ROUGHNESS, 1.), (ue.MaterialProperty.MP_SPECULAR, 0.)):
-            node = edit.create_material_expression(material, ue.MaterialExpressionConstant, -350, 200)
-            node.set_editor_property('r', value)
-            edit.connect_material_property(node, '', prop)
-    edit.recompile_material(material)
-    return _save(material)
+    prefix = f'{asset_path}/L_{lid}_{ahash[:6]}/SM_'
+    for actor in line_actor.get_attached_actors():
+        if any(str(tag) == OUTPUT_TAG + lid for tag in actor.tags):
+            yield actor
+        elif isinstance(actor.root_component, ue.StaticMeshComponent):
+            mesh = actor.root_component.get_editor_property('static_mesh')
+            if mesh and mesh.get_path_name().startswith(prefix):
+                yield actor
 
 
-def _materials(atlas_path, folder, lit, mode):
+def _remove_generated(actor, parent, subsystem):
+    """将用户挂载的子物体保留在标题下，保持世界变换。"""
     import unreal as ue
-    task = ue.AssetImportTask()
-    task.filename, task.destination_path, task.destination_name = str(atlas_path), folder, 'T_Atlas'
-    task.automated, task.save = True, True
-    ue.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
-    objects = task.get_objects()
-    if not objects or not isinstance(objects[0], ue.Texture2D):
-        raise RuntimeError(f'图集导入失败：{atlas_path}')
-    atlas = objects[0]
-    atlas.set_editor_property('srgb', True)
-    atlas.set_editor_property('filter', ue.TextureFilter.TF_NEAREST)
-    atlas.set_editor_property('mip_gen_settings', ue.TextureMipGenSettings.TMGS_NO_MIPMAPS)
-    atlas.set_editor_property('compression_settings', ue.TextureCompressionSettings.TC_EDITOR_ICON)
-    _save(atlas)
-    result = []
-    for is_lit in ((True, False) if lit else (False,)):
-        name = 'MI_Lit' if is_lit else 'MI_Unlit'
-        instance = ue.AssetToolsHelpers.get_asset_tools().create_asset(name, folder, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew())
-        if instance is None:
-            raise RuntimeError(f'无法创建材质实例：{folder}/{name}')
-        material = _material(is_lit)
-        usage = ('used_with_instanced_static_meshes', ue.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES) if mode in ('ism', 'pcg') else (
-            ('used_with_niagara_mesh_particles', ue.MaterialUsage.MATUSAGE_NIAGARA_MESH_PARTICLES) if mode == 'niagara' else None)
-        if usage and not material.get_editor_property(usage[0]):
-            ue.MaterialEditingLibrary.set_base_material_usage(material, usage[1])
-            ue.MaterialEditingLibrary.recompile_material(material)
-            _save(material)
-        ue.MaterialEditingLibrary.set_material_instance_parent(instance, material)
-        # UE 5.8 的 setter 可能在设置成功后仍返回 False，因此通过回读参数确认
-        ue.MaterialEditingLibrary.set_material_instance_texture_parameter_value(instance, 'Atlas', atlas)
-        if ue.MaterialEditingLibrary.get_material_instance_texture_parameter_value(instance, 'Atlas') != atlas:
-            raise RuntimeError('无法绑定标题图集。')
-        ue.MaterialEditingLibrary.update_material_instance(instance)
-        result.append(_save(instance))
-    return (result if lit else [result[0], result[0]]), atlas
+    keep = ue.AttachmentRule.KEEP_WORLD
+    for child in actor.get_attached_actors():
+        if not child.attach_to_actor(parent, '', keep, keep, keep, False):
+            raise RuntimeError(f'无法保留挂载的对象 {child.get_actor_label()}')
+    if not subsystem.destroy_actor(actor):
+        raise RuntimeError(f'无法移除标题对象 {actor.get_actor_label()}')
 
 
-def generate(text, *, parent=None, options=None, on_done=None):
-    """生成或向已有标题追加文字；parent 可为标题根物体或旗下任意字形 Actor。"""
-    settings = {**DEFAULTS, **(options or {})}
-    output.validate_mode(settings['output_mode'])
-    unknown = set(settings)-set(DEFAULTS)
-    if unknown:
-        raise ValueError('未知标题选项：'+', '.join(sorted(unknown)))
-    if settings['layout'] not in ('top', 'bottom', 'small') or settings['source'] not in ('premade', 'gradient', 'file'):
-        raise ValueError('请选择有效的布局与贴图来源。')
-    if settings['lighting'] not in ('unlit', 'lit'):
-        raise ValueError('lighting 使用 unlit 或 lit。')
-    lines = geometry.text_lines(text)
-    actor_label = settings['name'].strip() or lines[0][1].strip()[:16]
-    if not math.isfinite(settings['height_cm']) or settings['height_cm'] <= 0 or not math.isfinite(settings['thickness']) or settings['thickness'] <= 0:
-        raise ValueError('字号和厚度必须为正数。')
-    import mineprep
+def _build_or_update(doc, *, root=None, title_id=None, asset_path='', on_done=None):
+    if not sources.is_ready():
+        raise ValueError(sources.MISSING)
+    output.validate_mode(doc.output_mode)
+    if not math.isfinite(doc.height_cm) or doc.height_cm <= 0:
+        raise ValueError('字高必须为正数。')
+    if len({line.id for line in doc.lines}) != len(doc.lines):
+        raise ValueError('每行需要独立的 ID，请勿重复使用同一行。')
+    if not any(not l.hidden for l in doc.lines):
+        raise ValueError('请至少保留一行可见内容。')
+
+    doc_copy = doc.clone()
     import unreal as ue
-    cls = output.actor_class(settings['output_mode'])
-    root = find_root(parent) if parent is not None else None
-    state = _state(root) if root is not None else {'rows': {}, 'path': ''}
-    parent_key = root.get_path_name() if root is not None else None
-    if parent_key is not None and parent_key in _parents:
-        raise ValueError('此标题已有生成任务，请等待完成后再追加。')
-    kind = settings['layout']
-    auto_row = settings['row'] is None
-    row = state['rows'].get(kind, 0) if auto_row else settings['row']
-    if type(row) is not int or row < 0:
-        raise ValueError('行号必须为非负整数。')
-    settings['row'] = row
+
+    cls = output.actor_class(doc_copy.output_mode)
+    if root is not None and not mineprep.is_valid(root):
+        raise ValueError('目标标题根物体已被删除。')
+    root_key = root.get_path_name() if root is not None else None
+    if root_key is not None and root_key in _busy_roots:
+        raise ValueError('该标题正在更新中，请稍候。')
 
     def operation():
-        if parent_key is not None and parent_key in _parents:
-            raise ValueError('此标题已有生成任务，请等待完成后再追加。')
-        created, assets, folder = [], [], None
-        actors = ue.get_editor_subsystem(ue.EditorActorSubsystem)
-        if parent_key is not None:
-            _parents.add(parent_key)
+        if root_key is not None and root_key in _busy_roots:
+            raise ValueError('该标题正在更新中，请稍候。')
+        if root_key is not None:
+            _busy_roots.add(root_key)
+
+        actors_sub = ue.get_editor_subsystem(ue.EditorActorSubsystem)
+        created = []
+        scene_applied = False
+        new_assets = []
         try:
+            # 扫描已有行空物体（用于原地更新与资产复用）
+            existing_line_actors = {}
+            existing_hashes = {}
+            previous_outputs = {}
             if root is not None:
-                if root not in actors.get_all_level_actors():
-                    raise ValueError('追加目标已被删除。')
-                state.update(_state(root))
-            row = state['rows'].get(kind, 0) if auto_row else settings['row']
-            settings['row'] = row
-            plan, atlas_file, timings = yield from mineprep.asyncthread(_prepare)(text, settings)
-            output.validate_gpu(plan)
-            if root is not None and root not in actors.get_all_level_actors():
-                raise ValueError('追加目标已被删除。')
+                if not mineprep.is_valid(root) or root not in actors_sub.get_all_level_actors():
+                    raise ValueError('目标标题根物体已被删除。')
+                for child in (root.get_attached_actors() or ()):
+                    lid, ahash = _parse_line_tag(child)
+                    if lid:
+                        existing_line_actors[lid] = child
+                        previous_outputs[lid] = list(_line_outputs(child, lid, ahash, asset_path))
+                        if previous_outputs[lid]:
+                            existing_hashes[lid] = ahash
+
+            prepared, timings = yield from mineprep.asyncthread(_prepare_lines_worker)(doc_copy, existing_hashes)
+            if not prepared:
+                raise ValueError('当前文档没有可生成的字形或形状（请检查文字或字体支持字符）。')
+            for item in prepared:
+                if item['plan'] is not None:
+                    output.validate_gpu(item['plan'])
+
+            if root is not None and root not in actors_sub.get_all_level_actors():
+                raise ValueError('目标标题根物体已被删除。')
+
+            t_imp = perf_counter()
             tools = ue.AssetToolsHelpers.get_asset_tools()
-            label = re.sub(r'[^a-zA-Z0-9_]', '_', actor_label).strip('_') or 'Title'
-            output_path = state['path'] or tools.create_unique_asset_name('/Game/mc/titles/'+label, '')[0]
-            if not state['path']:
-                # 目录可能已存在但内部尚无同名资产，需额外检查目录名冲突
-                base, suffix = output_path, 2
-                while ue.EditorAssetLibrary.does_directory_exist(output_path):
-                    output_path, suffix = base+'_'+str(suffix), suffix+1
-            folder = tools.create_unique_asset_name(output_path+'/Line', '')[0]
-            base, suffix = folder, 2
-            while ue.EditorAssetLibrary.does_directory_exist(folder):
-                folder, suffix = base+'_'+str(suffix), suffix+1
-            ue.EditorAssetLibrary.make_directory(folder)
-            started = perf_counter()
-            materials, atlas = _materials(atlas_file, folder, settings['lighting'] == 'lit', settings['output_mode'])
-            assets.extend([atlas.get_path_name(), *(m.get_path_name() for m in set(materials))])
-            yield
-            target = root
-            if target is None:
-                target = actors.spawn_actor_from_class(mineprep.uclass('/Game/Mineprep/MC_Blueprint/Core/空物体'), settings['location'])
-                if target is None:
-                    raise RuntimeError('无法创建标题空物体。')
-                created.append(target)
-                mineprep.set_actor_label(target, actor_label)
-                target.set_folder_path(output_path.removeprefix('/Game/mc/titles/'))
-                target.root_component.set_mobility(ue.ComponentMobility.MOVABLE)
-            meshes = []
-            for i, glyph in enumerate(plan['models'], 1):
-                asset = output.mesh(glyph, folder+f'/SM_{i:03}', materials)
-                meshes.append(asset)
-                assets.append(asset.get_path_name())
+            actor_label = doc_copy.summary_label()
+            safe_slug = re.sub(r'[^a-zA-Z0-9_]', '_', actor_label).strip('_') or 'Title'
+            tid = title_id or uuid.uuid4().hex[:8]
+            out_path = asset_path
+            if not out_path:
+                out_path = tools.create_unique_asset_name(f'/Game/mc/titles/{safe_slug}', '')[0]
+                base, suffix = out_path, 2
+                while ue.EditorAssetLibrary.does_directory_exist(out_path):
+                    out_path, suffix = f'{base}_{suffix}', suffix + 1
+                ue.EditorAssetLibrary.make_directory(out_path)
+
+            # 1) 创建/复用根空物体（原地更新时严禁销毁根物体，保留其变换与父挂载！）
+            is_new_root = root is None
+            target_root = root
+            if is_new_root:
+                loc = ue.Vector(*doc_copy.location)
+                target_root = output.spawn_empty_actor(
+                    loc, ue.Rotator(pitch=0.0, yaw=0.0, roll=0.0),
+                    actor_label, out_path.removeprefix('/Game/mc/titles/'),
+                )
+                created.append(target_root)
+
+            # 2) 为需要重建的行导入贴图、材质与静态网格资产
+            rebuilt_assets_map = {}   # line_id -> (meshes, gpu_textures, folder)
+            anchor_asset = None
+            for item in prepared:
+                if not item['needs_rebuild']:
+                    continue
+                lid = item['line_id']
+                ahash = item['asset_hash']
+                lfolder = f'{out_path}/L_{lid}_{ahash[:6]}'
+                if ue.EditorAssetLibrary.does_directory_exist(lfolder):
+                    lfolder = tools.create_unique_asset_name(lfolder, '')[0]
+                ue.EditorAssetLibrary.make_directory(lfolder)
+
+                word_mats = {}
+                word_holdout = {}
+                for wa in item['word_atlases']:
+                    wtag = f'W{wa["word_idx"] + 1}_{wa["word_id"][:4]}'
+                    w_cmode = wa.get('bypass_filmic', 'off')
+                    word_holdout[wa['word_idx']] = (w_cmode == 'holdout' and wa['lighting'] != 'lit')
+                    mi_body, mi_out, atlas_tex = output.import_word_materials(
+                        wa['path'], lfolder, wtag,
+                        lighting=wa['lighting'], emissive=wa['emissive'],
+                        bypass_filmic=w_cmode, mode=doc_copy.output_mode,
+                    )
+                    word_mats[wa['word_idx']] = (mi_body, mi_out)
+                    new_assets.extend([atlas_tex.get_path_name(), mi_body.get_path_name()])
+                    if mi_out != mi_body:
+                        new_assets.append(mi_out.get_path_name())
+                    if anchor_asset is None:
+                        anchor_asset = atlas_tex
                 yield
-            textures = output.import_textures(plan['textures'], folder)
-            assets.extend(t.get_path_name() for pair in textures for t in pair)
-            if target not in actors.get_all_level_actors():
+
+                plan = item['plan']
+                meshes = []
+                for m_i, model in enumerate(plan['models'], 1):
+                    m_asset = output.build_static_mesh(model, f'{lfolder}/SM_{m_i:03}', word_mats)
+                    meshes.append(m_asset)
+                    new_assets.append(m_asset.get_path_name())
+                    if anchor_asset is None:
+                        anchor_asset = m_asset
+                    yield
+
+                gpu_texs = output.import_gpu_textures(item['gpu_textures'], lfolder) if item['gpu_textures'] else []
+                new_assets.extend(t.get_path_name() for pair in gpu_texs for t in pair)
+                rebuilt_assets_map[lid] = (meshes, gpu_texs, lfolder, word_holdout)
+
+            if target_root not in actors_sub.get_all_level_actors():
                 raise ValueError('标题根物体已被删除。')
-            result = output.place(plan, meshes, textures, target, actor_label, cls, created)
-            state['path'] = output_path
-            state['rows'][kind] = max(state['rows'].get(kind, 0), row+plan['row_span'])
-            target.tags = [t for t in target.tags if not str(t).startswith(ROOT_TAG)] + [ROOT_TAG+json.dumps(state)]
-            timings.update(import_seconds=perf_counter()-started, characters=plan['character_count'],
-                           unique_meshes=len(meshes), output_actors=len(result['actors']))
-            actors.set_selected_level_actors([target])
-            return dict(result, root=target, asset_path=output_path, line_path=folder, assets=assets, timings=timings)
-        except BaseException as exc:
-            live_actors = actors.get_all_level_actors()
-            for actor in reversed(created):
-                if actor in live_actors:
-                    actors.destroy_actor(actor)
-            if folder is not None and isinstance(exc, Exception):
-                raise RuntimeError(f'{exc}\n本次资产目录：{folder}（已写入资产保留）') from exc
+
+            # 3) 单撤销事务完成全部场景层级更新
+            active_line_ids = {item['line_id'] for item in prepared}
+            all_output_actors = []
+            reused_lines = 0
+            rebuilt_lines = 0
+            total_chars = 0
+
+            with ue.ScopedEditorTransaction('Generate or Update Minecraft Title v3'):
+                # 新输出都创建成功后再替换原有对象。
+                replacements = {}
+                for idx, item in enumerate(prepared):
+                    bl = item['built_line']
+                    lid = item['line_id']
+                    ahash = item['asset_hash']
+                    llabel = _line_label(bl, idx)
+
+                    if not item['needs_rebuild'] and lid in existing_line_actors:
+                        # 复用未改动行，只同步行空物体相对变换（例如其他行变动导致行堆叠微调）
+                        line_actor = existing_line_actors[lid]
+                        output.set_relative_transform(line_actor, bl.line_pivot_cm, bl.line_rotation_deg, bl.line_scale)
+                        if line_actor.get_actor_label() != llabel:
+                            mineprep.set_actor_label(line_actor, llabel, unique=False)
+                        reused_lines += 1
+                        all_output_actors.extend(previous_outputs[lid])
+                        total_chars += sum(1 for w in bl.words for g in w.glyphs if g.get('is_letter'))
+                        continue
+
+                    if lid in existing_line_actors:
+                        line_actor = existing_line_actors[lid]
+                    else:
+                        line_actor = output.spawn_empty_actor(
+                            target_root.get_actor_location(), target_root.get_actor_rotation(),
+                            llabel, target_root.get_folder_path(),
+                            parent=target_root,
+                            rel_loc=bl.line_pivot_cm,
+                            rel_rot=bl.line_rotation_deg,
+                            rel_scale=bl.line_scale,
+                        )
+                        created.append(line_actor)
+
+                    meshes, gpu_texs, _, word_holdout = rebuilt_assets_map[lid]
+                    line_outs = output.place_line_outputs(
+                        item['plan'], meshes, gpu_texs, line_actor, llabel, cls, created,
+                        word_holdout=word_holdout,
+                    )
+                    for actor in line_outs:
+                        actor.tags = [*actor.tags, OUTPUT_TAG + lid]
+                    replacements[lid] = (line_actor, bl, llabel, ahash)
+                    all_output_actors.extend(line_outs)
+                    total_chars += item['plan']['character_count']
+                    rebuilt_lines += 1
+
+                for lid, (line_actor, bl, llabel, ahash) in replacements.items():
+                    for old in previous_outputs.get(lid, ()):
+                        _remove_generated(old, line_actor, actors_sub)
+                    output.set_relative_transform(line_actor, bl.line_pivot_cm, bl.line_rotation_deg, bl.line_scale)
+                    if line_actor.get_actor_label() != llabel:
+                        mineprep.set_actor_label(line_actor, llabel, unique=False)
+                    line_actor.tags = [t for t in line_actor.tags if not str(t).startswith(LINE_TAG_V3)] + [
+                        f'{LINE_TAG_V3}{lid}|{ahash}'
+                    ]
+                for lid in existing_line_actors.keys() - active_line_ids:
+                    for old in previous_outputs[lid]:
+                        _remove_generated(old, target_root, actors_sub)
+                    _remove_generated(existing_line_actors[lid], target_root, actors_sub)
+
+                if not is_new_root and doc_copy.name.strip() and target_root.get_actor_label() != doc_copy.name.strip():
+                    mineprep.set_actor_label(target_root, doc_copy.name.strip())
+                target_root.tags = [t for t in (target_root.tags or ()) if not str(t).startswith(ROOT_TAG_V3)] + [
+                    f'{ROOT_TAG_V3}{tid}|{out_path}'
+                ]
+
+            scene_applied = True
+            state_payload = {
+                'version': document.DOC_VERSION,
+                'title_id': tid,
+                'asset_path': out_path,
+                'doc': doc_copy.to_dict(),
+            }
+            _save_state_record(tid, state_payload, anchor_asset=anchor_asset)
+            actors_sub.set_selected_level_actors([target_root])
+
+            timings['import_seconds'] = perf_counter() - t_imp
+            return {
+                'root': target_root,
+                'title_id': tid,
+                'asset_path': out_path,
+                'output_mode': doc_copy.output_mode,
+                'line_count': len(prepared),
+                'rebuilt_lines': rebuilt_lines,
+                'reused_lines': reused_lines,
+                'character_count': total_chars,
+                'actors': all_output_actors,
+                'assets': new_assets,
+                'render_state': 'pending' if doc_copy.output_mode in ('pcg', 'niagara') else 'ready',
+                'timings': timings,
+            }
+        except BaseException:
+            if root is None or not scene_applied:
+                live = set(actors_sub.get_all_level_actors())
+                for a in reversed(created):
+                    if a in live:
+                        actors_sub.destroy_actor(a)
             raise
         finally:
-            if parent_key is not None:
-                _parents.discard(parent_key)
+            if root_key is not None:
+                _busy_roots.discard(root_key)
 
     return _launch(operation, on_done)
+
+
+def build(doc, *, on_done=None):
+    """根据 TitleDocument 新建一套 UE 标题。"""
+    return _build_or_update(doc, on_done=on_done)
+
+
+def update(target, doc, *, on_done=None):
+    """原地更新整套标题，只重建指纹改变的行，包括受宽度匹配影响的行。"""
+    root, tid, apath = find_root(target)
+    return _build_or_update(doc, root=root, title_id=tid, asset_path=apath, on_done=on_done)
+
+
+def generate(text_or_doc, *, parent=None, options=None, on_done=None):
+    """脚本极简入口：支持传入字符串、TitleDocument、.mctitle 文件路径或字典。"""
+    opts = dict(options or {})
+    if isinstance(text_or_doc, document.TitleDocument):
+        doc = text_or_doc.clone()
+    elif isinstance(text_or_doc, (Path, dict)) or (isinstance(text_or_doc, str) and text_or_doc.lower().endswith('.mctitle')):
+        doc = _load_for_script(text_or_doc)
+    elif isinstance(text_or_doc, str):
+        raw_lines = [ln.strip() for ln in text_or_doc.replace('\r\n', '\n').split('\n') if ln.strip()]
+        if not raw_lines:
+            raise ValueError('请输入标题文字。')
+        font_id = opts.get('font') or sources.DEFAULT_FONT
+        lines = []
+        for idx, txt in enumerate(raw_lines):
+            ltype = opts.get('layout') or ('top' if idx == 0 else ('bottom' if idx == 1 else 'small'))
+            ln = document.make_line(ltype, txt, font=font_id)
+            if idx == 1 and ltype == 'bottom':
+                ln.match_width = lines[0].id
+            lines.append(ln)
+        doc = document.TitleDocument(lines=lines)
+    else:
+        raise TypeError('generate() 需要文字字符串、TitleDocument、.mctitle 路径或字典。')
+
+    for k in ('name', 'height_cm', 'lighting', 'emissive', 'bypass_filmic', 'output_mode'):
+        if k in opts and opts[k] is not None:
+            setattr(doc, k, opts[k])
+    if 'location' in opts and opts['location'] is not None:
+        loc = opts['location']
+        doc.location = (float(loc[0]), float(loc[1]), float(loc[2]))
+
+    if parent is not None:
+        return update(parent, doc, on_done=on_done)
+    return build(doc, on_done=on_done)
 
 
 def cancel_all():

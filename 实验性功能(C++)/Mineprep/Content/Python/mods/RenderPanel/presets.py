@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 from secrets import token_hex
 
+from mineprep import atomic_write
 from . import encoding, schema
 
 # 独立 Python 中仍可使用纯数据存储，不依赖 UE 的 Text 注册。
@@ -110,13 +111,7 @@ def _read(path, key, ids=None):
 
 
 def _write(path, data):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(path.name + '.' + token_hex(4) + '.tmp')
-    try:
-        temporary.write_text(json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False) + '\n', encoding='utf-8')
-        temporary.replace(path)
-    finally:
-        temporary.unlink(missing_ok=True)
+    atomic_write(path, json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False) + '\n')
 
 
 BUILTINS = ('quick_image', 'quick_video', 'video_2k120', 'video_2k120_hdr', 'video_4k60',

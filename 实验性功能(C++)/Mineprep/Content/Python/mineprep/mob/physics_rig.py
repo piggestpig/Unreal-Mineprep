@@ -10,7 +10,7 @@ from mineprep import sequencer_tools as seq
 from mineprep.rig import Rig, _resolve_skm, describe_skeleton
 from mineprep.utils import warn as _warn, world
 from . import rig_spec
-from .rig_assets import load_control_rig
+from .rig_assets import iter_skeletal_body_setups, load_control_rig
 from .rig_spec import BODY_VERSION_TAG, BIPED_LIMBS
 from .face.protocol import FACE_RIG_VERSION_TAG
 
@@ -27,12 +27,11 @@ def _body_collision_map(asset):
             raise RuntimeError(f'无法读取物理资产 {asset.get_path_name()}: {err}')
         return {str(b.bone_name): bool(b.collision_enabled) for b in info.bodies}
     # Fallback when the C++ helper is unavailable: scan instanced subobjects owned by this PA.
-    cls = unreal.load_class(None, '/Script/Engine.SkeletalBodySetup')
     return {
         str(o.get_editor_property('bone_name')): (
             o.get_editor_property('collision_reponse') == unreal.BodyCollisionResponse.BODY_COLLISION_ENABLED
         )
-        for o in unreal.ObjectIterator(cls) if o.get_outer() == asset
+        for o in iter_skeletal_body_setups(asset)
     }
 
 

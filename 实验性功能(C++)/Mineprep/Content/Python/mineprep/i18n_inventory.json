@@ -1750,6 +1750,41 @@
       "zh-Hant-HK": "黑色混凝土粉末",
       "_tags": "👤🟩"
     },
+    "minecraft:black_concrete_slab": {
+      "en": "Black Concrete Slab",
+      "zh": "黑色混凝土台阶",
+      "zh-Hant": "黑色混凝土半磚",
+      "zh-Hant-HK": "黑色混凝土半磚",
+      "_tags": "👤🟩"
+    },
+    "minecraft:black_concrete_slab_top": {
+      "en": "Black Concrete Slab [Top]",
+      "zh": "黑色混凝土台阶 [顶部]",
+      "zh-Hant": "黑色混凝土半磚 [頂部]",
+      "zh-Hant-HK": "黑色混凝土半磚 [頂部]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:black_concrete_stairs": {
+      "en": "Black Concrete Stairs",
+      "zh": "黑色混凝土楼梯",
+      "zh-Hant": "黑色混凝土階梯",
+      "zh-Hant-HK": "黑色混凝土樓梯",
+      "_tags": "👤🟩"
+    },
+    "minecraft:black_concrete_stairs_inner": {
+      "en": "Black Concrete Stairs [Inner]",
+      "zh": "黑色混凝土楼梯 [内角]",
+      "zh-Hant": "黑色混凝土階梯 [內角]",
+      "zh-Hant-HK": "黑色混凝土樓梯 [內角]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:black_concrete_stairs_outer": {
+      "en": "Black Concrete Stairs [Outer]",
+      "zh": "黑色混凝土楼梯 [外角]",
+      "zh-Hant": "黑色混凝土階梯 [外角]",
+      "zh-Hant-HK": "黑色混凝土樓梯 [外角]",
+      "_tags": "👤🟩"
+    },
     "minecraft:black_glazed_terracotta": {
       "en": "Black Glazed Terracotta",
       "zh": "黑色带釉陶瓦",
@@ -1818,6 +1853,41 @@
       "zh": "黑色羊毛",
       "zh-Hant": "黑色羊毛",
       "zh-Hant-HK": "黑色羊毛",
+      "_tags": "👤🟩"
+    },
+    "minecraft:black_wool_slab": {
+      "en": "Black Wool Slab",
+      "zh": "黑色羊毛台阶",
+      "zh-Hant": "黑色羊毛半磚",
+      "zh-Hant-HK": "黑色羊毛半磚",
+      "_tags": "👤🟩"
+    },
+    "minecraft:black_wool_slab_top": {
+      "en": "Black Wool Slab [Top]",
+      "zh": "黑色羊毛台阶 [顶部]",
+      "zh-Hant": "黑色羊毛半磚 [頂部]",
+      "zh-Hant-HK": "黑色羊毛半磚 [頂部]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:black_wool_stairs": {
+      "en": "Black Wool Stairs",
+      "zh": "黑色羊毛楼梯",
+      "zh-Hant": "黑色羊毛階梯",
+      "zh-Hant-HK": "黑色羊毛樓梯",
+      "_tags": "👤🟩"
+    },
+    "minecraft:black_wool_stairs_inner": {
+      "en": "Black Wool Stairs [Inner]",
+      "zh": "黑色羊毛楼梯 [内角]",
+      "zh-Hant": "黑色羊毛階梯 [內角]",
+      "zh-Hant-HK": "黑色羊毛樓梯 [內角]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:black_wool_stairs_outer": {
+      "en": "Black Wool Stairs [Outer]",
+      "zh": "黑色羊毛楼梯 [外角]",
+      "zh-Hant": "黑色羊毛階梯 [外角]",
+      "zh-Hant-HK": "黑色羊毛樓梯 [外角]",
       "_tags": "👤🟩"
     },
     "minecraft:blackstone": {
@@ -2016,6 +2086,41 @@
       "zh-Hant-HK": "藍色混凝土粉末",
       "_tags": "👤🟩"
     },
+    "minecraft:blue_concrete_slab": {
+      "en": "Blue Concrete Slab",
+      "zh": "蓝色混凝土台阶",
+      "zh-Hant": "藍色混凝土半磚",
+      "zh-Hant-HK": "藍色混凝土半磚",
+      "_tags": "👤🟩"
+    },
+    "minecraft:blue_concrete_slab_top": {
+      "en": "Blue Concrete Slab [Top]",
+      "zh": "蓝色混凝土台阶 [顶部]",
+      "zh-Hant": "藍色混凝土半磚 [頂部]",
+      "zh-Hant-HK": "藍色混凝土半磚 [頂部]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:blue_concrete_stairs": {
+      "en": "Blue Concrete Stairs",
+      "zh": "蓝色混凝土楼梯",
+      "zh-Hant": "藍色混凝土階梯",
+      "zh-Hant-HK": "藍色混凝土樓梯",
+      "_tags": "👤🟩"
+    },
+    "minecraft:blue_concrete_stairs_inner": {
+      "en": "Blue Concrete Stairs [Inner]",
+      "zh": "蓝色混凝土楼梯 [内角]",
+      "zh-Hant": "藍色混凝土階梯 [內角]",
+      "zh-Hant-HK": "藍色混凝土樓梯 [內角]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:blue_concrete_stairs_outer": {
+      "en": "Blue Concrete Stairs [Outer]",
+      "zh": "蓝色混凝土楼梯 [外角]",
+      "zh-Hant": "藍色混凝土階梯 [外角]",
+      "zh-Hant-HK": "藍色混凝土樓梯 [外角]",
+      "_tags": "👤🟩"
+    },
     "minecraft:blue_glazed_terracotta": {
       "en": "Blue Glazed Terracotta",
       "zh": "蓝色带釉陶瓦",
@@ -2098,6 +2203,41 @@
       "zh": "蓝色羊毛",
       "zh-Hant": "藍色羊毛",
       "zh-Hant-HK": "藍色羊毛",
+      "_tags": "👤🟩"
+    },
+    "minecraft:blue_wool_slab": {
+      "en": "Blue Wool Slab",
+      "zh": "蓝色羊毛台阶",
+      "zh-Hant": "藍色羊毛半磚",
+      "zh-Hant-HK": "藍色羊毛半磚",
+      "_tags": "👤🟩"
+    },
+    "minecraft:blue_wool_slab_top": {
+      "en": "Blue Wool Slab [Top]",
+      "zh": "蓝色羊毛台阶 [顶部]",
+      "zh-Hant": "藍色羊毛半磚 [頂部]",
+      "zh-Hant-HK": "藍色羊毛半磚 [頂部]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:blue_wool_stairs": {
+      "en": "Blue Wool Stairs",
+      "zh": "蓝色羊毛楼梯",
+      "zh-Hant": "藍色羊毛階梯",
+      "zh-Hant-HK": "藍色羊毛樓梯",
+      "_tags": "👤🟩"
+    },
+    "minecraft:blue_wool_stairs_inner": {
+      "en": "Blue Wool Stairs [Inner]",
+      "zh": "蓝色羊毛楼梯 [内角]",
+      "zh-Hant": "藍色羊毛階梯 [內角]",
+      "zh-Hant-HK": "藍色羊毛樓梯 [內角]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:blue_wool_stairs_outer": {
+      "en": "Blue Wool Stairs [Outer]",
+      "zh": "蓝色羊毛楼梯 [外角]",
+      "zh-Hant": "藍色羊毛階梯 [外角]",
+      "zh-Hant-HK": "藍色羊毛樓梯 [外角]",
       "_tags": "👤🟩"
     },
     "minecraft:bone_block": {
@@ -2261,6 +2401,34 @@
       "zh-Hant-HK": "紅磚",
       "_tags": "👤🟩"
     },
+    "minecraft:brittle_ice_0": {
+      "en": "Brittle Ice [0]",
+      "zh": "脆冰 [0]",
+      "zh-Hant": "脆冰 [0]",
+      "zh-Hant-HK": "脆冰 [0]",
+      "_tags": "🟩🌊"
+    },
+    "minecraft:brittle_ice_1": {
+      "en": "Brittle Ice [1]",
+      "zh": "脆冰 [1]",
+      "zh-Hant": "脆冰 [1]",
+      "zh-Hant-HK": "脆冰 [1]",
+      "_tags": "🟩🌊"
+    },
+    "minecraft:brittle_ice_2": {
+      "en": "Brittle Ice [2]",
+      "zh": "脆冰 [2]",
+      "zh-Hant": "脆冰 [2]",
+      "zh-Hant-HK": "脆冰 [2]",
+      "_tags": "🟩🌊"
+    },
+    "minecraft:brittle_ice_3": {
+      "en": "Brittle Ice [3]",
+      "zh": "脆冰 [3]",
+      "zh-Hant": "脆冰 [3]",
+      "zh-Hant-HK": "脆冰 [3]",
+      "_tags": "🟩🌊"
+    },
     "minecraft:brown_bed_foot": {
       "en": "Brown Bed [Foot]",
       "zh": "棕色床 [尾]",
@@ -2366,6 +2534,41 @@
       "zh-Hant-HK": "啡色混凝土粉末",
       "_tags": "👤🟩"
     },
+    "minecraft:brown_concrete_slab": {
+      "en": "Brown Concrete Slab",
+      "zh": "棕色混凝土台阶",
+      "zh-Hant": "棕色混凝土半磚",
+      "zh-Hant-HK": "啡色混凝土半磚",
+      "_tags": "👤🟩"
+    },
+    "minecraft:brown_concrete_slab_top": {
+      "en": "Brown Concrete Slab [Top]",
+      "zh": "棕色混凝土台阶 [顶部]",
+      "zh-Hant": "棕色混凝土半磚 [頂部]",
+      "zh-Hant-HK": "啡色混凝土半磚 [頂部]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:brown_concrete_stairs": {
+      "en": "Brown Concrete Stairs",
+      "zh": "棕色混凝土楼梯",
+      "zh-Hant": "棕色混凝土階梯",
+      "zh-Hant-HK": "啡色混凝土樓梯",
+      "_tags": "👤🟩"
+    },
+    "minecraft:brown_concrete_stairs_inner": {
+      "en": "Brown Concrete Stairs [Inner]",
+      "zh": "棕色混凝土楼梯 [内角]",
+      "zh-Hant": "棕色混凝土階梯 [內角]",
+      "zh-Hant-HK": "啡色混凝土樓梯 [內角]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:brown_concrete_stairs_outer": {
+      "en": "Brown Concrete Stairs [Outer]",
+      "zh": "棕色混凝土楼梯 [外角]",
+      "zh-Hant": "棕色混凝土階梯 [外角]",
+      "zh-Hant-HK": "啡色混凝土樓梯 [外角]",
+      "_tags": "👤🟩"
+    },
     "minecraft:brown_glazed_terracotta": {
       "en": "Brown Glazed Terracotta",
       "zh": "棕色带釉陶瓦",
@@ -2455,6 +2658,41 @@
       "zh": "棕色羊毛",
       "zh-Hant": "棕色羊毛",
       "zh-Hant-HK": "啡色羊毛",
+      "_tags": "👤🟩"
+    },
+    "minecraft:brown_wool_slab": {
+      "en": "Brown Wool Slab",
+      "zh": "棕色羊毛台阶",
+      "zh-Hant": "棕色羊毛半磚",
+      "zh-Hant-HK": "啡色羊毛半磚",
+      "_tags": "👤🟩"
+    },
+    "minecraft:brown_wool_slab_top": {
+      "en": "Brown Wool Slab [Top]",
+      "zh": "棕色羊毛台阶 [顶部]",
+      "zh-Hant": "棕色羊毛半磚 [頂部]",
+      "zh-Hant-HK": "啡色羊毛半磚 [頂部]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:brown_wool_stairs": {
+      "en": "Brown Wool Stairs",
+      "zh": "棕色羊毛楼梯",
+      "zh-Hant": "棕色羊毛階梯",
+      "zh-Hant-HK": "啡色羊毛樓梯",
+      "_tags": "👤🟩"
+    },
+    "minecraft:brown_wool_stairs_inner": {
+      "en": "Brown Wool Stairs [Inner]",
+      "zh": "棕色羊毛楼梯 [内角]",
+      "zh-Hant": "棕色羊毛階梯 [內角]",
+      "zh-Hant-HK": "啡色羊毛樓梯 [內角]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:brown_wool_stairs_outer": {
+      "en": "Brown Wool Stairs [Outer]",
+      "zh": "棕色羊毛楼梯 [外角]",
+      "zh-Hant": "棕色羊毛階梯 [外角]",
+      "zh-Hant-HK": "啡色羊毛樓梯 [外角]",
       "_tags": "👤🟩"
     },
     "minecraft:bubble_coral": {
@@ -2589,6 +2827,83 @@
       "zh-Hant": "方解石",
       "zh-Hant-HK": "方解石",
       "_tags": "🟩"
+    },
+    "minecraft:calcite_pillar": {
+      "en": "Calcite Pillar",
+      "zh": "方解石柱",
+      "zh-Hant": "方解石柱",
+      "zh-Hant-HK": "方解石柱",
+      "_tags": "👤🟩"
+    },
+    "minecraft:calcite_pillar_horizontal": {
+      "en": "Calcite Pillar [Horizontal]",
+      "zh": "方解石柱 [水平]",
+      "zh-Hant": "方解石柱 [水平]",
+      "zh-Hant-HK": "方解石柱 [水平]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:calcite_slab": {
+      "en": "Calcite Slab",
+      "zh": "方解石台阶",
+      "zh-Hant": "方解石半磚",
+      "zh-Hant-HK": "方解石半磚",
+      "_tags": "👤🟩"
+    },
+    "minecraft:calcite_slab_top": {
+      "en": "Calcite Slab [Top]",
+      "zh": "方解石台阶 [顶部]",
+      "zh-Hant": "方解石半磚 [頂部]",
+      "zh-Hant-HK": "方解石半磚 [頂部]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:calcite_stairs": {
+      "en": "Calcite Stairs",
+      "zh": "方解石楼梯",
+      "zh-Hant": "方解石階梯",
+      "zh-Hant-HK": "方解石樓梯",
+      "_tags": "👤🟩"
+    },
+    "minecraft:calcite_stairs_inner": {
+      "en": "Calcite Stairs [Inner]",
+      "zh": "方解石楼梯 [内角]",
+      "zh-Hant": "方解石階梯 [內角]",
+      "zh-Hant-HK": "方解石樓梯 [內角]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:calcite_stairs_outer": {
+      "en": "Calcite Stairs [Outer]",
+      "zh": "方解石楼梯 [外角]",
+      "zh-Hant": "方解石階梯 [外角]",
+      "zh-Hant-HK": "方解石樓梯 [外角]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:calcite_wall_inventory": {
+      "en": "Calcite Wall [Inventory]",
+      "zh": "方解石墙 [物品栏]",
+      "zh-Hant": "方解石牆 [物品欄]",
+      "zh-Hant-HK": "方解石牆 [物品欄]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:calcite_wall_post": {
+      "en": "Calcite Wall [Post]",
+      "zh": "方解石墙 [柱]",
+      "zh-Hant": "方解石牆 [柱]",
+      "zh-Hant-HK": "方解石牆 [柱]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:calcite_wall_side": {
+      "en": "Calcite Wall [Side]",
+      "zh": "方解石墙 [边]",
+      "zh-Hant": "方解石牆 [邊]",
+      "zh-Hant-HK": "方解石牆 [邊]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:calcite_wall_side_tall": {
+      "en": "Calcite Wall [Side Tall]",
+      "zh": "方解石墙 [边高]",
+      "zh-Hant": "方解石牆 [邊高]",
+      "zh-Hant-HK": "方解石牆 [邊高]",
+      "_tags": "👤🟩"
     },
     "minecraft:calibrated_sculk_sensor": {
       "en": "Calibrated Sculk Sensor",
@@ -3332,6 +3647,13 @@
       "zh-Hant-HK": "浮雕地獄磚",
       "_tags": "👤🟥"
     },
+    "minecraft:chiseled_packed_ice": {
+      "en": "Chiseled Packed Ice",
+      "zh": "雕纹浮冰",
+      "zh-Hant": "浮雕積冰",
+      "zh-Hant-HK": "浮雕冰磚",
+      "_tags": "👤🟩🌊"
+    },
     "minecraft:chiseled_polished_blackstone": {
       "en": "Chiseled Polished Blackstone",
       "zh": "雕纹磨制黑石",
@@ -3366,6 +3688,13 @@
       "zh-Hant": "浮雕砂岩",
       "zh-Hant-HK": "浮雕砂巖",
       "_tags": "👤🟩"
+    },
+    "minecraft:chiseled_soulshale": {
+      "en": "Chiseled Soulshale",
+      "zh": "雕纹灵魂页岩",
+      "zh-Hant": "浮雕靈魂頁岩",
+      "zh-Hant-HK": "浮雕靈魂頁巖",
+      "_tags": "👤🟥"
     },
     "minecraft:chiseled_stone_bricks": {
       "en": "Chiseled Stone Bricks",
@@ -5019,6 +5348,41 @@
       "zh-Hant-HK": "青藍色混凝土粉末",
       "_tags": "👤🟩"
     },
+    "minecraft:cyan_concrete_slab": {
+      "en": "Cyan Concrete Slab",
+      "zh": "青色混凝土台阶",
+      "zh-Hant": "青色混凝土半磚",
+      "zh-Hant-HK": "青藍色混凝土半磚",
+      "_tags": "👤🟩"
+    },
+    "minecraft:cyan_concrete_slab_top": {
+      "en": "Cyan Concrete Slab [Top]",
+      "zh": "青色混凝土台阶 [顶部]",
+      "zh-Hant": "青色混凝土半磚 [頂部]",
+      "zh-Hant-HK": "青藍色混凝土半磚 [頂部]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:cyan_concrete_stairs": {
+      "en": "Cyan Concrete Stairs",
+      "zh": "青色混凝土楼梯",
+      "zh-Hant": "青色混凝土階梯",
+      "zh-Hant-HK": "青藍色混凝土樓梯",
+      "_tags": "👤🟩"
+    },
+    "minecraft:cyan_concrete_stairs_inner": {
+      "en": "Cyan Concrete Stairs [Inner]",
+      "zh": "青色混凝土楼梯 [内角]",
+      "zh-Hant": "青色混凝土階梯 [內角]",
+      "zh-Hant-HK": "青藍色混凝土樓梯 [內角]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:cyan_concrete_stairs_outer": {
+      "en": "Cyan Concrete Stairs [Outer]",
+      "zh": "青色混凝土楼梯 [外角]",
+      "zh-Hant": "青色混凝土階梯 [外角]",
+      "zh-Hant-HK": "青藍色混凝土樓梯 [外角]",
+      "_tags": "👤🟩"
+    },
     "minecraft:cyan_glazed_terracotta": {
       "en": "Cyan Glazed Terracotta",
       "zh": "青色带釉陶瓦",
@@ -5087,6 +5451,41 @@
       "zh": "青色羊毛",
       "zh-Hant": "青色羊毛",
       "zh-Hant-HK": "青藍色羊毛",
+      "_tags": "👤🟩"
+    },
+    "minecraft:cyan_wool_slab": {
+      "en": "Cyan Wool Slab",
+      "zh": "青色羊毛台阶",
+      "zh-Hant": "青色羊毛半磚",
+      "zh-Hant-HK": "青藍色羊毛半磚",
+      "_tags": "👤🟩"
+    },
+    "minecraft:cyan_wool_slab_top": {
+      "en": "Cyan Wool Slab [Top]",
+      "zh": "青色羊毛台阶 [顶部]",
+      "zh-Hant": "青色羊毛半磚 [頂部]",
+      "zh-Hant-HK": "青藍色羊毛半磚 [頂部]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:cyan_wool_stairs": {
+      "en": "Cyan Wool Stairs",
+      "zh": "青色羊毛楼梯",
+      "zh-Hant": "青色羊毛階梯",
+      "zh-Hant-HK": "青藍色羊毛樓梯",
+      "_tags": "👤🟩"
+    },
+    "minecraft:cyan_wool_stairs_inner": {
+      "en": "Cyan Wool Stairs [Inner]",
+      "zh": "青色羊毛楼梯 [内角]",
+      "zh-Hant": "青色羊毛階梯 [內角]",
+      "zh-Hant-HK": "青藍色羊毛樓梯 [內角]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:cyan_wool_stairs_outer": {
+      "en": "Cyan Wool Stairs [Outer]",
+      "zh": "青色羊毛楼梯 [外角]",
+      "zh-Hant": "青色羊毛階梯 [外角]",
+      "zh-Hant-HK": "青藍色羊毛樓梯 [外角]",
       "_tags": "👤🟩"
     },
     "minecraft:damaged_anvil": {
@@ -7182,6 +7581,41 @@
       "zh-Hant-HK": "灰色混凝土粉末",
       "_tags": "👤🟩"
     },
+    "minecraft:gray_concrete_slab": {
+      "en": "Gray Concrete Slab",
+      "zh": "灰色混凝土台阶",
+      "zh-Hant": "灰色混凝土半磚",
+      "zh-Hant-HK": "灰色混凝土半磚",
+      "_tags": "👤🟩"
+    },
+    "minecraft:gray_concrete_slab_top": {
+      "en": "Gray Concrete Slab [Top]",
+      "zh": "灰色混凝土台阶 [顶部]",
+      "zh-Hant": "灰色混凝土半磚 [頂部]",
+      "zh-Hant-HK": "灰色混凝土半磚 [頂部]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:gray_concrete_stairs": {
+      "en": "Gray Concrete Stairs",
+      "zh": "灰色混凝土楼梯",
+      "zh-Hant": "灰色混凝土階梯",
+      "zh-Hant-HK": "灰色混凝土樓梯",
+      "_tags": "👤🟩"
+    },
+    "minecraft:gray_concrete_stairs_inner": {
+      "en": "Gray Concrete Stairs [Inner]",
+      "zh": "灰色混凝土楼梯 [内角]",
+      "zh-Hant": "灰色混凝土階梯 [內角]",
+      "zh-Hant-HK": "灰色混凝土樓梯 [內角]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:gray_concrete_stairs_outer": {
+      "en": "Gray Concrete Stairs [Outer]",
+      "zh": "灰色混凝土楼梯 [外角]",
+      "zh-Hant": "灰色混凝土階梯 [外角]",
+      "zh-Hant-HK": "灰色混凝土樓梯 [外角]",
+      "_tags": "👤🟩"
+    },
     "minecraft:gray_glazed_terracotta": {
       "en": "Gray Glazed Terracotta",
       "zh": "灰色带釉陶瓦",
@@ -7250,6 +7684,41 @@
       "zh": "灰色羊毛",
       "zh-Hant": "灰色羊毛",
       "zh-Hant-HK": "灰色羊毛",
+      "_tags": "👤🟩"
+    },
+    "minecraft:gray_wool_slab": {
+      "en": "Gray Wool Slab",
+      "zh": "灰色羊毛台阶",
+      "zh-Hant": "灰色羊毛半磚",
+      "zh-Hant-HK": "灰色羊毛半磚",
+      "_tags": "👤🟩"
+    },
+    "minecraft:gray_wool_slab_top": {
+      "en": "Gray Wool Slab [Top]",
+      "zh": "灰色羊毛台阶 [顶部]",
+      "zh-Hant": "灰色羊毛半磚 [頂部]",
+      "zh-Hant-HK": "灰色羊毛半磚 [頂部]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:gray_wool_stairs": {
+      "en": "Gray Wool Stairs",
+      "zh": "灰色羊毛楼梯",
+      "zh-Hant": "灰色羊毛階梯",
+      "zh-Hant-HK": "灰色羊毛樓梯",
+      "_tags": "👤🟩"
+    },
+    "minecraft:gray_wool_stairs_inner": {
+      "en": "Gray Wool Stairs [Inner]",
+      "zh": "灰色羊毛楼梯 [内角]",
+      "zh-Hant": "灰色羊毛階梯 [內角]",
+      "zh-Hant-HK": "灰色羊毛樓梯 [內角]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:gray_wool_stairs_outer": {
+      "en": "Gray Wool Stairs [Outer]",
+      "zh": "灰色羊毛楼梯 [外角]",
+      "zh-Hant": "灰色羊毛階梯 [外角]",
+      "zh-Hant-HK": "灰色羊毛樓梯 [外角]",
       "_tags": "👤🟩"
     },
     "minecraft:green_bed_foot": {
@@ -7357,6 +7826,41 @@
       "zh-Hant-HK": "綠色混凝土粉末",
       "_tags": "👤🟩"
     },
+    "minecraft:green_concrete_slab": {
+      "en": "Green Concrete Slab",
+      "zh": "绿色混凝土台阶",
+      "zh-Hant": "綠色混凝土半磚",
+      "zh-Hant-HK": "綠色混凝土半磚",
+      "_tags": "👤🟩"
+    },
+    "minecraft:green_concrete_slab_top": {
+      "en": "Green Concrete Slab [Top]",
+      "zh": "绿色混凝土台阶 [顶部]",
+      "zh-Hant": "綠色混凝土半磚 [頂部]",
+      "zh-Hant-HK": "綠色混凝土半磚 [頂部]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:green_concrete_stairs": {
+      "en": "Green Concrete Stairs",
+      "zh": "绿色混凝土楼梯",
+      "zh-Hant": "綠色混凝土階梯",
+      "zh-Hant-HK": "綠色混凝土樓梯",
+      "_tags": "👤🟩"
+    },
+    "minecraft:green_concrete_stairs_inner": {
+      "en": "Green Concrete Stairs [Inner]",
+      "zh": "绿色混凝土楼梯 [内角]",
+      "zh-Hant": "綠色混凝土階梯 [內角]",
+      "zh-Hant-HK": "綠色混凝土樓梯 [內角]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:green_concrete_stairs_outer": {
+      "en": "Green Concrete Stairs [Outer]",
+      "zh": "绿色混凝土楼梯 [外角]",
+      "zh-Hant": "綠色混凝土階梯 [外角]",
+      "zh-Hant-HK": "綠色混凝土樓梯 [外角]",
+      "_tags": "👤🟩"
+    },
     "minecraft:green_glazed_terracotta": {
       "en": "Green Glazed Terracotta",
       "zh": "绿色带釉陶瓦",
@@ -7425,6 +7929,41 @@
       "zh": "绿色羊毛",
       "zh-Hant": "綠色羊毛",
       "zh-Hant-HK": "綠色羊毛",
+      "_tags": "👤🟩"
+    },
+    "minecraft:green_wool_slab": {
+      "en": "Green Wool Slab",
+      "zh": "绿色羊毛台阶",
+      "zh-Hant": "綠色羊毛半磚",
+      "zh-Hant-HK": "綠色羊毛半磚",
+      "_tags": "👤🟩"
+    },
+    "minecraft:green_wool_slab_top": {
+      "en": "Green Wool Slab [Top]",
+      "zh": "绿色羊毛台阶 [顶部]",
+      "zh-Hant": "綠色羊毛半磚 [頂部]",
+      "zh-Hant-HK": "綠色羊毛半磚 [頂部]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:green_wool_stairs": {
+      "en": "Green Wool Stairs",
+      "zh": "绿色羊毛楼梯",
+      "zh-Hant": "綠色羊毛階梯",
+      "zh-Hant-HK": "綠色羊毛樓梯",
+      "_tags": "👤🟩"
+    },
+    "minecraft:green_wool_stairs_inner": {
+      "en": "Green Wool Stairs [Inner]",
+      "zh": "绿色羊毛楼梯 [内角]",
+      "zh-Hant": "綠色羊毛階梯 [內角]",
+      "zh-Hant-HK": "綠色羊毛樓梯 [內角]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:green_wool_stairs_outer": {
+      "en": "Green Wool Stairs [Outer]",
+      "zh": "绿色羊毛楼梯 [外角]",
+      "zh-Hant": "綠色羊毛階梯 [外角]",
+      "zh-Hant-HK": "綠色羊毛樓梯 [外角]",
       "_tags": "👤🟩"
     },
     "minecraft:grindstone": {
@@ -7537,6 +8076,83 @@
       "zh": "冰",
       "zh-Hant": "冰",
       "zh-Hant-HK": "冰",
+      "_tags": "🟩🌊"
+    },
+    "minecraft:ice_crystal": {
+      "en": "Ice Crystal",
+      "zh": "冰晶",
+      "zh-Hant": "冰晶",
+      "zh-Hant-HK": "冰晶",
+      "_tags": "🟩🌊💡"
+    },
+    "minecraft:icicle_base": {
+      "en": "Icicle [Base]",
+      "zh": "冰锥 [基部]",
+      "zh-Hant": "冰錐 [基部]",
+      "zh-Hant-HK": "冰柱 [基部]",
+      "_tags": "🟩🌊"
+    },
+    "minecraft:icicle_base_base": {
+      "en": "Icicle [Base Base]",
+      "zh": "冰锥 [基部基部]",
+      "zh-Hant": "冰錐 [基部基部]",
+      "zh-Hant-HK": "冰柱 [基部基部]",
+      "_tags": "🟩🌊"
+    },
+    "minecraft:icicle_base_frustum": {
+      "en": "Icicle [Base Frustum]",
+      "zh": "冰锥 [基部锥体]",
+      "zh-Hant": "冰錐 [基部錐體]",
+      "zh-Hant-HK": "冰柱 [基部錐體]",
+      "_tags": "🟩🌊"
+    },
+    "minecraft:icicle_base_middle": {
+      "en": "Icicle [Base Middle]",
+      "zh": "冰锥 [基部中段]",
+      "zh-Hant": "冰錐 [基部中段]",
+      "zh-Hant-HK": "冰柱 [基部中段]",
+      "_tags": "🟩🌊"
+    },
+    "minecraft:icicle_base_tip": {
+      "en": "Icicle [Base Tip]",
+      "zh": "冰锥 [基部尖端]",
+      "zh-Hant": "冰錐 [基部尖端]",
+      "zh-Hant-HK": "冰柱 [基部尖端]",
+      "_tags": "🟩🌊"
+    },
+    "minecraft:icicle_base_tip_merge": {
+      "en": "Icicle [Base Tip Merge]",
+      "zh": "冰锥 [基部尖端合并]",
+      "zh-Hant": "冰錐 [基部尖端合併]",
+      "zh-Hant-HK": "冰柱 [基部尖端合併]",
+      "_tags": "🟩🌊"
+    },
+    "minecraft:icicle_frustum": {
+      "en": "Icicle [Frustum]",
+      "zh": "冰锥 [锥体]",
+      "zh-Hant": "冰錐 [錐體]",
+      "zh-Hant-HK": "冰柱 [錐體]",
+      "_tags": "🟩🌊"
+    },
+    "minecraft:icicle_middle": {
+      "en": "Icicle [Middle]",
+      "zh": "冰锥 [中段]",
+      "zh-Hant": "冰錐 [中段]",
+      "zh-Hant-HK": "冰柱 [中段]",
+      "_tags": "🟩🌊"
+    },
+    "minecraft:icicle_tip": {
+      "en": "Icicle [Tip]",
+      "zh": "冰锥 [尖端]",
+      "zh-Hant": "冰錐 [尖端]",
+      "zh-Hant-HK": "冰柱 [尖端]",
+      "_tags": "🟩🌊"
+    },
+    "minecraft:icicle_tip_merge": {
+      "en": "Icicle [Tip Merge]",
+      "zh": "冰锥 [尖端合并]",
+      "zh-Hant": "冰錐 [尖端合併]",
+      "zh-Hant-HK": "冰柱 [尖端合併]",
       "_tags": "🟩🌊"
     },
     "minecraft:inner_stairs": {
@@ -8463,6 +9079,41 @@
       "zh-Hant-HK": "淺藍色混凝土粉末",
       "_tags": "👤🟩💡"
     },
+    "minecraft:light_blue_concrete_slab": {
+      "en": "Light Blue Concrete Slab",
+      "zh": "淡蓝色混凝土台阶",
+      "zh-Hant": "淺藍色混凝土半磚",
+      "zh-Hant-HK": "淺藍色混凝土半磚",
+      "_tags": "👤🟩"
+    },
+    "minecraft:light_blue_concrete_slab_top": {
+      "en": "Light Blue Concrete Slab [Top]",
+      "zh": "淡蓝色混凝土台阶 [顶部]",
+      "zh-Hant": "淺藍色混凝土半磚 [頂部]",
+      "zh-Hant-HK": "淺藍色混凝土半磚 [頂部]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:light_blue_concrete_stairs": {
+      "en": "Light Blue Concrete Stairs",
+      "zh": "淡蓝色混凝土楼梯",
+      "zh-Hant": "淺藍色混凝土階梯",
+      "zh-Hant-HK": "淺藍色混凝土樓梯",
+      "_tags": "👤🟩"
+    },
+    "minecraft:light_blue_concrete_stairs_inner": {
+      "en": "Light Blue Concrete Stairs [Inner]",
+      "zh": "淡蓝色混凝土楼梯 [内角]",
+      "zh-Hant": "淺藍色混凝土階梯 [內角]",
+      "zh-Hant-HK": "淺藍色混凝土樓梯 [內角]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:light_blue_concrete_stairs_outer": {
+      "en": "Light Blue Concrete Stairs [Outer]",
+      "zh": "淡蓝色混凝土楼梯 [外角]",
+      "zh-Hant": "淺藍色混凝土階梯 [外角]",
+      "zh-Hant-HK": "淺藍色混凝土樓梯 [外角]",
+      "_tags": "👤🟩"
+    },
     "minecraft:light_blue_glazed_terracotta": {
       "en": "Light Blue Glazed Terracotta",
       "zh": "淡蓝色带釉陶瓦",
@@ -8532,6 +9183,41 @@
       "zh-Hant": "淺藍色羊毛",
       "zh-Hant-HK": "淺藍色羊毛",
       "_tags": "👤🟩💡"
+    },
+    "minecraft:light_blue_wool_slab": {
+      "en": "Light Blue Wool Slab",
+      "zh": "淡蓝色羊毛台阶",
+      "zh-Hant": "淺藍色羊毛半磚",
+      "zh-Hant-HK": "淺藍色羊毛半磚",
+      "_tags": "👤🟩"
+    },
+    "minecraft:light_blue_wool_slab_top": {
+      "en": "Light Blue Wool Slab [Top]",
+      "zh": "淡蓝色羊毛台阶 [顶部]",
+      "zh-Hant": "淺藍色羊毛半磚 [頂部]",
+      "zh-Hant-HK": "淺藍色羊毛半磚 [頂部]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:light_blue_wool_stairs": {
+      "en": "Light Blue Wool Stairs",
+      "zh": "淡蓝色羊毛楼梯",
+      "zh-Hant": "淺藍色羊毛階梯",
+      "zh-Hant-HK": "淺藍色羊毛樓梯",
+      "_tags": "👤🟩"
+    },
+    "minecraft:light_blue_wool_stairs_inner": {
+      "en": "Light Blue Wool Stairs [Inner]",
+      "zh": "淡蓝色羊毛楼梯 [内角]",
+      "zh-Hant": "淺藍色羊毛階梯 [內角]",
+      "zh-Hant-HK": "淺藍色羊毛樓梯 [內角]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:light_blue_wool_stairs_outer": {
+      "en": "Light Blue Wool Stairs [Outer]",
+      "zh": "淡蓝色羊毛楼梯 [外角]",
+      "zh-Hant": "淺藍色羊毛階梯 [外角]",
+      "zh-Hant-HK": "淺藍色羊毛樓梯 [外角]",
+      "_tags": "👤🟩"
     },
     "minecraft:light_gray_bed_foot": {
       "en": "Light Gray Bed [Foot]",
@@ -8638,6 +9324,41 @@
       "zh-Hant-HK": "淺灰色混凝土粉末",
       "_tags": "👤🟩💡"
     },
+    "minecraft:light_gray_concrete_slab": {
+      "en": "Light Gray Concrete Slab",
+      "zh": "淡灰色混凝土台阶",
+      "zh-Hant": "淺灰色混凝土半磚",
+      "zh-Hant-HK": "淺灰色混凝土半磚",
+      "_tags": "👤🟩"
+    },
+    "minecraft:light_gray_concrete_slab_top": {
+      "en": "Light Gray Concrete Slab [Top]",
+      "zh": "淡灰色混凝土台阶 [顶部]",
+      "zh-Hant": "淺灰色混凝土半磚 [頂部]",
+      "zh-Hant-HK": "淺灰色混凝土半磚 [頂部]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:light_gray_concrete_stairs": {
+      "en": "Light Gray Concrete Stairs",
+      "zh": "淡灰色混凝土楼梯",
+      "zh-Hant": "淺灰色混凝土階梯",
+      "zh-Hant-HK": "淺灰色混凝土樓梯",
+      "_tags": "👤🟩"
+    },
+    "minecraft:light_gray_concrete_stairs_inner": {
+      "en": "Light Gray Concrete Stairs [Inner]",
+      "zh": "淡灰色混凝土楼梯 [内角]",
+      "zh-Hant": "淺灰色混凝土階梯 [內角]",
+      "zh-Hant-HK": "淺灰色混凝土樓梯 [內角]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:light_gray_concrete_stairs_outer": {
+      "en": "Light Gray Concrete Stairs [Outer]",
+      "zh": "淡灰色混凝土楼梯 [外角]",
+      "zh-Hant": "淺灰色混凝土階梯 [外角]",
+      "zh-Hant-HK": "淺灰色混凝土樓梯 [外角]",
+      "_tags": "👤🟩"
+    },
     "minecraft:light_gray_glazed_terracotta": {
       "en": "Light Gray Glazed Terracotta",
       "zh": "淡灰色带釉陶瓦",
@@ -8707,6 +9428,41 @@
       "zh-Hant": "淺灰色羊毛",
       "zh-Hant-HK": "淺灰色羊毛",
       "_tags": "👤🟩💡"
+    },
+    "minecraft:light_gray_wool_slab": {
+      "en": "Light Gray Wool Slab",
+      "zh": "淡灰色羊毛台阶",
+      "zh-Hant": "淺灰色羊毛半磚",
+      "zh-Hant-HK": "淺灰色羊毛半磚",
+      "_tags": "👤🟩"
+    },
+    "minecraft:light_gray_wool_slab_top": {
+      "en": "Light Gray Wool Slab [Top]",
+      "zh": "淡灰色羊毛台阶 [顶部]",
+      "zh-Hant": "淺灰色羊毛半磚 [頂部]",
+      "zh-Hant-HK": "淺灰色羊毛半磚 [頂部]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:light_gray_wool_stairs": {
+      "en": "Light Gray Wool Stairs",
+      "zh": "淡灰色羊毛楼梯",
+      "zh-Hant": "淺灰色羊毛階梯",
+      "zh-Hant-HK": "淺灰色羊毛樓梯",
+      "_tags": "👤🟩"
+    },
+    "minecraft:light_gray_wool_stairs_inner": {
+      "en": "Light Gray Wool Stairs [Inner]",
+      "zh": "淡灰色羊毛楼梯 [内角]",
+      "zh-Hant": "淺灰色羊毛階梯 [內角]",
+      "zh-Hant-HK": "淺灰色羊毛樓梯 [內角]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:light_gray_wool_stairs_outer": {
+      "en": "Light Gray Wool Stairs [Outer]",
+      "zh": "淡灰色羊毛楼梯 [外角]",
+      "zh-Hant": "淺灰色羊毛階梯 [外角]",
+      "zh-Hant-HK": "淺灰色羊毛樓梯 [外角]",
+      "_tags": "👤🟩"
     },
     "minecraft:light_weighted_pressure_plate": {
       "en": "Light Weighted Pressure Plate",
@@ -8869,6 +9625,41 @@
       "zh-Hant-HK": "淺綠色混凝土粉末",
       "_tags": "👤🟩"
     },
+    "minecraft:lime_concrete_slab": {
+      "en": "Lime Concrete Slab",
+      "zh": "黄绿色混凝土台阶",
+      "zh-Hant": "淺綠色混凝土半磚",
+      "zh-Hant-HK": "淺綠色混凝土半磚",
+      "_tags": "👤🟩"
+    },
+    "minecraft:lime_concrete_slab_top": {
+      "en": "Lime Concrete Slab [Top]",
+      "zh": "黄绿色混凝土台阶 [顶部]",
+      "zh-Hant": "淺綠色混凝土半磚 [頂部]",
+      "zh-Hant-HK": "淺綠色混凝土半磚 [頂部]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:lime_concrete_stairs": {
+      "en": "Lime Concrete Stairs",
+      "zh": "黄绿色混凝土楼梯",
+      "zh-Hant": "淺綠色混凝土階梯",
+      "zh-Hant-HK": "淺綠色混凝土樓梯",
+      "_tags": "👤🟩"
+    },
+    "minecraft:lime_concrete_stairs_inner": {
+      "en": "Lime Concrete Stairs [Inner]",
+      "zh": "黄绿色混凝土楼梯 [内角]",
+      "zh-Hant": "淺綠色混凝土階梯 [內角]",
+      "zh-Hant-HK": "淺綠色混凝土樓梯 [內角]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:lime_concrete_stairs_outer": {
+      "en": "Lime Concrete Stairs [Outer]",
+      "zh": "黄绿色混凝土楼梯 [外角]",
+      "zh-Hant": "淺綠色混凝土階梯 [外角]",
+      "zh-Hant-HK": "淺綠色混凝土樓梯 [外角]",
+      "_tags": "👤🟩"
+    },
     "minecraft:lime_glazed_terracotta": {
       "en": "Lime Glazed Terracotta",
       "zh": "黄绿色带釉陶瓦",
@@ -8937,6 +9728,41 @@
       "zh": "黄绿色羊毛",
       "zh-Hant": "淺綠色羊毛",
       "zh-Hant-HK": "淺綠色羊毛",
+      "_tags": "👤🟩"
+    },
+    "minecraft:lime_wool_slab": {
+      "en": "Lime Wool Slab",
+      "zh": "黄绿色羊毛台阶",
+      "zh-Hant": "淺綠色羊毛半磚",
+      "zh-Hant-HK": "淺綠色羊毛半磚",
+      "_tags": "👤🟩"
+    },
+    "minecraft:lime_wool_slab_top": {
+      "en": "Lime Wool Slab [Top]",
+      "zh": "黄绿色羊毛台阶 [顶部]",
+      "zh-Hant": "淺綠色羊毛半磚 [頂部]",
+      "zh-Hant-HK": "淺綠色羊毛半磚 [頂部]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:lime_wool_stairs": {
+      "en": "Lime Wool Stairs",
+      "zh": "黄绿色羊毛楼梯",
+      "zh-Hant": "淺綠色羊毛階梯",
+      "zh-Hant-HK": "淺綠色羊毛樓梯",
+      "_tags": "👤🟩"
+    },
+    "minecraft:lime_wool_stairs_inner": {
+      "en": "Lime Wool Stairs [Inner]",
+      "zh": "黄绿色羊毛楼梯 [内角]",
+      "zh-Hant": "淺綠色羊毛階梯 [內角]",
+      "zh-Hant-HK": "淺綠色羊毛樓梯 [內角]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:lime_wool_stairs_outer": {
+      "en": "Lime Wool Stairs [Outer]",
+      "zh": "黄绿色羊毛楼梯 [外角]",
+      "zh-Hant": "淺綠色羊毛階梯 [外角]",
+      "zh-Hant-HK": "淺綠色羊毛樓梯 [外角]",
       "_tags": "👤🟩"
     },
     "minecraft:lodestone": {
@@ -9058,6 +9884,41 @@
       "zh-Hant-HK": "紫紅色混凝土粉末",
       "_tags": "👤🟩"
     },
+    "minecraft:magenta_concrete_slab": {
+      "en": "Magenta Concrete Slab",
+      "zh": "品红色混凝土台阶",
+      "zh-Hant": "洋紅色混凝土半磚",
+      "zh-Hant-HK": "紫紅色混凝土半磚",
+      "_tags": "👤🟩"
+    },
+    "minecraft:magenta_concrete_slab_top": {
+      "en": "Magenta Concrete Slab [Top]",
+      "zh": "品红色混凝土台阶 [顶部]",
+      "zh-Hant": "洋紅色混凝土半磚 [頂部]",
+      "zh-Hant-HK": "紫紅色混凝土半磚 [頂部]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:magenta_concrete_stairs": {
+      "en": "Magenta Concrete Stairs",
+      "zh": "品红色混凝土楼梯",
+      "zh-Hant": "洋紅色混凝土階梯",
+      "zh-Hant-HK": "紫紅色混凝土樓梯",
+      "_tags": "👤🟩"
+    },
+    "minecraft:magenta_concrete_stairs_inner": {
+      "en": "Magenta Concrete Stairs [Inner]",
+      "zh": "品红色混凝土楼梯 [内角]",
+      "zh-Hant": "洋紅色混凝土階梯 [內角]",
+      "zh-Hant-HK": "紫紅色混凝土樓梯 [內角]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:magenta_concrete_stairs_outer": {
+      "en": "Magenta Concrete Stairs [Outer]",
+      "zh": "品红色混凝土楼梯 [外角]",
+      "zh-Hant": "洋紅色混凝土階梯 [外角]",
+      "zh-Hant-HK": "紫紅色混凝土樓梯 [外角]",
+      "_tags": "👤🟩"
+    },
     "minecraft:magenta_glazed_terracotta": {
       "en": "Magenta Glazed Terracotta",
       "zh": "品红色带釉陶瓦",
@@ -9126,6 +9987,41 @@
       "zh": "品红色羊毛",
       "zh-Hant": "洋紅色羊毛",
       "zh-Hant-HK": "紫紅色羊毛",
+      "_tags": "👤🟩"
+    },
+    "minecraft:magenta_wool_slab": {
+      "en": "Magenta Wool Slab",
+      "zh": "品红色羊毛台阶",
+      "zh-Hant": "洋紅色羊毛半磚",
+      "zh-Hant-HK": "紫紅色羊毛半磚",
+      "_tags": "👤🟩"
+    },
+    "minecraft:magenta_wool_slab_top": {
+      "en": "Magenta Wool Slab [Top]",
+      "zh": "品红色羊毛台阶 [顶部]",
+      "zh-Hant": "洋紅色羊毛半磚 [頂部]",
+      "zh-Hant-HK": "紫紅色羊毛半磚 [頂部]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:magenta_wool_stairs": {
+      "en": "Magenta Wool Stairs",
+      "zh": "品红色羊毛楼梯",
+      "zh-Hant": "洋紅色羊毛階梯",
+      "zh-Hant-HK": "紫紅色羊毛樓梯",
+      "_tags": "👤🟩"
+    },
+    "minecraft:magenta_wool_stairs_inner": {
+      "en": "Magenta Wool Stairs [Inner]",
+      "zh": "品红色羊毛楼梯 [内角]",
+      "zh-Hant": "洋紅色羊毛階梯 [內角]",
+      "zh-Hant-HK": "紫紅色羊毛樓梯 [內角]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:magenta_wool_stairs_outer": {
+      "en": "Magenta Wool Stairs [Outer]",
+      "zh": "品红色羊毛楼梯 [外角]",
+      "zh-Hant": "洋紅色羊毛階梯 [外角]",
+      "zh-Hant-HK": "紫紅色羊毛樓梯 [外角]",
       "_tags": "👤🟩"
     },
     "minecraft:magma_block": {
@@ -10626,12 +11522,54 @@
       "zh-Hant-HK": "橙色混凝土粉末",
       "_tags": "👤🟩"
     },
+    "minecraft:orange_concrete_slab": {
+      "en": "Orange Concrete Slab",
+      "zh": "橙色混凝土台阶",
+      "zh-Hant": "橙色混凝土半磚",
+      "zh-Hant-HK": "橙色混凝土半磚",
+      "_tags": "👤🟩"
+    },
+    "minecraft:orange_concrete_slab_top": {
+      "en": "Orange Concrete Slab [Top]",
+      "zh": "橙色混凝土台阶 [顶部]",
+      "zh-Hant": "橙色混凝土半磚 [頂部]",
+      "zh-Hant-HK": "橙色混凝土半磚 [頂部]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:orange_concrete_stairs": {
+      "en": "Orange Concrete Stairs",
+      "zh": "橙色混凝土楼梯",
+      "zh-Hant": "橙色混凝土階梯",
+      "zh-Hant-HK": "橙色混凝土樓梯",
+      "_tags": "👤🟩"
+    },
+    "minecraft:orange_concrete_stairs_inner": {
+      "en": "Orange Concrete Stairs [Inner]",
+      "zh": "橙色混凝土楼梯 [内角]",
+      "zh-Hant": "橙色混凝土階梯 [內角]",
+      "zh-Hant-HK": "橙色混凝土樓梯 [內角]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:orange_concrete_stairs_outer": {
+      "en": "Orange Concrete Stairs [Outer]",
+      "zh": "橙色混凝土楼梯 [外角]",
+      "zh-Hant": "橙色混凝土階梯 [外角]",
+      "zh-Hant-HK": "橙色混凝土樓梯 [外角]",
+      "_tags": "👤🟩"
+    },
     "minecraft:orange_glazed_terracotta": {
       "en": "Orange Glazed Terracotta",
       "zh": "橙色带釉陶瓦",
       "zh-Hant": "橙色釉陶",
       "zh-Hant-HK": "橙色釉陶",
       "_tags": "👤🟩"
+    },
+    "minecraft:orange_poplar_leaves": {
+      "en": "Orange Poplar Leaves",
+      "zh": "橙色杨树树叶",
+      "zh-Hant": "橙色楊木樹葉",
+      "zh-Hant-HK": "橙色楊木樹葉",
+      "_tags": "🟩"
     },
     "minecraft:orange_shulker_box": {
       "en": "Orange Shulker Box",
@@ -10701,6 +11639,41 @@
       "zh": "橙色羊毛",
       "zh-Hant": "橙色羊毛",
       "zh-Hant-HK": "橙色羊毛",
+      "_tags": "👤🟩"
+    },
+    "minecraft:orange_wool_slab": {
+      "en": "Orange Wool Slab",
+      "zh": "橙色羊毛台阶",
+      "zh-Hant": "橙色羊毛半磚",
+      "zh-Hant-HK": "橙色羊毛半磚",
+      "_tags": "👤🟩"
+    },
+    "minecraft:orange_wool_slab_top": {
+      "en": "Orange Wool Slab [Top]",
+      "zh": "橙色羊毛台阶 [顶部]",
+      "zh-Hant": "橙色羊毛半磚 [頂部]",
+      "zh-Hant-HK": "橙色羊毛半磚 [頂部]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:orange_wool_stairs": {
+      "en": "Orange Wool Stairs",
+      "zh": "橙色羊毛楼梯",
+      "zh-Hant": "橙色羊毛階梯",
+      "zh-Hant-HK": "橙色羊毛樓梯",
+      "_tags": "👤🟩"
+    },
+    "minecraft:orange_wool_stairs_inner": {
+      "en": "Orange Wool Stairs [Inner]",
+      "zh": "橙色羊毛楼梯 [内角]",
+      "zh-Hant": "橙色羊毛階梯 [內角]",
+      "zh-Hant-HK": "橙色羊毛樓梯 [內角]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:orange_wool_stairs_outer": {
+      "en": "Orange Wool Stairs [Outer]",
+      "zh": "橙色羊毛楼梯 [外角]",
+      "zh-Hant": "橙色羊毛階梯 [外角]",
+      "zh-Hant-HK": "橙色羊毛樓梯 [外角]",
       "_tags": "👤🟩"
     },
     "minecraft:orientable": {
@@ -10996,6 +11969,76 @@
       "zh-Hant": "積冰",
       "zh-Hant-HK": "冰磚",
       "_tags": "🟩🌊"
+    },
+    "minecraft:packed_ice_brick_slab": {
+      "en": "Packed Ice Brick Slab",
+      "zh": "浮冰砖台阶",
+      "zh-Hant": "積冰磚半磚",
+      "zh-Hant-HK": "磚紋冰磚半磚",
+      "_tags": "👤🟩🌊"
+    },
+    "minecraft:packed_ice_brick_slab_top": {
+      "en": "Packed Ice Brick Slab [Top]",
+      "zh": "浮冰砖台阶 [顶部]",
+      "zh-Hant": "積冰磚半磚 [頂部]",
+      "zh-Hant-HK": "磚紋冰磚半磚 [頂部]",
+      "_tags": "👤🟩🌊"
+    },
+    "minecraft:packed_ice_brick_stairs": {
+      "en": "Packed Ice Brick Stairs",
+      "zh": "浮冰砖楼梯",
+      "zh-Hant": "積冰磚階梯",
+      "zh-Hant-HK": "磚紋冰磚樓梯",
+      "_tags": "👤🟩🌊"
+    },
+    "minecraft:packed_ice_brick_stairs_inner": {
+      "en": "Packed Ice Brick Stairs [Inner]",
+      "zh": "浮冰砖楼梯 [内角]",
+      "zh-Hant": "積冰磚階梯 [內角]",
+      "zh-Hant-HK": "磚紋冰磚樓梯 [內角]",
+      "_tags": "👤🟩🌊"
+    },
+    "minecraft:packed_ice_brick_stairs_outer": {
+      "en": "Packed Ice Brick Stairs [Outer]",
+      "zh": "浮冰砖楼梯 [外角]",
+      "zh-Hant": "積冰磚階梯 [外角]",
+      "zh-Hant-HK": "磚紋冰磚樓梯 [外角]",
+      "_tags": "👤🟩🌊"
+    },
+    "minecraft:packed_ice_brick_wall_inventory": {
+      "en": "Packed Ice Brick Wall [Inventory]",
+      "zh": "浮冰砖墙 [物品栏]",
+      "zh-Hant": "積冰磚牆 [物品欄]",
+      "zh-Hant-HK": "磚紋冰磚牆 [物品欄]",
+      "_tags": "👤🟩🌊"
+    },
+    "minecraft:packed_ice_brick_wall_post": {
+      "en": "Packed Ice Brick Wall [Post]",
+      "zh": "浮冰砖墙 [柱]",
+      "zh-Hant": "積冰磚牆 [柱]",
+      "zh-Hant-HK": "磚紋冰磚牆 [柱]",
+      "_tags": "👤🟩🌊"
+    },
+    "minecraft:packed_ice_brick_wall_side": {
+      "en": "Packed Ice Brick Wall [Side]",
+      "zh": "浮冰砖墙 [边]",
+      "zh-Hant": "積冰磚牆 [邊]",
+      "zh-Hant-HK": "磚紋冰磚牆 [邊]",
+      "_tags": "👤🟩🌊"
+    },
+    "minecraft:packed_ice_brick_wall_side_tall": {
+      "en": "Packed Ice Brick Wall [Side Tall]",
+      "zh": "浮冰砖墙 [边高]",
+      "zh-Hant": "積冰磚牆 [邊高]",
+      "zh-Hant-HK": "磚紋冰磚牆 [邊高]",
+      "_tags": "👤🟩🌊"
+    },
+    "minecraft:packed_ice_bricks": {
+      "en": "Packed Ice Bricks",
+      "zh": "浮冰砖",
+      "zh-Hant": "積冰磚",
+      "zh-Hant-HK": "磚紋冰磚",
+      "_tags": "👤🟩🌊"
     },
     "minecraft:packed_mud": {
       "en": "Packed Mud",
@@ -11578,6 +12621,41 @@
       "zh-Hant-HK": "粉紅色混凝土粉末",
       "_tags": "👤🟩"
     },
+    "minecraft:pink_concrete_slab": {
+      "en": "Pink Concrete Slab",
+      "zh": "粉红色混凝土台阶",
+      "zh-Hant": "粉紅色混凝土半磚",
+      "zh-Hant-HK": "粉紅色混凝土半磚",
+      "_tags": "👤🟩"
+    },
+    "minecraft:pink_concrete_slab_top": {
+      "en": "Pink Concrete Slab [Top]",
+      "zh": "粉红色混凝土台阶 [顶部]",
+      "zh-Hant": "粉紅色混凝土半磚 [頂部]",
+      "zh-Hant-HK": "粉紅色混凝土半磚 [頂部]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:pink_concrete_stairs": {
+      "en": "Pink Concrete Stairs",
+      "zh": "粉红色混凝土楼梯",
+      "zh-Hant": "粉紅色混凝土階梯",
+      "zh-Hant-HK": "粉紅色混凝土樓梯",
+      "_tags": "👤🟩"
+    },
+    "minecraft:pink_concrete_stairs_inner": {
+      "en": "Pink Concrete Stairs [Inner]",
+      "zh": "粉红色混凝土楼梯 [内角]",
+      "zh-Hant": "粉紅色混凝土階梯 [內角]",
+      "zh-Hant-HK": "粉紅色混凝土樓梯 [內角]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:pink_concrete_stairs_outer": {
+      "en": "Pink Concrete Stairs [Outer]",
+      "zh": "粉红色混凝土楼梯 [外角]",
+      "zh-Hant": "粉紅色混凝土階梯 [外角]",
+      "zh-Hant-HK": "粉紅色混凝土樓梯 [外角]",
+      "_tags": "👤🟩"
+    },
     "minecraft:pink_glazed_terracotta": {
       "en": "Pink Glazed Terracotta",
       "zh": "粉红色带釉陶瓦",
@@ -11681,6 +12759,41 @@
       "zh": "粉红色羊毛",
       "zh-Hant": "粉紅色羊毛",
       "zh-Hant-HK": "粉紅色羊毛",
+      "_tags": "👤🟩"
+    },
+    "minecraft:pink_wool_slab": {
+      "en": "Pink Wool Slab",
+      "zh": "粉红色羊毛台阶",
+      "zh-Hant": "粉紅色羊毛半磚",
+      "zh-Hant-HK": "粉紅色羊毛半磚",
+      "_tags": "👤🟩"
+    },
+    "minecraft:pink_wool_slab_top": {
+      "en": "Pink Wool Slab [Top]",
+      "zh": "粉红色羊毛台阶 [顶部]",
+      "zh-Hant": "粉紅色羊毛半磚 [頂部]",
+      "zh-Hant-HK": "粉紅色羊毛半磚 [頂部]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:pink_wool_stairs": {
+      "en": "Pink Wool Stairs",
+      "zh": "粉红色羊毛楼梯",
+      "zh-Hant": "粉紅色羊毛階梯",
+      "zh-Hant-HK": "粉紅色羊毛樓梯",
+      "_tags": "👤🟩"
+    },
+    "minecraft:pink_wool_stairs_inner": {
+      "en": "Pink Wool Stairs [Inner]",
+      "zh": "粉红色羊毛楼梯 [内角]",
+      "zh-Hant": "粉紅色羊毛階梯 [內角]",
+      "zh-Hant-HK": "粉紅色羊毛樓梯 [內角]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:pink_wool_stairs_outer": {
+      "en": "Pink Wool Stairs [Outer]",
+      "zh": "粉红色羊毛楼梯 [外角]",
+      "zh-Hant": "粉紅色羊毛階梯 [外角]",
+      "zh-Hant-HK": "粉紅色羊毛樓梯 [外角]",
       "_tags": "👤🟩"
     },
     "minecraft:piston": {
@@ -12131,6 +13244,153 @@
       "zh-Hant-HK": "拋光黑石牆 [邊高]",
       "_tags": "👤🟥"
     },
+    "minecraft:polished_calcite": {
+      "en": "Polished Calcite",
+      "zh": "磨制方解石",
+      "zh-Hant": "拋光方解石",
+      "zh-Hant-HK": "拋光方解石",
+      "_tags": "👤🟩"
+    },
+    "minecraft:polished_calcite_brick_slab": {
+      "en": "Polished Calcite Brick Slab",
+      "zh": "磨制方解石砖台阶",
+      "zh-Hant": "拋光方解石磚半磚",
+      "zh-Hant-HK": "拋光方解石磚半磚",
+      "_tags": "👤🟩"
+    },
+    "minecraft:polished_calcite_brick_slab_top": {
+      "en": "Polished Calcite Brick Slab [Top]",
+      "zh": "磨制方解石砖台阶 [顶部]",
+      "zh-Hant": "拋光方解石磚半磚 [頂部]",
+      "zh-Hant-HK": "拋光方解石磚半磚 [頂部]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:polished_calcite_brick_stairs": {
+      "en": "Polished Calcite Brick Stairs",
+      "zh": "磨制方解石砖楼梯",
+      "zh-Hant": "拋光方解石磚階梯",
+      "zh-Hant-HK": "拋光方解石磚樓梯",
+      "_tags": "👤🟩"
+    },
+    "minecraft:polished_calcite_brick_stairs_inner": {
+      "en": "Polished Calcite Brick Stairs [Inner]",
+      "zh": "磨制方解石砖楼梯 [内角]",
+      "zh-Hant": "拋光方解石磚階梯 [內角]",
+      "zh-Hant-HK": "拋光方解石磚樓梯 [內角]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:polished_calcite_brick_stairs_outer": {
+      "en": "Polished Calcite Brick Stairs [Outer]",
+      "zh": "磨制方解石砖楼梯 [外角]",
+      "zh-Hant": "拋光方解石磚階梯 [外角]",
+      "zh-Hant-HK": "拋光方解石磚樓梯 [外角]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:polished_calcite_brick_wall_inventory": {
+      "en": "Polished Calcite Brick Wall [Inventory]",
+      "zh": "磨制方解石砖墙 [物品栏]",
+      "zh-Hant": "拋光方解石磚牆 [物品欄]",
+      "zh-Hant-HK": "拋光方解石磚牆 [物品欄]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:polished_calcite_brick_wall_post": {
+      "en": "Polished Calcite Brick Wall [Post]",
+      "zh": "磨制方解石砖墙 [柱]",
+      "zh-Hant": "拋光方解石磚牆 [柱]",
+      "zh-Hant-HK": "拋光方解石磚牆 [柱]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:polished_calcite_brick_wall_side": {
+      "en": "Polished Calcite Brick Wall [Side]",
+      "zh": "磨制方解石砖墙 [边]",
+      "zh-Hant": "拋光方解石磚牆 [邊]",
+      "zh-Hant-HK": "拋光方解石磚牆 [邊]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:polished_calcite_brick_wall_side_tall": {
+      "en": "Polished Calcite Brick Wall [Side Tall]",
+      "zh": "磨制方解石砖墙 [边高]",
+      "zh-Hant": "拋光方解石磚牆 [邊高]",
+      "zh-Hant-HK": "拋光方解石磚牆 [邊高]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:polished_calcite_bricks": {
+      "en": "Polished Calcite Bricks",
+      "zh": "磨制方解石砖",
+      "zh-Hant": "拋光方解石磚",
+      "zh-Hant-HK": "拋光方解石磚",
+      "_tags": "👤🟩"
+    },
+    "minecraft:polished_calcite_slab": {
+      "en": "Polished Calcite Slab",
+      "zh": "磨制方解石台阶",
+      "zh-Hant": "拋光方解石半磚",
+      "zh-Hant-HK": "拋光方解石半磚",
+      "_tags": "👤🟩"
+    },
+    "minecraft:polished_calcite_slab_double": {
+      "en": "Polished Calcite Slab [Double]",
+      "zh": "磨制方解石台阶 [double]",
+      "zh-Hant": "拋光方解石半磚 [double]",
+      "zh-Hant-HK": "拋光方解石半磚 [double]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:polished_calcite_slab_top": {
+      "en": "Polished Calcite Slab [Top]",
+      "zh": "磨制方解石台阶 [顶部]",
+      "zh-Hant": "拋光方解石半磚 [頂部]",
+      "zh-Hant-HK": "拋光方解石半磚 [頂部]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:polished_calcite_stairs": {
+      "en": "Polished Calcite Stairs",
+      "zh": "磨制方解石楼梯",
+      "zh-Hant": "拋光方解石階梯",
+      "zh-Hant-HK": "拋光方解石樓梯",
+      "_tags": "👤🟩"
+    },
+    "minecraft:polished_calcite_stairs_inner": {
+      "en": "Polished Calcite Stairs [Inner]",
+      "zh": "磨制方解石楼梯 [内角]",
+      "zh-Hant": "拋光方解石階梯 [內角]",
+      "zh-Hant-HK": "拋光方解石樓梯 [內角]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:polished_calcite_stairs_outer": {
+      "en": "Polished Calcite Stairs [Outer]",
+      "zh": "磨制方解石楼梯 [外角]",
+      "zh-Hant": "拋光方解石階梯 [外角]",
+      "zh-Hant-HK": "拋光方解石樓梯 [外角]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:polished_calcite_wall_inventory": {
+      "en": "Polished Calcite Wall [Inventory]",
+      "zh": "磨制方解石墙 [物品栏]",
+      "zh-Hant": "拋光方解石牆 [物品欄]",
+      "zh-Hant-HK": "拋光方解石牆 [物品欄]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:polished_calcite_wall_post": {
+      "en": "Polished Calcite Wall [Post]",
+      "zh": "磨制方解石墙 [柱]",
+      "zh-Hant": "拋光方解石牆 [柱]",
+      "zh-Hant-HK": "拋光方解石牆 [柱]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:polished_calcite_wall_side": {
+      "en": "Polished Calcite Wall [Side]",
+      "zh": "磨制方解石墙 [边]",
+      "zh-Hant": "拋光方解石牆 [邊]",
+      "zh-Hant-HK": "拋光方解石牆 [邊]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:polished_calcite_wall_side_tall": {
+      "en": "Polished Calcite Wall [Side Tall]",
+      "zh": "磨制方解石墙 [边高]",
+      "zh-Hant": "拋光方解石牆 [邊高]",
+      "zh-Hant-HK": "拋光方解石牆 [邊高]",
+      "_tags": "👤🟩"
+    },
     "minecraft:polished_cinnabar": {
       "en": "Polished Cinnabar",
       "zh": "磨制朱砂",
@@ -12495,6 +13755,384 @@
       "zh-Hant-HK": "拋光凝灰巖牆 [邊高]",
       "_tags": "👤🟩"
     },
+    "minecraft:poplar_button": {
+      "en": "Poplar Button",
+      "zh": "杨木按钮",
+      "zh-Hant": "楊木按鈕",
+      "zh-Hant-HK": "楊木按鈕",
+      "_tags": "👤🟩"
+    },
+    "minecraft:poplar_button_inventory": {
+      "en": "Poplar Button [Inventory]",
+      "zh": "杨木按钮 [物品栏]",
+      "zh-Hant": "楊木按鈕 [物品欄]",
+      "zh-Hant-HK": "楊木按鈕 [物品欄]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:poplar_button_pressed": {
+      "en": "Poplar Button [Pressed]",
+      "zh": "杨木按钮 [按下]",
+      "zh-Hant": "楊木按鈕 [按下]",
+      "zh-Hant-HK": "楊木按鈕 [按下]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:poplar_door_bottom_left": {
+      "en": "Poplar Door [Bottom Left]",
+      "zh": "杨木门 [底部左]",
+      "zh-Hant": "楊木門 [底部左]",
+      "zh-Hant-HK": "楊木門 [底部左]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:poplar_door_bottom_left_open": {
+      "en": "Poplar Door [Bottom Left Open]",
+      "zh": "杨木门 [底部左打开]",
+      "zh-Hant": "楊木門 [底部左打開]",
+      "zh-Hant-HK": "楊木門 [底部左打開]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:poplar_door_bottom_right": {
+      "en": "Poplar Door [Bottom Right]",
+      "zh": "杨木门 [底部右]",
+      "zh-Hant": "楊木門 [底部右]",
+      "zh-Hant-HK": "楊木門 [底部右]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:poplar_door_bottom_right_open": {
+      "en": "Poplar Door [Bottom Right Open]",
+      "zh": "杨木门 [底部右打开]",
+      "zh-Hant": "楊木門 [底部右打開]",
+      "zh-Hant-HK": "楊木門 [底部右打開]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:poplar_door_top_left": {
+      "en": "Poplar Door [Top Left]",
+      "zh": "杨木门 [顶部左]",
+      "zh-Hant": "楊木門 [頂部左]",
+      "zh-Hant-HK": "楊木門 [頂部左]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:poplar_door_top_left_open": {
+      "en": "Poplar Door [Top Left Open]",
+      "zh": "杨木门 [顶部左打开]",
+      "zh-Hant": "楊木門 [頂部左打開]",
+      "zh-Hant-HK": "楊木門 [頂部左打開]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:poplar_door_top_right": {
+      "en": "Poplar Door [Top Right]",
+      "zh": "杨木门 [顶部右]",
+      "zh-Hant": "楊木門 [頂部右]",
+      "zh-Hant-HK": "楊木門 [頂部右]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:poplar_door_top_right_open": {
+      "en": "Poplar Door [Top Right Open]",
+      "zh": "杨木门 [顶部右打开]",
+      "zh-Hant": "楊木門 [頂部右打開]",
+      "zh-Hant-HK": "楊木門 [頂部右打開]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:poplar_fence_gate": {
+      "en": "Poplar Fence Gate",
+      "zh": "杨木栅栏门",
+      "zh-Hant": "楊木柵欄門",
+      "zh-Hant-HK": "楊木閘門",
+      "_tags": "👤🟩"
+    },
+    "minecraft:poplar_fence_gate_open": {
+      "en": "Poplar Fence Gate [Open]",
+      "zh": "杨木栅栏门 [打开]",
+      "zh-Hant": "楊木柵欄門 [打開]",
+      "zh-Hant-HK": "楊木閘門 [打開]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:poplar_fence_gate_wall": {
+      "en": "Poplar Fence Gate [Wall]",
+      "zh": "杨木栅栏门 [墙上]",
+      "zh-Hant": "楊木柵欄門 [牆上]",
+      "zh-Hant-HK": "楊木閘門 [牆上]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:poplar_fence_gate_wall_open": {
+      "en": "Poplar Fence Gate [Wall Open]",
+      "zh": "杨木栅栏门 [墙上打开]",
+      "zh-Hant": "楊木柵欄門 [牆上打開]",
+      "zh-Hant-HK": "楊木閘門 [牆上打開]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:poplar_fence_inventory": {
+      "en": "Poplar Fence [Inventory]",
+      "zh": "杨木栅栏 [物品栏]",
+      "zh-Hant": "楊木柵欄 [物品欄]",
+      "zh-Hant-HK": "楊木欄杆 [物品欄]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:poplar_fence_post": {
+      "en": "Poplar Fence [Post]",
+      "zh": "杨木栅栏 [柱]",
+      "zh-Hant": "楊木柵欄 [柱]",
+      "zh-Hant-HK": "楊木欄杆 [柱]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:poplar_fence_side": {
+      "en": "Poplar Fence [Side]",
+      "zh": "杨木栅栏 [边]",
+      "zh-Hant": "楊木柵欄 [邊]",
+      "zh-Hant-HK": "楊木欄杆 [邊]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:poplar_hanging_sign_attached_rot_0": {
+      "en": "Poplar Hanging Sign [Attached Rotation 0]",
+      "zh": "悬挂式杨木告示牌 [附着旋转0]",
+      "zh-Hant": "懸掛式楊木告示牌 [附著旋轉0]",
+      "zh-Hant-HK": "楊木吊牌 [附著旋轉0]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:poplar_hanging_sign_attached_rot_1": {
+      "en": "Poplar Hanging Sign [Attached Rotation 1]",
+      "zh": "悬挂式杨木告示牌 [附着旋转1]",
+      "zh-Hant": "懸掛式楊木告示牌 [附著旋轉1]",
+      "zh-Hant-HK": "楊木吊牌 [附著旋轉1]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:poplar_hanging_sign_attached_rot_2": {
+      "en": "Poplar Hanging Sign [Attached Rotation 2]",
+      "zh": "悬挂式杨木告示牌 [附着旋转2]",
+      "zh-Hant": "懸掛式楊木告示牌 [附著旋轉2]",
+      "zh-Hant-HK": "楊木吊牌 [附著旋轉2]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:poplar_hanging_sign_attached_rot_3": {
+      "en": "Poplar Hanging Sign [Attached Rotation 3]",
+      "zh": "悬挂式杨木告示牌 [附着旋转3]",
+      "zh-Hant": "懸掛式楊木告示牌 [附著旋轉3]",
+      "zh-Hant-HK": "楊木吊牌 [附著旋轉3]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:poplar_hanging_sign_rot_0": {
+      "en": "Poplar Hanging Sign [Rotation 0]",
+      "zh": "悬挂式杨木告示牌 [旋转0]",
+      "zh-Hant": "懸掛式楊木告示牌 [旋轉0]",
+      "zh-Hant-HK": "楊木吊牌 [旋轉0]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:poplar_hanging_sign_rot_1": {
+      "en": "Poplar Hanging Sign [Rotation 1]",
+      "zh": "悬挂式杨木告示牌 [旋转1]",
+      "zh-Hant": "懸掛式楊木告示牌 [旋轉1]",
+      "zh-Hant-HK": "楊木吊牌 [旋轉1]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:poplar_hanging_sign_rot_2": {
+      "en": "Poplar Hanging Sign [Rotation 2]",
+      "zh": "悬挂式杨木告示牌 [旋转2]",
+      "zh-Hant": "懸掛式楊木告示牌 [旋轉2]",
+      "zh-Hant-HK": "楊木吊牌 [旋轉2]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:poplar_hanging_sign_rot_3": {
+      "en": "Poplar Hanging Sign [Rotation 3]",
+      "zh": "悬挂式杨木告示牌 [旋转3]",
+      "zh-Hant": "懸掛式楊木告示牌 [旋轉3]",
+      "zh-Hant-HK": "楊木吊牌 [旋轉3]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:poplar_log": {
+      "en": "Poplar Log",
+      "zh": "杨木原木",
+      "zh-Hant": "楊木原木",
+      "zh-Hant-HK": "楊木原木",
+      "_tags": "🟩"
+    },
+    "minecraft:poplar_log_horizontal": {
+      "en": "Poplar Log [Horizontal]",
+      "zh": "杨木原木 [水平]",
+      "zh-Hant": "楊木原木 [水平]",
+      "zh-Hant-HK": "楊木原木 [水平]",
+      "_tags": "🟩"
+    },
+    "minecraft:poplar_planks": {
+      "en": "Poplar Planks",
+      "zh": "杨木木板",
+      "zh-Hant": "楊木材",
+      "zh-Hant-HK": "楊木板",
+      "_tags": "👤🟩"
+    },
+    "minecraft:poplar_pressure_plate": {
+      "en": "Poplar Pressure Plate",
+      "zh": "杨木压力板",
+      "zh-Hant": "楊木壓力板",
+      "zh-Hant-HK": "楊木壓力板",
+      "_tags": "👤🟩"
+    },
+    "minecraft:poplar_pressure_plate_down": {
+      "en": "Poplar Pressure Plate [Down]",
+      "zh": "杨木压力板 [按下]",
+      "zh-Hant": "楊木壓力板 [按下]",
+      "zh-Hant-HK": "楊木壓力板 [按下]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:poplar_sapling": {
+      "en": "Poplar Sapling",
+      "zh": "杨树树苗",
+      "zh-Hant": "楊木樹苗",
+      "zh-Hant-HK": "楊木樹苗",
+      "_tags": "🟩"
+    },
+    "minecraft:poplar_shelf": {
+      "en": "Poplar Shelf",
+      "zh": "杨木展示架",
+      "zh-Hant": "楊木展示架",
+      "zh-Hant-HK": "楊木置物架",
+      "_tags": "👤🟩"
+    },
+    "minecraft:poplar_shelf_center": {
+      "en": "Poplar Shelf [Center]",
+      "zh": "杨木展示架 [中]",
+      "zh-Hant": "楊木展示架 [中]",
+      "zh-Hant-HK": "楊木置物架 [中]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:poplar_shelf_inventory": {
+      "en": "Poplar Shelf [Inventory]",
+      "zh": "杨木展示架 [物品栏]",
+      "zh-Hant": "楊木展示架 [物品欄]",
+      "zh-Hant-HK": "楊木置物架 [物品欄]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:poplar_shelf_left": {
+      "en": "Poplar Shelf [Left]",
+      "zh": "杨木展示架 [左]",
+      "zh-Hant": "楊木展示架 [左]",
+      "zh-Hant-HK": "楊木置物架 [左]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:poplar_shelf_right": {
+      "en": "Poplar Shelf [Right]",
+      "zh": "杨木展示架 [右]",
+      "zh-Hant": "楊木展示架 [右]",
+      "zh-Hant-HK": "楊木置物架 [右]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:poplar_shelf_unconnected": {
+      "en": "Poplar Shelf [Unconnected]",
+      "zh": "杨木展示架 [未连接]",
+      "zh-Hant": "楊木展示架 [未連接]",
+      "zh-Hant-HK": "楊木置物架 [未連接]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:poplar_shelf_unpowered": {
+      "en": "Poplar Shelf [Unpowered]",
+      "zh": "杨木展示架 [未充能]",
+      "zh-Hant": "楊木展示架 [未充能]",
+      "zh-Hant-HK": "楊木置物架 [未充能]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:poplar_sign_rot_0": {
+      "en": "Poplar Sign [Rotation 0]",
+      "zh": "杨木告示牌 [旋转0]",
+      "zh-Hant": "楊木告示牌 [旋轉0]",
+      "zh-Hant-HK": "楊木指示牌 [旋轉0]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:poplar_sign_rot_1": {
+      "en": "Poplar Sign [Rotation 1]",
+      "zh": "杨木告示牌 [旋转1]",
+      "zh-Hant": "楊木告示牌 [旋轉1]",
+      "zh-Hant-HK": "楊木指示牌 [旋轉1]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:poplar_sign_rot_2": {
+      "en": "Poplar Sign [Rotation 2]",
+      "zh": "杨木告示牌 [旋转2]",
+      "zh-Hant": "楊木告示牌 [旋轉2]",
+      "zh-Hant-HK": "楊木指示牌 [旋轉2]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:poplar_sign_rot_3": {
+      "en": "Poplar Sign [Rotation 3]",
+      "zh": "杨木告示牌 [旋转3]",
+      "zh-Hant": "楊木告示牌 [旋轉3]",
+      "zh-Hant-HK": "楊木指示牌 [旋轉3]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:poplar_slab": {
+      "en": "Poplar Slab",
+      "zh": "杨木台阶",
+      "zh-Hant": "楊木半磚",
+      "zh-Hant-HK": "楊木半磚",
+      "_tags": "👤🟩"
+    },
+    "minecraft:poplar_slab_top": {
+      "en": "Poplar Slab [Top]",
+      "zh": "杨木台阶 [顶部]",
+      "zh-Hant": "楊木半磚 [頂部]",
+      "zh-Hant-HK": "楊木半磚 [頂部]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:poplar_stairs": {
+      "en": "Poplar Stairs",
+      "zh": "杨木楼梯",
+      "zh-Hant": "楊木階梯",
+      "zh-Hant-HK": "楊木樓梯",
+      "_tags": "👤🟩"
+    },
+    "minecraft:poplar_stairs_inner": {
+      "en": "Poplar Stairs [Inner]",
+      "zh": "杨木楼梯 [内角]",
+      "zh-Hant": "楊木階梯 [內角]",
+      "zh-Hant-HK": "楊木樓梯 [內角]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:poplar_stairs_outer": {
+      "en": "Poplar Stairs [Outer]",
+      "zh": "杨木楼梯 [外角]",
+      "zh-Hant": "楊木階梯 [外角]",
+      "zh-Hant-HK": "楊木樓梯 [外角]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:poplar_trapdoor_bottom": {
+      "en": "Poplar Trapdoor [Bottom]",
+      "zh": "杨木活板门 [底部]",
+      "zh-Hant": "楊木地板門 [底部]",
+      "zh-Hant-HK": "楊木地板門 [底部]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:poplar_trapdoor_open": {
+      "en": "Poplar Trapdoor [Open]",
+      "zh": "杨木活板门 [打开]",
+      "zh-Hant": "楊木地板門 [打開]",
+      "zh-Hant-HK": "楊木地板門 [打開]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:poplar_trapdoor_top": {
+      "en": "Poplar Trapdoor [Top]",
+      "zh": "杨木活板门 [顶部]",
+      "zh-Hant": "楊木地板門 [頂部]",
+      "zh-Hant-HK": "楊木地板門 [頂部]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:poplar_wall_hanging_sign": {
+      "en": "Poplar Wall Hanging Sign",
+      "zh": "墙上的悬挂式杨木告示牌",
+      "zh-Hant": "牆上的懸掛式楊木告示牌",
+      "zh-Hant-HK": "牆上的楊木吊牌",
+      "_tags": "👤🟩"
+    },
+    "minecraft:poplar_wall_sign": {
+      "en": "Poplar Wall Sign",
+      "zh": "墙上的杨木告示牌",
+      "zh-Hant": "牆上的楊木告示牌",
+      "zh-Hant-HK": "牆上的楊木指示牌",
+      "_tags": "👤🟩"
+    },
+    "minecraft:poplar_wood": {
+      "en": "Poplar Wood",
+      "zh": "杨木",
+      "zh-Hant": "楊木塊",
+      "zh-Hant-HK": "楊木",
+      "_tags": "🟩"
+    },
     "minecraft:poppy": {
       "en": "Poppy",
       "zh": "虞美人",
@@ -12738,6 +14376,13 @@
       "zh": "粉红色郁金香盆栽",
       "zh-Hant": "粉紅色鬱金香盆栽",
       "zh-Hant-HK": "粉紅色鬱金香盆栽",
+      "_tags": "👤🟩"
+    },
+    "minecraft:potted_poplar_sapling": {
+      "en": "Potted Poplar Sapling",
+      "zh": "杨树树苗盆栽",
+      "zh-Hant": "楊木樹苗盆栽",
+      "zh-Hant-HK": "楊木樹苗盆栽",
       "_tags": "👤🟩"
     },
     "minecraft:potted_poppy": {
@@ -13167,6 +14812,41 @@
       "zh-Hant-HK": "紫色混凝土粉末",
       "_tags": "👤🟩"
     },
+    "minecraft:purple_concrete_slab": {
+      "en": "Purple Concrete Slab",
+      "zh": "紫色混凝土台阶",
+      "zh-Hant": "紫色混凝土半磚",
+      "zh-Hant-HK": "紫色混凝土半磚",
+      "_tags": "👤🟩"
+    },
+    "minecraft:purple_concrete_slab_top": {
+      "en": "Purple Concrete Slab [Top]",
+      "zh": "紫色混凝土台阶 [顶部]",
+      "zh-Hant": "紫色混凝土半磚 [頂部]",
+      "zh-Hant-HK": "紫色混凝土半磚 [頂部]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:purple_concrete_stairs": {
+      "en": "Purple Concrete Stairs",
+      "zh": "紫色混凝土楼梯",
+      "zh-Hant": "紫色混凝土階梯",
+      "zh-Hant-HK": "紫色混凝土樓梯",
+      "_tags": "👤🟩"
+    },
+    "minecraft:purple_concrete_stairs_inner": {
+      "en": "Purple Concrete Stairs [Inner]",
+      "zh": "紫色混凝土楼梯 [内角]",
+      "zh-Hant": "紫色混凝土階梯 [內角]",
+      "zh-Hant-HK": "紫色混凝土樓梯 [內角]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:purple_concrete_stairs_outer": {
+      "en": "Purple Concrete Stairs [Outer]",
+      "zh": "紫色混凝土楼梯 [外角]",
+      "zh-Hant": "紫色混凝土階梯 [外角]",
+      "zh-Hant-HK": "紫色混凝土樓梯 [外角]",
+      "_tags": "👤🟩"
+    },
     "minecraft:purple_glazed_terracotta": {
       "en": "Purple Glazed Terracotta",
       "zh": "紫色带釉陶瓦",
@@ -13235,6 +14915,41 @@
       "zh": "紫色羊毛",
       "zh-Hant": "紫色羊毛",
       "zh-Hant-HK": "紫色羊毛",
+      "_tags": "👤🟩"
+    },
+    "minecraft:purple_wool_slab": {
+      "en": "Purple Wool Slab",
+      "zh": "紫色羊毛台阶",
+      "zh-Hant": "紫色羊毛半磚",
+      "zh-Hant-HK": "紫色羊毛半磚",
+      "_tags": "👤🟩"
+    },
+    "minecraft:purple_wool_slab_top": {
+      "en": "Purple Wool Slab [Top]",
+      "zh": "紫色羊毛台阶 [顶部]",
+      "zh-Hant": "紫色羊毛半磚 [頂部]",
+      "zh-Hant-HK": "紫色羊毛半磚 [頂部]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:purple_wool_stairs": {
+      "en": "Purple Wool Stairs",
+      "zh": "紫色羊毛楼梯",
+      "zh-Hant": "紫色羊毛階梯",
+      "zh-Hant-HK": "紫色羊毛樓梯",
+      "_tags": "👤🟩"
+    },
+    "minecraft:purple_wool_stairs_inner": {
+      "en": "Purple Wool Stairs [Inner]",
+      "zh": "紫色羊毛楼梯 [内角]",
+      "zh-Hant": "紫色羊毛階梯 [內角]",
+      "zh-Hant-HK": "紫色羊毛樓梯 [內角]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:purple_wool_stairs_outer": {
+      "en": "Purple Wool Stairs [Outer]",
+      "zh": "紫色羊毛楼梯 [外角]",
+      "zh-Hant": "紫色羊毛階梯 [外角]",
+      "zh-Hant-HK": "紫色羊毛樓梯 [外角]",
       "_tags": "👤🟩"
     },
     "minecraft:purpur_block": {
@@ -13524,6 +15239,41 @@
       "zh-Hant-HK": "紅色混凝土粉末",
       "_tags": "👤🟩"
     },
+    "minecraft:red_concrete_slab": {
+      "en": "Red Concrete Slab",
+      "zh": "红色混凝土台阶",
+      "zh-Hant": "紅色混凝土半磚",
+      "zh-Hant-HK": "紅色混凝土半磚",
+      "_tags": "👤🟩"
+    },
+    "minecraft:red_concrete_slab_top": {
+      "en": "Red Concrete Slab [Top]",
+      "zh": "红色混凝土台阶 [顶部]",
+      "zh-Hant": "紅色混凝土半磚 [頂部]",
+      "zh-Hant-HK": "紅色混凝土半磚 [頂部]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:red_concrete_stairs": {
+      "en": "Red Concrete Stairs",
+      "zh": "红色混凝土楼梯",
+      "zh-Hant": "紅色混凝土階梯",
+      "zh-Hant-HK": "紅色混凝土樓梯",
+      "_tags": "👤🟩"
+    },
+    "minecraft:red_concrete_stairs_inner": {
+      "en": "Red Concrete Stairs [Inner]",
+      "zh": "红色混凝土楼梯 [内角]",
+      "zh-Hant": "紅色混凝土階梯 [內角]",
+      "zh-Hant-HK": "紅色混凝土樓梯 [內角]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:red_concrete_stairs_outer": {
+      "en": "Red Concrete Stairs [Outer]",
+      "zh": "红色混凝土楼梯 [外角]",
+      "zh-Hant": "紅色混凝土階梯 [外角]",
+      "zh-Hant-HK": "紅色混凝土樓梯 [外角]",
+      "_tags": "👤🟩"
+    },
     "minecraft:red_glazed_terracotta": {
       "en": "Red Glazed Terracotta",
       "zh": "红色带釉陶瓦",
@@ -13622,6 +15372,13 @@
       "zh-Hant-HK": "紅色地獄磚",
       "_tags": "👤🟥"
     },
+    "minecraft:red_poplar_leaves": {
+      "en": "Red Poplar Leaves",
+      "zh": "红色杨树树叶",
+      "zh-Hant": "紅色楊木樹葉",
+      "zh-Hant-HK": "紅色楊木樹葉",
+      "_tags": "🟩"
+    },
     "minecraft:red_sand": {
       "en": "Red Sand",
       "zh": "红沙",
@@ -13699,6 +15456,13 @@
       "zh-Hant-HK": "紅砂巖牆 [邊高]",
       "_tags": "👤🟩"
     },
+    "minecraft:red_shrub": {
+      "en": "Red Shrub",
+      "zh": "红灌木",
+      "zh-Hant": "紅灌木",
+      "zh-Hant-HK": "紅灌木",
+      "_tags": "🟩"
+    },
     "minecraft:red_shulker_box": {
       "en": "Red Shulker Box",
       "zh": "红色潜影盒",
@@ -13767,6 +15531,41 @@
       "zh": "红色羊毛",
       "zh-Hant": "紅色羊毛",
       "zh-Hant-HK": "紅色羊毛",
+      "_tags": "👤🟩"
+    },
+    "minecraft:red_wool_slab": {
+      "en": "Red Wool Slab",
+      "zh": "红色羊毛台阶",
+      "zh-Hant": "紅色羊毛半磚",
+      "zh-Hant-HK": "紅色羊毛半磚",
+      "_tags": "👤🟩"
+    },
+    "minecraft:red_wool_slab_top": {
+      "en": "Red Wool Slab [Top]",
+      "zh": "红色羊毛台阶 [顶部]",
+      "zh-Hant": "紅色羊毛半磚 [頂部]",
+      "zh-Hant-HK": "紅色羊毛半磚 [頂部]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:red_wool_stairs": {
+      "en": "Red Wool Stairs",
+      "zh": "红色羊毛楼梯",
+      "zh-Hant": "紅色羊毛階梯",
+      "zh-Hant-HK": "紅色羊毛樓梯",
+      "_tags": "👤🟩"
+    },
+    "minecraft:red_wool_stairs_inner": {
+      "en": "Red Wool Stairs [Inner]",
+      "zh": "红色羊毛楼梯 [内角]",
+      "zh-Hant": "紅色羊毛階梯 [內角]",
+      "zh-Hant-HK": "紅色羊毛樓梯 [內角]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:red_wool_stairs_outer": {
+      "en": "Red Wool Stairs [Outer]",
+      "zh": "红色羊毛楼梯 [外角]",
+      "zh-Hant": "紅色羊毛階梯 [外角]",
+      "zh-Hant-HK": "紅色羊毛樓梯 [外角]",
       "_tags": "👤🟩"
     },
     "minecraft:redstone_block": {
@@ -14336,6 +16135,20 @@
       "zh-Hant-HK": "海草",
       "_tags": "🟩🌊"
     },
+    "minecraft:shelf_mushroom_stage0": {
+      "en": "Shelf Mushroom [Stage 0]",
+      "zh": "层孔菇 [阶段0]",
+      "zh-Hant": "層孔菇 [階段0]",
+      "zh-Hant-HK": "層架蘑菇 [階段0]",
+      "_tags": "🟩"
+    },
+    "minecraft:shelf_mushroom_stage1": {
+      "en": "Shelf Mushroom [Stage 1]",
+      "zh": "层孔菇 [阶段1]",
+      "zh-Hant": "層孔菇 [階段1]",
+      "zh-Hant-HK": "層架蘑菇 [階段1]",
+      "_tags": "🟩"
+    },
     "minecraft:short_dry_grass": {
       "en": "Short Dry Grass",
       "zh": "矮枯草丛",
@@ -14636,6 +16449,76 @@
       "zh-Hant": "雪塊",
       "zh-Hant-HK": "雪塊",
       "_tags": "🟩🌊"
+    },
+    "minecraft:snow_brick_slab": {
+      "en": "Snow Brick Slab",
+      "zh": "雪砖台阶",
+      "zh-Hant": "雪磚半磚",
+      "zh-Hant-HK": "雪磚半磚",
+      "_tags": "👤🟩🌊"
+    },
+    "minecraft:snow_brick_slab_top": {
+      "en": "Snow Brick Slab [Top]",
+      "zh": "雪砖台阶 [顶部]",
+      "zh-Hant": "雪磚半磚 [頂部]",
+      "zh-Hant-HK": "雪磚半磚 [頂部]",
+      "_tags": "👤🟩🌊"
+    },
+    "minecraft:snow_brick_stairs": {
+      "en": "Snow Brick Stairs",
+      "zh": "雪砖楼梯",
+      "zh-Hant": "雪磚階梯",
+      "zh-Hant-HK": "雪磚樓梯",
+      "_tags": "👤🟩🌊"
+    },
+    "minecraft:snow_brick_stairs_inner": {
+      "en": "Snow Brick Stairs [Inner]",
+      "zh": "雪砖楼梯 [内角]",
+      "zh-Hant": "雪磚階梯 [內角]",
+      "zh-Hant-HK": "雪磚樓梯 [內角]",
+      "_tags": "👤🟩🌊"
+    },
+    "minecraft:snow_brick_stairs_outer": {
+      "en": "Snow Brick Stairs [Outer]",
+      "zh": "雪砖楼梯 [外角]",
+      "zh-Hant": "雪磚階梯 [外角]",
+      "zh-Hant-HK": "雪磚樓梯 [外角]",
+      "_tags": "👤🟩🌊"
+    },
+    "minecraft:snow_brick_wall_inventory": {
+      "en": "Snow Brick Wall [Inventory]",
+      "zh": "雪砖墙 [物品栏]",
+      "zh-Hant": "雪磚牆 [物品欄]",
+      "zh-Hant-HK": "雪磚牆 [物品欄]",
+      "_tags": "👤🟩🌊"
+    },
+    "minecraft:snow_brick_wall_post": {
+      "en": "Snow Brick Wall [Post]",
+      "zh": "雪砖墙 [柱]",
+      "zh-Hant": "雪磚牆 [柱]",
+      "zh-Hant-HK": "雪磚牆 [柱]",
+      "_tags": "👤🟩🌊"
+    },
+    "minecraft:snow_brick_wall_side": {
+      "en": "Snow Brick Wall [Side]",
+      "zh": "雪砖墙 [边]",
+      "zh-Hant": "雪磚牆 [邊]",
+      "zh-Hant-HK": "雪磚牆 [邊]",
+      "_tags": "👤🟩🌊"
+    },
+    "minecraft:snow_brick_wall_side_tall": {
+      "en": "Snow Brick Wall [Side Tall]",
+      "zh": "雪砖墙 [边高]",
+      "zh-Hant": "雪磚牆 [邊高]",
+      "zh-Hant-HK": "雪磚牆 [邊高]",
+      "_tags": "👤🟩🌊"
+    },
+    "minecraft:snow_bricks": {
+      "en": "Snow Bricks",
+      "zh": "雪砖",
+      "zh-Hant": "雪磚",
+      "zh-Hant-HK": "雪磚",
+      "_tags": "👤🟩🌊"
     },
     "minecraft:snow_height10": {
       "en": "Snow [Height 10]",
@@ -15428,6 +17311,20 @@
       "zh-Hant-HK": "切石機",
       "_tags": "👤🟩"
     },
+    "minecraft:straw_bed_foot": {
+      "en": "Straw Bed [Foot]",
+      "zh": "麦秆床 [尾]",
+      "zh-Hant": "乾草床 [尾]",
+      "zh-Hant-HK": "禾稈牀 [尾]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:straw_bed_head": {
+      "en": "Straw Bed [Head]",
+      "zh": "麦秆床 [头]",
+      "zh-Hant": "乾草床 [頭]",
+      "zh-Hant-HK": "禾稈牀 [頭]",
+      "_tags": "👤🟩"
+    },
     "minecraft:stripped_acacia_log": {
       "en": "Stripped Acacia Log",
       "zh": "去皮金合欢原木",
@@ -15650,6 +17547,27 @@
       "zh": "去皮苍白橡木",
       "zh-Hant": "剝皮蒼白橡木塊",
       "zh-Hant-HK": "剝皮蒼白橡木",
+      "_tags": "🟩"
+    },
+    "minecraft:stripped_poplar_log": {
+      "en": "Stripped Poplar Log",
+      "zh": "去皮杨木原木",
+      "zh-Hant": "剝皮楊木原木",
+      "zh-Hant-HK": "剝皮楊木原木",
+      "_tags": "🟩"
+    },
+    "minecraft:stripped_poplar_log_horizontal": {
+      "en": "Stripped Poplar Log [Horizontal]",
+      "zh": "去皮杨木原木 [水平]",
+      "zh-Hant": "剝皮楊木原木 [水平]",
+      "zh-Hant-HK": "剝皮楊木原木 [水平]",
+      "_tags": "🟩"
+    },
+    "minecraft:stripped_poplar_wood": {
+      "en": "Stripped Poplar Wood",
+      "zh": "去皮杨木",
+      "zh-Hant": "剝皮楊木塊",
+      "zh-Hant-HK": "剝皮楊木",
       "_tags": "🟩"
     },
     "minecraft:stripped_spruce_log": {
@@ -17549,6 +19467,41 @@
       "zh-Hant-HK": "白色混凝土粉末",
       "_tags": "👤🟩"
     },
+    "minecraft:white_concrete_slab": {
+      "en": "White Concrete Slab",
+      "zh": "白色混凝土台阶",
+      "zh-Hant": "白色混凝土半磚",
+      "zh-Hant-HK": "白色混凝土半磚",
+      "_tags": "👤🟩"
+    },
+    "minecraft:white_concrete_slab_top": {
+      "en": "White Concrete Slab [Top]",
+      "zh": "白色混凝土台阶 [顶部]",
+      "zh-Hant": "白色混凝土半磚 [頂部]",
+      "zh-Hant-HK": "白色混凝土半磚 [頂部]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:white_concrete_stairs": {
+      "en": "White Concrete Stairs",
+      "zh": "白色混凝土楼梯",
+      "zh-Hant": "白色混凝土階梯",
+      "zh-Hant-HK": "白色混凝土樓梯",
+      "_tags": "👤🟩"
+    },
+    "minecraft:white_concrete_stairs_inner": {
+      "en": "White Concrete Stairs [Inner]",
+      "zh": "白色混凝土楼梯 [内角]",
+      "zh-Hant": "白色混凝土階梯 [內角]",
+      "zh-Hant-HK": "白色混凝土樓梯 [內角]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:white_concrete_stairs_outer": {
+      "en": "White Concrete Stairs [Outer]",
+      "zh": "白色混凝土楼梯 [外角]",
+      "zh-Hant": "白色混凝土階梯 [外角]",
+      "zh-Hant-HK": "白色混凝土樓梯 [外角]",
+      "_tags": "👤🟩"
+    },
     "minecraft:white_glazed_terracotta": {
       "en": "White Glazed Terracotta",
       "zh": "白色带釉陶瓦",
@@ -17624,6 +19577,41 @@
       "zh": "白色羊毛",
       "zh-Hant": "白色羊毛",
       "zh-Hant-HK": "白色羊毛",
+      "_tags": "👤🟩"
+    },
+    "minecraft:white_wool_slab": {
+      "en": "White Wool Slab",
+      "zh": "白色羊毛台阶",
+      "zh-Hant": "白色羊毛半磚",
+      "zh-Hant-HK": "白色羊毛半磚",
+      "_tags": "👤🟩"
+    },
+    "minecraft:white_wool_slab_top": {
+      "en": "White Wool Slab [Top]",
+      "zh": "白色羊毛台阶 [顶部]",
+      "zh-Hant": "白色羊毛半磚 [頂部]",
+      "zh-Hant-HK": "白色羊毛半磚 [頂部]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:white_wool_stairs": {
+      "en": "White Wool Stairs",
+      "zh": "白色羊毛楼梯",
+      "zh-Hant": "白色羊毛階梯",
+      "zh-Hant-HK": "白色羊毛樓梯",
+      "_tags": "👤🟩"
+    },
+    "minecraft:white_wool_stairs_inner": {
+      "en": "White Wool Stairs [Inner]",
+      "zh": "白色羊毛楼梯 [内角]",
+      "zh-Hant": "白色羊毛階梯 [內角]",
+      "zh-Hant-HK": "白色羊毛樓梯 [內角]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:white_wool_stairs_outer": {
+      "en": "White Wool Stairs [Outer]",
+      "zh": "白色羊毛楼梯 [外角]",
+      "zh-Hant": "白色羊毛階梯 [外角]",
+      "zh-Hant-HK": "白色羊毛樓梯 [外角]",
       "_tags": "👤🟩"
     },
     "minecraft:wildflowers_1": {
@@ -17766,12 +19754,54 @@
       "zh-Hant-HK": "黃色混凝土粉末",
       "_tags": "👤🟩"
     },
+    "minecraft:yellow_concrete_slab": {
+      "en": "Yellow Concrete Slab",
+      "zh": "黄色混凝土台阶",
+      "zh-Hant": "黃色混凝土半磚",
+      "zh-Hant-HK": "黃色混凝土半磚",
+      "_tags": "👤🟩"
+    },
+    "minecraft:yellow_concrete_slab_top": {
+      "en": "Yellow Concrete Slab [Top]",
+      "zh": "黄色混凝土台阶 [顶部]",
+      "zh-Hant": "黃色混凝土半磚 [頂部]",
+      "zh-Hant-HK": "黃色混凝土半磚 [頂部]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:yellow_concrete_stairs": {
+      "en": "Yellow Concrete Stairs",
+      "zh": "黄色混凝土楼梯",
+      "zh-Hant": "黃色混凝土階梯",
+      "zh-Hant-HK": "黃色混凝土樓梯",
+      "_tags": "👤🟩"
+    },
+    "minecraft:yellow_concrete_stairs_inner": {
+      "en": "Yellow Concrete Stairs [Inner]",
+      "zh": "黄色混凝土楼梯 [内角]",
+      "zh-Hant": "黃色混凝土階梯 [內角]",
+      "zh-Hant-HK": "黃色混凝土樓梯 [內角]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:yellow_concrete_stairs_outer": {
+      "en": "Yellow Concrete Stairs [Outer]",
+      "zh": "黄色混凝土楼梯 [外角]",
+      "zh-Hant": "黃色混凝土階梯 [外角]",
+      "zh-Hant-HK": "黃色混凝土樓梯 [外角]",
+      "_tags": "👤🟩"
+    },
     "minecraft:yellow_glazed_terracotta": {
       "en": "Yellow Glazed Terracotta",
       "zh": "黄色带釉陶瓦",
       "zh-Hant": "黃色釉陶",
       "zh-Hant-HK": "黃色釉陶",
       "_tags": "👤🟩"
+    },
+    "minecraft:yellow_poplar_leaves": {
+      "en": "Yellow Poplar Leaves",
+      "zh": "黄色杨树树叶",
+      "zh-Hant": "黃色楊木樹葉",
+      "zh-Hant-HK": "黃色楊木樹葉",
+      "_tags": "🟩"
     },
     "minecraft:yellow_shulker_box": {
       "en": "Yellow Shulker Box",
@@ -17835,9 +19865,51 @@
       "zh-Hant": "黃色羊毛",
       "zh-Hant-HK": "黃色羊毛",
       "_tags": "👤🟩"
+    },
+    "minecraft:yellow_wool_slab": {
+      "en": "Yellow Wool Slab",
+      "zh": "黄色羊毛台阶",
+      "zh-Hant": "黃色羊毛半磚",
+      "zh-Hant-HK": "黃色羊毛半磚",
+      "_tags": "👤🟩"
+    },
+    "minecraft:yellow_wool_slab_top": {
+      "en": "Yellow Wool Slab [Top]",
+      "zh": "黄色羊毛台阶 [顶部]",
+      "zh-Hant": "黃色羊毛半磚 [頂部]",
+      "zh-Hant-HK": "黃色羊毛半磚 [頂部]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:yellow_wool_stairs": {
+      "en": "Yellow Wool Stairs",
+      "zh": "黄色羊毛楼梯",
+      "zh-Hant": "黃色羊毛階梯",
+      "zh-Hant-HK": "黃色羊毛樓梯",
+      "_tags": "👤🟩"
+    },
+    "minecraft:yellow_wool_stairs_inner": {
+      "en": "Yellow Wool Stairs [Inner]",
+      "zh": "黄色羊毛楼梯 [内角]",
+      "zh-Hant": "黃色羊毛階梯 [內角]",
+      "zh-Hant-HK": "黃色羊毛樓梯 [內角]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:yellow_wool_stairs_outer": {
+      "en": "Yellow Wool Stairs [Outer]",
+      "zh": "黄色羊毛楼梯 [外角]",
+      "zh-Hant": "黃色羊毛階梯 [外角]",
+      "zh-Hant-HK": "黃色羊毛樓梯 [外角]",
+      "_tags": "👤🟩"
     }
   },
   "Items": {
+    "minecraft:abandoned_camp_map": {
+      "en": "Abandoned Camp Map",
+      "zh": "废弃营地地图",
+      "zh-Hant": "廢棄營地地圖",
+      "zh-Hant-HK": "廢棄營地地圖",
+      "_tags": "👤🟩"
+    },
     "minecraft:acacia_boat": {
       "en": "Acacia Boat",
       "zh": "金合欢木船",
@@ -18125,6 +20197,13 @@
       "zh-Hant-HK": "黑色蠟燭",
       "_tags": "👤🟩"
     },
+    "minecraft:black_cushion": {
+      "en": "Black Cushion",
+      "zh": "黑色坐垫",
+      "zh-Hant": "黑色坐墊",
+      "zh-Hant-HK": "黑色咕臣",
+      "_tags": "👤🟩"
+    },
     "minecraft:black_dye": {
       "en": "Black Dye",
       "zh": "黑色染料",
@@ -18193,6 +20272,13 @@
       "zh": "蓝色蜡烛",
       "zh-Hant": "藍色蠟燭",
       "zh-Hant-HK": "藍色蠟燭",
+      "_tags": "👤🟩"
+    },
+    "minecraft:blue_cushion": {
+      "en": "Blue Cushion",
+      "zh": "蓝色坐垫",
+      "zh-Hant": "藍色坐墊",
+      "zh-Hant-HK": "藍色咕臣",
       "_tags": "👤🟩"
     },
     "minecraft:blue_dye": {
@@ -18363,6 +20449,13 @@
       "zh-Hant-HK": "啡色蠟燭",
       "_tags": "👤🟩"
     },
+    "minecraft:brown_cushion": {
+      "en": "Brown Cushion",
+      "zh": "棕色坐垫",
+      "zh-Hant": "棕色坐墊",
+      "zh-Hant-HK": "啡色咕臣",
+      "_tags": "👤🟩"
+    },
     "minecraft:brown_dye": {
       "en": "Brown Dye",
       "zh": "棕色染料",
@@ -18417,6 +20510,34 @@
       "zh": "收纳袋 [打开正面]",
       "zh-Hant": "束口袋 [打開正面]",
       "zh-Hant-HK": "收納袋 [打開正面]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:buried_ancient_city_map": {
+      "en": "Buried Ancient City Map",
+      "zh": "埋藏的远古城市地图",
+      "zh-Hant": "掩埋的遠古城市地圖",
+      "zh-Hant-HK": "埋藏的遠古城市地圖",
+      "_tags": "👤🟩"
+    },
+    "minecraft:buried_mineshaft_map": {
+      "en": "Buried Mineshaft Map",
+      "zh": "埋藏的废弃矿井地图",
+      "zh-Hant": "掩埋的礦坑地圖",
+      "zh-Hant-HK": "埋藏的礦坑地圖",
+      "_tags": "👤🟩"
+    },
+    "minecraft:buried_treasure_map": {
+      "en": "Buried Treasure Map",
+      "zh": "藏宝图",
+      "zh-Hant": "藏寶圖",
+      "zh-Hant-HK": "藏寶圖",
+      "_tags": "👤🟩"
+    },
+    "minecraft:buried_trial_chambers_map": {
+      "en": "Buried Trial Chambers Map",
+      "zh": "埋藏的试炼密室地图",
+      "zh-Hant": "掩埋的試煉密室地圖",
+      "zh-Hant-HK": "埋藏的試煉密室地圖",
       "_tags": "👤🟩"
     },
     "minecraft:burn_pottery_sherd": {
@@ -19637,6 +21758,13 @@
       "zh-Hant-HK": "青藍色蠟燭",
       "_tags": "👤🟩"
     },
+    "minecraft:cyan_cushion": {
+      "en": "Cyan Cushion",
+      "zh": "青色坐垫",
+      "zh-Hant": "青色坐墊",
+      "zh-Hant-HK": "青藍色咕臣",
+      "_tags": "👤🟩"
+    },
     "minecraft:cyan_dye": {
       "en": "Cyan Dye",
       "zh": "青色染料",
@@ -19691,6 +21819,20 @@
       "zh": "深色橡木告示牌",
       "zh-Hant": "黑橡木告示牌",
       "zh-Hant-HK": "黑橡木指示牌",
+      "_tags": "👤🟩"
+    },
+    "minecraft:desert_pyramid_map": {
+      "en": "Desert Pyramid Map",
+      "zh": "沙漠神殿地图",
+      "zh-Hant": "沙漠神殿地圖",
+      "zh-Hant-HK": "沙漠神殿地圖",
+      "_tags": "👤🟩"
+    },
+    "minecraft:desert_village_map": {
+      "en": "Desert Village Map",
+      "zh": "沙漠村庄地图",
+      "zh-Hant": "沙漠村莊地圖",
+      "zh-Hant-HK": "沙漠村莊地圖",
       "_tags": "👤🟩"
     },
     "minecraft:diamond": {
@@ -20134,6 +22276,13 @@
       "zh-Hant-HK": "青蛙生成蛋",
       "_tags": "👤🟩"
     },
+    "minecraft:frostbite_spawn_egg": {
+      "en": "Frostbite Spawn Egg",
+      "zh": "冻尸刷怪蛋",
+      "zh-Hant": "凍屍生怪蛋",
+      "zh-Hant-HK": "凍屍生成蛋",
+      "_tags": "👤🟩"
+    },
     "minecraft:furnace_minecart": {
       "en": "Minecart with Furnace",
       "zh": "动力矿车",
@@ -20372,6 +22521,13 @@
       "zh-Hant-HK": "灰色蠟燭",
       "_tags": "👤🟩"
     },
+    "minecraft:gray_cushion": {
+      "en": "Gray Cushion",
+      "zh": "灰色坐垫",
+      "zh-Hant": "灰色坐墊",
+      "zh-Hant-HK": "灰色咕臣",
+      "_tags": "👤🟩"
+    },
     "minecraft:gray_dye": {
       "en": "Gray Dye",
       "zh": "灰色染料",
@@ -20412,6 +22568,13 @@
       "zh": "绿色蜡烛",
       "zh-Hant": "綠色蠟燭",
       "zh-Hant-HK": "綠色蠟燭",
+      "_tags": "👤🟩"
+    },
+    "minecraft:green_cushion": {
+      "en": "Green Cushion",
+      "zh": "绿色坐垫",
+      "zh-Hant": "綠色坐墊",
+      "zh-Hant-HK": "綠色咕臣",
       "_tags": "👤🟩"
     },
     "minecraft:green_dye": {
@@ -20546,6 +22709,27 @@
       "zh-Hant": "屍殼生怪蛋",
       "zh-Hant-HK": "屍殼生成蛋",
       "_tags": "👤🟩"
+    },
+    "minecraft:ice_ball": {
+      "en": "Ice Ball",
+      "zh": "冰球",
+      "zh-Hant": "冰球",
+      "zh-Hant-HK": "冰球",
+      "_tags": "🟩🌊"
+    },
+    "minecraft:ice_crystal": {
+      "en": "Ice Crystal",
+      "zh": "冰晶",
+      "zh-Hant": "冰晶",
+      "zh-Hant-HK": "冰晶",
+      "_tags": "🟩🌊💡"
+    },
+    "minecraft:icicle": {
+      "en": "Icicle",
+      "zh": "冰锥",
+      "zh-Hant": "冰錐",
+      "zh-Hant-HK": "冰柱",
+      "_tags": "🟩🌊"
     },
     "minecraft:ink_sac": {
       "en": "Ink Sac",
@@ -20713,6 +22897,13 @@
       "zh": "悬挂式丛林木告示牌",
       "zh-Hant": "懸掛式叢林木告示牌",
       "zh-Hant-HK": "叢林木吊牌",
+      "_tags": "👤🟩"
+    },
+    "minecraft:jungle_pyramid_map": {
+      "en": "Jungle Pyramid Map",
+      "zh": "丛林神庙地图",
+      "zh-Hant": "叢林遺跡地圖",
+      "zh-Hant-HK": "叢林神廟地圖",
       "_tags": "👤🟩"
     },
     "minecraft:jungle_sign": {
@@ -20995,6 +23186,13 @@
       "zh-Hant-HK": "淺藍色蠟燭",
       "_tags": "👤🟩"
     },
+    "minecraft:light_blue_cushion": {
+      "en": "Light Blue Cushion",
+      "zh": "淡蓝色坐垫",
+      "zh-Hant": "淺藍色坐墊",
+      "zh-Hant-HK": "淺藍色咕臣",
+      "_tags": "👤🟩"
+    },
     "minecraft:light_blue_dye": {
       "en": "Light Blue Dye",
       "zh": "淡蓝色染料",
@@ -21037,6 +23235,13 @@
       "zh-Hant-HK": "淺灰色蠟燭",
       "_tags": "👤🟩"
     },
+    "minecraft:light_gray_cushion": {
+      "en": "Light Gray Cushion",
+      "zh": "淡灰色坐垫",
+      "zh-Hant": "淺灰色坐墊",
+      "zh-Hant-HK": "淺灰色咕臣",
+      "_tags": "👤🟩"
+    },
     "minecraft:light_gray_dye": {
       "en": "Light Gray Dye",
       "zh": "淡灰色染料",
@@ -21077,6 +23282,13 @@
       "zh": "黄绿色蜡烛",
       "zh-Hant": "淺綠色蠟燭",
       "zh-Hant-HK": "淺綠色蠟燭",
+      "_tags": "👤🟩"
+    },
+    "minecraft:lime_cushion": {
+      "en": "Lime Cushion",
+      "zh": "黄绿色坐垫",
+      "zh-Hant": "淺綠色坐墊",
+      "zh-Hant-HK": "淺綠色咕臣",
       "_tags": "👤🟩"
     },
     "minecraft:lime_dye": {
@@ -21140,6 +23352,13 @@
       "zh": "品红色蜡烛",
       "zh-Hant": "洋紅色蠟燭",
       "zh-Hant-HK": "紫紅色蠟燭",
+      "_tags": "👤🟩"
+    },
+    "minecraft:magenta_cushion": {
+      "en": "Magenta Cushion",
+      "zh": "品红色坐垫",
+      "zh-Hant": "洋紅色坐墊",
+      "zh-Hant-HK": "紫紅色咕臣",
       "_tags": "👤🟩"
     },
     "minecraft:magenta_dye": {
@@ -21357,6 +23576,13 @@
       "zh": "音乐唱片 [C418 - far]",
       "zh-Hant": "唱片 [C418 - far]",
       "zh-Hant-HK": "唱片 [C418 - far]",
+      "_tags": "👤🟩"
+    },
+    "minecraft:music_disc_flurry": {
+      "en": "Music Disc [Hyper Potions - Flurry]",
+      "zh": "音乐唱片 [Hyper Potions - Flurry]",
+      "zh-Hant": "唱片 [Hyper Potions - Flurry]",
+      "zh-Hant-HK": "唱片 [Hyper Potions - Flurry]",
       "_tags": "👤🟩"
     },
     "minecraft:music_disc_lava_chicken": {
@@ -21646,6 +23872,13 @@
       "zh-Hant-HK": "橡木指示牌",
       "_tags": "👤🟩"
     },
+    "minecraft:ocean_monument_map": {
+      "en": "Ocean Monument Map",
+      "zh": "海底神殿地图",
+      "zh-Hant": "海底遺跡地圖",
+      "zh-Hant-HK": "海底遺跡地圖",
+      "_tags": "👤🟩"
+    },
     "minecraft:ocelot_spawn_egg": {
       "en": "Ocelot Spawn Egg",
       "zh": "豹猫刷怪蛋",
@@ -21694,6 +23927,13 @@
       "zh-Hant": "橙色蠟燭",
       "zh-Hant-HK": "橙色蠟燭",
       "_tags": "👤🟩💡"
+    },
+    "minecraft:orange_cushion": {
+      "en": "Orange Cushion",
+      "zh": "橙色坐垫",
+      "zh-Hant": "橙色坐墊",
+      "zh-Hant-HK": "橙色咕臣",
+      "_tags": "👤🟩"
     },
     "minecraft:orange_dye": {
       "en": "Orange Dye",
@@ -21877,6 +24117,13 @@
       "zh-Hant-HK": "粉紅色蠟燭",
       "_tags": "👤🟩💡"
     },
+    "minecraft:pink_cushion": {
+      "en": "Pink Cushion",
+      "zh": "粉红色坐垫",
+      "zh-Hant": "粉紅色坐墊",
+      "zh-Hant-HK": "粉紅色咕臣",
+      "_tags": "👤🟩"
+    },
     "minecraft:pink_dye": {
       "en": "Pink Dye",
       "zh": "粉红色染料",
@@ -21912,6 +24159,13 @@
       "zh-Hant-HK": "樽草莢果",
       "_tags": "🟩"
     },
+    "minecraft:plains_village_map": {
+      "en": "Plains Village Map",
+      "zh": "平原村庄地图",
+      "zh-Hant": "平原村莊地圖",
+      "zh-Hant-HK": "平原村莊地圖",
+      "_tags": "👤🟩"
+    },
     "minecraft:plenty_pottery_sherd": {
       "en": "Plenty Pottery Sherd",
       "zh": "富饶纹样陶片",
@@ -21938,6 +24192,41 @@
       "zh": "北极熊刷怪蛋",
       "zh-Hant": "北極熊生怪蛋",
       "zh-Hant-HK": "北極熊生成蛋",
+      "_tags": "👤🟩"
+    },
+    "minecraft:poplar_boat": {
+      "en": "Poplar Boat",
+      "zh": "杨木船",
+      "zh-Hant": "楊木船",
+      "zh-Hant-HK": "楊木船",
+      "_tags": "👤🟩🌊"
+    },
+    "minecraft:poplar_chest_boat": {
+      "en": "Poplar Boat with Chest",
+      "zh": "杨木运输船",
+      "zh-Hant": "儲物箱楊木船",
+      "zh-Hant-HK": "儲物箱楊木船",
+      "_tags": "👤🟩🌊"
+    },
+    "minecraft:poplar_door": {
+      "en": "Poplar Door",
+      "zh": "杨木门",
+      "zh-Hant": "楊木門",
+      "zh-Hant-HK": "楊木門",
+      "_tags": "👤🟩"
+    },
+    "minecraft:poplar_hanging_sign": {
+      "en": "Poplar Hanging Sign",
+      "zh": "悬挂式杨木告示牌",
+      "zh-Hant": "懸掛式楊木告示牌",
+      "zh-Hant-HK": "楊木吊牌",
+      "_tags": "👤🟩"
+    },
+    "minecraft:poplar_sign": {
+      "en": "Poplar Sign",
+      "zh": "杨木告示牌",
+      "zh-Hant": "楊木告示牌",
+      "zh-Hant-HK": "楊木指示牌",
       "_tags": "👤🟩"
     },
     "minecraft:popped_chorus_fruit": {
@@ -22065,6 +24354,13 @@
       "zh-Hant": "紫色蠟燭",
       "zh-Hant-HK": "紫色蠟燭",
       "_tags": "👤🟩💡"
+    },
+    "minecraft:purple_cushion": {
+      "en": "Purple Cushion",
+      "zh": "紫色坐垫",
+      "zh-Hant": "紫色坐墊",
+      "zh-Hant-HK": "紫色咕臣",
+      "_tags": "👤🟩"
     },
     "minecraft:purple_dye": {
       "en": "Purple Dye",
@@ -22409,6 +24705,13 @@
       "zh-Hant-HK": "紅色蠟燭",
       "_tags": "👤🟩💡"
     },
+    "minecraft:red_cushion": {
+      "en": "Red Cushion",
+      "zh": "红色坐垫",
+      "zh-Hant": "紅色坐墊",
+      "zh-Hant-HK": "紅色咕臣",
+      "_tags": "👤🟩"
+    },
     "minecraft:red_dye": {
       "en": "Red Dye",
       "zh": "红色染料",
@@ -22492,6 +24795,13 @@
       "zh-Hant": "鮭魚生怪蛋",
       "zh-Hant-HK": "三文魚生成蛋",
       "_tags": "👤🟩🌊"
+    },
+    "minecraft:savanna_village_map": {
+      "en": "Savanna Village Map",
+      "zh": "热带草原村庄地图",
+      "zh-Hant": "莽原村莊地圖",
+      "zh-Hant-HK": "熱帶稀樹草原村莊地圖",
+      "_tags": "👤🟩"
     },
     "minecraft:scrape_pottery_sherd": {
       "en": "Scrape Pottery Sherd",
@@ -22667,6 +24977,13 @@
       "zh-Hant": "雪球",
       "zh-Hant-HK": "雪球",
       "_tags": "🟩"
+    },
+    "minecraft:snowy_village_map": {
+      "en": "Snowy Village Map",
+      "zh": "雪原村庄地图",
+      "zh-Hant": "雪原村莊地圖",
+      "zh-Hant-HK": "雪原村莊地圖",
+      "_tags": "👤🟩"
     },
     "minecraft:soul_campfire": {
       "en": "Soul Campfire",
@@ -22899,6 +25216,13 @@
       "zh-Hant-HK": "可疑的燉湯",
       "_tags": "🟩"
     },
+    "minecraft:swamp_hut_map": {
+      "en": "Swamp Hut Map",
+      "zh": "沼泽小屋地图",
+      "zh-Hant": "沼澤小屋地圖",
+      "zh-Hant-HK": "沼澤地小屋地圖",
+      "_tags": "👤🟩"
+    },
     "minecraft:sweet_berries": {
       "en": "Sweet Berries",
       "zh": "甜浆果",
@@ -22919,6 +25243,13 @@
       "zh-Hant": "蝌蚪生怪蛋",
       "zh-Hant-HK": "蝌蚪生成蛋",
       "_tags": "👤🟩🌊"
+    },
+    "minecraft:taiga_village_map": {
+      "en": "Taiga Village Map",
+      "zh": "针叶林村庄地图",
+      "zh-Hant": "針葉林村莊地圖",
+      "zh-Hant-HK": "針葉林村莊地圖",
+      "_tags": "👤🟩"
     },
     "minecraft:tide_armor_trim_smithing_template": {
       "en": "Smithing Template [Tide Armor Trim]",
@@ -23081,6 +25412,13 @@
       "zh-Hant-HK": "沉靈守衞生成蛋",
       "_tags": "👤🟩"
     },
+    "minecraft:warm_ocean_ruins_map": {
+      "en": "Warm Ocean Ruins Map",
+      "zh": "暖水海底废墟地图",
+      "zh-Hant": "溫暖海底廢墟地圖",
+      "zh-Hant-HK": "温暖海底廢墟地圖",
+      "_tags": "👤🟩"
+    },
     "minecraft:warped_door": {
       "en": "Warped Door",
       "zh": "诡异木门",
@@ -23185,6 +25523,13 @@
       "zh-Hant": "白色蠟燭",
       "zh-Hant-HK": "白色蠟燭",
       "_tags": "👤🟩💡"
+    },
+    "minecraft:white_cushion": {
+      "en": "White Cushion",
+      "zh": "白色坐垫",
+      "zh-Hant": "白色坐墊",
+      "zh-Hant-HK": "白色咕臣",
+      "_tags": "👤🟩"
     },
     "minecraft:white_dye": {
       "en": "White Dye",
@@ -23312,6 +25657,13 @@
       "zh-Hant-HK": "木劍",
       "_tags": "👤🟩"
     },
+    "minecraft:woodland_mansion_map": {
+      "en": "Woodland Mansion Map",
+      "zh": "林地府邸地图",
+      "zh-Hant": "綠林府邸地圖",
+      "zh-Hant-HK": "林間別墅地圖",
+      "_tags": "👤🟩"
+    },
     "minecraft:writable_book": {
       "en": "Book and Quill",
       "zh": "书与笔",
@@ -23353,6 +25705,13 @@
       "zh-Hant": "黃色蠟燭",
       "zh-Hant-HK": "黃色蠟燭",
       "_tags": "👤🟩💡"
+    },
+    "minecraft:yellow_cushion": {
+      "en": "Yellow Cushion",
+      "zh": "黄色坐垫",
+      "zh-Hant": "黃色坐墊",
+      "zh-Hant-HK": "黃色咕臣",
+      "_tags": "👤🟩"
     },
     "minecraft:yellow_dye": {
       "en": "Yellow Dye",

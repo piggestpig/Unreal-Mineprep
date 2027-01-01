@@ -9,6 +9,40 @@ from ..utils import unreal
 _SKY_CLASS = '/Game/Mineprep/MC_Blueprint/Core/天空/MC天空.MC天空_C'
 _POST_TAG = 'Mineprep后期处理体积'
 _CLOUDS = {1: '方块云', 2: '方块体积云', 3: 'VolumetricCloud'}
+_PRESETS = {}
+
+
+def register_presets(names, apply):
+    """Register a mod's named lighting presets without importing it from the core."""
+    if isinstance(names, str) or not callable(apply):
+        raise TypeError('需要预设名列表和可调用的 apply')
+    names = tuple(names)
+    for name in names:
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError('预设名不能为空')
+        if name in _PRESETS and _PRESETS[name] is not apply:
+            raise ValueError(f'光影预设名冲突 {name!r}')
+    _PRESETS.update(dict.fromkeys(names, apply))
+
+
+def unregister_presets(apply):
+    """Remove only entries owned by this callback."""
+    for name, owner in tuple(_PRESETS.items()):
+        if owner is apply:
+            del _PRESETS[name]
+
+
+def presets():
+    """List presets from enabled mods without scanning assets."""
+    return list(_PRESETS)
+
+
+def preset(name, *, preview=False, **options):
+    """Apply a registered preset or return its proposed changes without writing."""
+    _boolean(preview)
+    if name not in _PRESETS:
+        raise ValueError(f'找不到光影预设 {name!r}，请检查模组是否启用。可用预设 {presets()}')
+    return _PRESETS[name](name, preview=preview, **options)
 
 
 def _world():
@@ -117,6 +151,23 @@ def _color(value):
         raise TypeError('需要 LinearColor 或线性 RGB/RGBA')
     r, g, b, *alpha = map(_number, value)
     return unreal.LinearColor(r, g, b, alpha[0] if alpha else 1.)
+
+
+def _byte_color(value):
+    if isinstance(value, unreal.Color):
+        return value
+    if not isinstance(value, (tuple, list)) or len(value) != 4 or any(
+            type(x) is not int or not 0 <= x <= 255 for x in value):
+        raise ValueError('需要 Color 或 0 到 255 的 RGBA 整数')
+    return unreal.Color(*value)
+
+
+def _vector4(value):
+    if isinstance(value, unreal.Vector4):
+        return value
+    if not isinstance(value, (tuple, list)) or len(value) != 4:
+        raise ValueError('需要四个数值')
+    return unreal.Vector4(*map(_number, value))
 
 
 class _Field:
@@ -234,6 +285,8 @@ class Sky(_Settings):
     cloud_mode = _Field('云', _cloud_mode)
     sun_moon_size = _Field('方块日月大小', _positive_or_zero)
     horizon_threshold = _Field('日月落山隐藏高度')
+    shaft_occlusion = _Field('日/月光束遮挡+过渡', _vector4)
+    holdout = _Field('阻隔(渲染为透明)', _boolean)
     sun_intensity = _Field('日光/月光/环境光强度', _positive_or_zero, 'x')
     moon_intensity = _Field('日光/月光/环境光强度', _positive_or_zero, 'y')
     skylight_intensity = _Field('日光/月光/环境光强度', _positive_or_zero, 'z')
@@ -253,6 +306,7 @@ class Sky(_Settings):
     volumetric_fog_start = _Field('体积雾开始/结束/淡入距离', _positive_or_zero, 'x')
     volumetric_fog_end = _Field('体积雾开始/结束/淡入距离', _positive_or_zero, 'y')
     volumetric_fog_fade = _Field('体积雾开始/结束/淡入距离', _positive_or_zero, 'z')
+    volumetric_fog_albedo = _Field('体积雾颜色', _byte_color)
     volumetric_fog_anisotropy = _Field('体积雾各向异性')
     fog_screen_space_scattering = _Field('雾屏幕空间散射', _boolean)
 
@@ -328,6 +382,9 @@ class PostProcess(_Settings):
     saturation = _GradeField('color_saturation', _grade)
     contrast = _GradeField('color_contrast', _grade)
     shadow_gain = _GradeField('color_gain_shadows', _grade)
+    highlight_gain = _GradeField('color_gain_highlights', _grade)
+    midtone_gain = _GradeField('color_gain_midtones', _grade)
+    lumen_diffuse_boost = _Field('lumen_diffuse_color_boost', _positive_or_zero)
     lumen_skylight_leaking = _Field('lumen_skylight_leaking', _positive_or_zero)
     lumen_skylight_leaking_tint = _Field('lumen_skylight_leaking_tint', _color)
     ao_intensity = _Field('ambient_occlusion_intensity', _positive_or_zero)

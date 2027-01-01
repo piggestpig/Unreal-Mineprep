@@ -1,83 +1,109 @@
-# MC 标题生成器
+# MC 像素标题生成器 v3
 
-用 Minecraft Title Generator 的模型字库生成立体标题，支持字体变体、多行文字和五种输出。不支持中文或系统字体。
+用 [Minecraft Title Generator](https://github.com/ewanhowell5195/MinecraftTitleGenerator) 的字体和纹理，在 UE 中制作可编辑的三维标题。主标题、副标题、标语和装饰形状可以一起生成。每行可单独排版，每个词可单独选材。
 
-在 mod 管理器启用「像素标题生成器」，或在 UE Python 控制台运行：
+## 快速上手
 
-```python
-import mineprep
-mineprep.mods.register('mods.TitleGenerator')
-```
+1. 在模组管理器启用像素标题生成器。第一次打开时点击 **刷新资源**，下载后可离线使用。再次刷新会先检查更新，取消时会回滚本次写入。
+2. 从左上角下拉框直接选择预设（`Minecraft Java版`、`Unreal Mineprep 封面` 或用户自定义预设），选中即切换；有未保存改动时会弹出确认。点击 **导出** 默认保存到 `Saved/Mineprep/TitleGenerator/presets/` 并自动加入预设下拉框，也可另存他处或手动 **导入** `.mctitle`。模组内置预设文件位于 `Plugins/Mineprep/Content/Python/mods/TitleGenerator/presets/*.mctitle`。
+3. 点击预览中的文字选行，或在左侧选择 **① 主标题**、**② 副标题** 等。点击行下方的词编辑样式；词语后的绿色 **+** / **−** 在该行末尾增删词，选中行右侧的蓝底 **拆词** / **删词** 对当前选中词生效，**应用到整行** 复制当前词的样式。面板编辑支持 `Ctrl+Z` 撤销、`Ctrl+Shift+Z` / `Ctrl+Y` 恢复（也可点右上角撤销/恢复按钮，仅作用于面板草稿，不影响关卡 Actor）。预览是二维投影，光照、原色和相机效果以 UE 渲染为准。
+4. **新建标题** 会在关卡中生成一套标题并关联面板。继续编辑已有标题时，选中根物体或任意子物体，点击 **读取选中**。底部更新按钮显示目标名称，改变关卡选择不会切换目标。套用预设、导入文件会解除关联。
+5. 点击 **更新** 保留根物体的变换和父级挂载。程序根据各行内容和对齐宽度决定哪些网格需要重建。重建会替换该行输出 Actor，若要长期绑定动画，请优先绑定根物体或行空物体。挂在旧输出下的其他对象会移到行空物体下，删除或隐藏整行时移到标题根下。
 
-首次点击顶部左侧「刷新资源」，从原作者仓库一次下载全部受支持的模型、贴图、叠加层和 ABC 示例；状态显示在按钮右侧。模组不附带素材，启动、选择和生成均只读取本地缓存，刷新完成后可离线使用。
+## 文件交换
 
-输入文字，选择字体、外观和输出模式，点击「新建标题」。选中标题根物体或任意输出对象，点击「追加文字」。左右分栏可拖动、独立滚动；底部操作区固定，面板关闭时保存设置。
+导出使用 `minecraft-title` 格式版本 11。标准字段保存文字、贴图、渐变、叠加、描边、多行弧形留白、行级复合旋转/局部位移与逐词三维变换（`wordScale` / `wordRotation` / `wordTranslate`），导入和导出时自动转换标题坐标系与网页局部坐标系。导出的旋转角和行位移最多保留九位小数。文档和行下的 `mineprep` 扩展保存标语、投影、光照、原色、字高、输出模式等设置。网页重新保存可能丢弃扩展。请保留 Mineprep 导出的原件。本地图片仅保存路径，换电脑时要另外复制图片。
 
-## 排版与外观
+导入其他版本时按当前格式读取并提示。网页相机、扭转、分层样式、内嵌图片和自定义字体等功能未完全支持。检查导入提示及预览后再生成。
 
-- 多行共享设置。忽略首尾空行，中间空行保留行距但不生成网格。每行最多 256 个字符，不支持的字符会报告输入行号。
-- 主标题在批次内从上到下排列；行号向上递增，后续追加的主标题批次位于已有行上方。底部文字、小字各自沿原有方向递增。可指定起始行号。
-- 模型正面朝 UE +X、Z 向上，正面视角从左到右沿 −Y 排列；位置单位为厘米，默认字高 100 cm。根物体可整体移动、旋转和缩放。
-- 大写 A 使用苦力怕字形，小写 a 使用普通字形。保留原字库字距修正、端部装饰和自动外框；字距、行距最小值为 0。
-- 支持预制图集及变体、本地图集、双色渐变、单层叠加、整体染色和描边颜色。本地图集须匹配字体 UV；合图保留 Alpha。
-- 默认无光照；场景受光模式让主体参与灯光，反向描边保持无光照、不投影。单面 Masked 母材质自动创建。
-- 网格使用全精度 UV，保留有符号的反向外壳及正确的顶／底面映射，避免黑色描边缺口。
+## 标语、中文支持与原色模式
 
-字体、贴图和叠加层下拉框的展开条目及选中项均显示 48×24 等比缩略图。字体使用 Flat 示例，贴图使用对应变体示例，叠加层使用原版深灰字底的效果示例（含「无」）；这些图片随刷新资源缓存，无需额外生成。右上角共用同一纹理缓存。渐变／本地模式仅展示基础字形，不预览输入文字、染色或叠加。PNG 首次使用时创建瞬态纹理，关闭面板释放；刷新资源后清空纹理缓存。缺图提示刷新，不自动联网，也不阻止生成。
+- **原版大小写标语与全局中文回退**：标语（`splash`）默认使用工程内置 `Content/Mineprep/插件贴图/字体/Minecraft-Seven.uasset` 原生 8px Mojangles 点阵（完整保留大小写与下伸部），在同一静态网格内自动生成 1 像素偏移暗色投影层（无需拆成两个 Actor；像素投影控件也可复用到任意行样式）。任意字体遇到缺失的中文或 Unicode 字符时，自动回退至 `Content/Mineprep/插件贴图/字体/unifont.uasset`（16px 点阵，文件更新时自动刷新缓存）。
+- **准确原色双模式**：在「光照与场景」支持按全局或单行选择：
+  - **原色材质（抵消 Filmic，标语默认）**：使用 `M_TitleUnlitTrueColor`（逆 UE 5.8 完整前向 Tonemap + `EyeAdaptationInverse`），在普通 3D 渲染管线内保持原生 TSR / MRQ 抗锯齿、零额外组件依赖，材质实例暴露 `TrueColorBoost` 微调亮度。同时接入全局共享参数集 `/Game/Mineprep/材质/Core/MPC_色彩空间转换`（含 `ColorMode`、`ToneCurveEnabled`、`IsHDR`、`PaperWhiteNits`、`PeakNits`），由 `RenderPanel` 在 MRQ 提交与 MRG 分支级（含 SDR/HDR 双分支增益图）自动同步全部 5 种色彩 / HDR 模式。
+  - **绕过后期（Holdout · 仅 sRGB）**：在网格体 Actor 上自动挂载 `HoldoutCompositeComponent` 并开启会话级 `CompositeCore.ApplyFXAA 1`，适合普通 sRGB 封面。HDR、全景、PCG 和 Niagara 请使用原色材质。
 
-## 五种输出
+## 场景层级与 6 种输出模式
 
-| 模式 | `output_mode` | 输出 |
-|---|---|---|
-| 合并网格体 | `merged` | 每个非空行一个网格、一个 Actor，枢轴位于整行底部中心 |
-| 独立 Actor（逐字，默认） | `actors` | 每字独立、底部中心枢轴，适合逐字动画 |
-| 实例（CPU） | `ism` | 每种字形一个 ISM Actor |
-| PCG（GPU） | `pcg` | 现有 PCG 蓝图读取模型列表和结构纹理 |
-| 粒子（GPU） | `niagara` | 现有 Niagara 蓝图读取模型列表和结构纹理 |
+生成层级固定为 `根空物体 → 每行一个行空物体（承载行偏移/倾斜/缩放）→ 输出对象`，支持 6 种输出模式：
 
-每批次共享图集、材质和重复字形网格；CPU／GPU 可跨行合批。追加可独立选择模式，不重新生成已有行。GPU 每组最多 256 种模型，PCG 按类型数均分，Niagara 使用公共成本分组函数，无需启用 WorldGenerator。
+| 模式 | `output_mode` | 说明 |
+| --- | --- | --- |
+| 按词合并（默认） | `words` | 每个词生成一个网格 Actor，大纲整洁且便于按词做动画 |
+| 逐字 Actor | `actors` | 每字一个 Actor，底部中心枢轴，适合逐字跳动动画 |
+| 按行合并 | `merged` | 整行合并为一个多材质槽静态网格，Actor 数量最少 |
+| 实例（CPU） | `ism` | 相同字形共享实例化静态网格体 |
+| PCG（GPU） | `pcg` | 通过 PCG 蓝图与结构纹理批量生成 |
+| 粒子（GPU） | `niagara` | 通过 Niagara 结构粒子生成 |
 
-输出位于 `/Game/mc/titles/<独立名称>/Line…`，同名自动递增；根物体标签仅保存输出路径和各布局行计数。母材质位于 `/Game/mc/titles/_Materials`。
-
-「Actor标签」默认为空，自动取文本首个非空行去除首尾空白后的前 16 个字符。填写时使用自定义标签，不受 16 字符限制；根空物体及其下方的所有输出 Actor 均通过 `mineprep.set_actor_label` 设置此标签，重名自动添加数字后缀。脚本对应 `options['name']`；追加时只设置本批次新增 Actor 的标签，保留原根物体标签。
-
-模组缓存位于 `TitleGenerator/__pycache__`：`cache/` 保存下载素材及来源许可证，`atlases/` 保存合成图集源文件，`instances/` 保存 GPU 编码源文件。设置也保存在此目录，打包时整个目录排除。清理生成源文件不影响已经导入的 UE 贴图，但这些文件将不能用于原文件重导入。
+全局默认可切「无光照 / 受光」，同时支持单词覆写光照与受光自发光倍率（`Emissive`）；描边外壳与封闭孔洞填充始终无光照且不投影。母材质位于 `/Game/mc/titles/_Materials`。
 
 ## Python 调用
 
-在 UE 主线程提交，无需打开面板：
+脚本直接导入模组，无需打开面板。先检查素材，首次下载在 UE 游戏线程发起，等任务完成后再继续。
+
+```python
+from mods.TitleGenerator import document, ops
+
+catalog = ops.catalog_summary()
+if not catalog['ready']:
+    refresh = ops.refresh_catalog()
+else:
+    print(list(catalog['fonts']), list(catalog['strips']))
+```
+
+### 离线设计与预览
+
+使用工程 Python 环境，从 `Plugins/Mineprep/Content/Python` 导入。预览无需启动 UE。内置预设有 `minecraft_java_edition` 和 `unreal_mineprep`。
+
+```python
+from pathlib import Path
+from mods.TitleGenerator import document, ops
+
+doc = document.starter_preset('unreal_mineprep')
+doc.lines[0].words[0].text = 'MINEPREP'
+doc.lines[1].words[0].text = 'FROST'
+doc.lines[1].words[2].text = 'FIRE'
+doc.lines[2].words[0].text = 'Coming Soon!'
+doc.output_mode = 'words'
+
+folder = Path.home() / 'Documents' / 'Titles'
+path = folder / 'Cover.mctitle'
+ops.save_mctitle(doc, path)
+loaded, notes = ops.load_mctitle(path)
+print(notes)
+png = ops.preview(loaded, folder / 'Cover.png')
+```
+
+`ops.preview(doc)` 返回 RGBA 数组，也可以传入文件路径或网页格式字典。默认尺寸为 1200 × 420。面板会在后台计算预览。脚本中的 `ops.preview` 是同步调用，大批量预览请离线执行。
+
+### 在 UE 中生成与更新
+
+以下任选一种方式，每次提交一个任务。字符串中的换行产生新行，第二行默认与首行等宽。
 
 ```python
 from mods.TitleGenerator import ops
 
-# 首次单独运行，等待 refresh.done 后再生成。
-refresh = ops.refresh_catalog(progress={})
-
-# 在后续编辑器帧中确认 refresh.done 且没有 refresh.error，再运行：
-job = ops.generate('MINEPREP\nTITLE GENERATOR', options={
-    'name': 'MyTitle', 'source': 'gradient',
-    'gradient_top': '#FFCF76', 'gradient_bottom': '#DA371E',
-    'height_cm': 100, 'location': (0, 0, 200),
-    'output_mode': 'actors',
-})
-
-# 后续调用，不要在主线程循环等待：
-# print(job.done, job.error)
-# if job.done and not job.error:
-#     more = ops.generate('SUBTITLE', parent=job.result['root'],
-#                         options={'layout': 'bottom', 'output_mode': 'merged'})
+job = ops.generate('MINEPREP\nFROST & FIRE', options={'height_cm': 100, 'location': (0, 0, 200)})
+# job = ops.generate(path)  # 传入 .mctitle 文件路径
+# job = ops.build(loaded)   # 传入上一步检查过的 TitleDocument
 ```
 
-- `ops.catalog(font='minecraft-ten')`：只读取本地目录，返回 `font/fonts/textures/overlays`；未缓存时返回空选项。
-- `ops.refresh_catalog(*, font='minecraft-ten', refresh=True, progress=None, on_done=None)`：异步刷新全部素材，唯一正常联网入口。`refresh=False` 只读取本地目录；进度含 `stage/downloaded/done/total`。失败保留已有缓存，取消停止后续写入。
-- `ops.generate(text, *, parent=None, options=None, on_done=None)`：新建或追加一批文字，返回 Mineprep AsyncTaskRunner，通过 `done/result/error` 查询，成功后 `on_done(result)` 只调用一次。
+稍后在另一次调用中检查任务。不要在游戏线程循环等待。刷新、生成、更新任务均有 `done`、`error` 和 `result`。
 
-结果含 `root/actors/output_mode/character_count/line_count/render_state`、`characters/decorations`、`asset_path/line_path/assets/timings`。`line_count` 是非空行数，`line_path` 指本批次目录。`characters/decorations` 仅逐字 Actor 模式有值。
+```python
+if not job.done:
+    print('生成中')
+elif job.error:
+    print(job.error)
+else:
+    root, doc, state = ops.read_from_actor(job.result['root'])
+    doc.lines[0].words[0].text = 'MINEPREP STUDIO'
+    update_job = ops.update(root, doc)
+```
 
-GPU 返回 `render_state='pending'` 表示资产已保存、Actor 已配置，实际 GPU 生成仍需后续帧；其他模式返回 `ready`。失败或取消清理本批次新增 Actor，保留已经写入的资产并报告目录；不改变原标题行计数。`destroy()` 停止后续任务，模组卸载会取消自身任务。
-
-选项与默认值见 `ops.DEFAULTS`。颜色使用 `#RRGGBB`，叠加方式为 `normal/multiply/screen/overlay`，不透明度 0～1；`row=None` 自动递增。切换面板选项不会修改已生成对象。
+更新完成后检查 `update_job.result['rebuilt_lines']` 和 `update_job.result['reused_lines']`。从场景读回的文档保留行 ID，重新导入交换文件会分配新 ID。PCG 和 Niagara 返回 `render_state='pending'` 时还需等待 GPU 完成显示。
 
 ## 来源
 
-模型、图集、示例和排版设计来自 Ewan Howell 的 [Minecraft Title Generator](https://github.com/ewanhowell5195/MinecraftTitleGenerator)，实现参考原版 JS 与本地 Blender 版。下载仅读取 JSON／PNG 和作者许可证，不执行远程脚本；素材授权说明见缓存中的 LICENSE.md。无需额外 Python 依赖。
+字体位图、图集、长条、平铺、形状与 `.mctitle` 格式来自 Ewan Howell 的 [Minecraft Title Generator](https://github.com/ewanhowell5195/MinecraftTitleGenerator)（[mctitlegenerator.com](https://mctitlegenerator.com)）。下载仅读取 JSON／PNG 与许可证文件，不执行远程脚本。

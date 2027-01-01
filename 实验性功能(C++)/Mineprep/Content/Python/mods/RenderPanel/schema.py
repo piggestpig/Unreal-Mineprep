@@ -5,17 +5,16 @@ import math
 import re
 import sys
 from pathlib import Path
-from secrets import token_hex
+
+from mineprep import atomic_write
 
 from . import encoding
 
 if 'unreal' in sys.modules:
-    import unreal
-    from mineprep import i18n
+    from mineprep import i18n, join_text as _join_text
 
     def join_text(*parts, sep=' · '):
-        """Preserve each FText's localization history when composing a label."""
-        return unreal.Text(sep.join('{' + str(i) + '}' for i in range(len(parts)))).format(*parts)
+        return _join_text(parts, sep)
 else:
     def i18n(source, *texts, **languages):
         return source
@@ -573,11 +572,5 @@ def load_last_settings(project_dir):
 
 def save_last_settings(project_dir, settings, *, kind='animation', backend='MRQ'):
     path = Path(project_dir) / 'Saved/Mineprep/RenderPanel/last_settings.json'
-    path.parent.mkdir(parents=True, exist_ok=True)
     payload = dict(schema_version=1, kind=kind, backend=backend, settings=deepcopy(settings))
-    tmp = path.with_name(path.name + '.' + token_hex(4) + '.tmp')
-    try:
-        tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False) + '\n', encoding='utf-8')
-        tmp.replace(path)
-    finally:
-        tmp.unlink(missing_ok=True)
+    atomic_write(path, json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False) + '\n')

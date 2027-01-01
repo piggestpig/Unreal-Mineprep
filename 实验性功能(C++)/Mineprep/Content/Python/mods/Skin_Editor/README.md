@@ -63,18 +63,21 @@ assert unreal.EditorAssetLibrary.save_loaded_asset(texture)
 
 ---
 
-# 角色装扮与模组目录结构
+# 角色装扮、手持物品与模组目录结构
 
-本模组保留 `Skin_Editor` 目录名（以兼容既有配置与外部脚本引用），面板显示名为「皮肤&装扮编辑器 / Skin & Wardrobe Editor」，除材质与皮肤绘制外，还提供「装扮」分页用于管理头发、帽子、面饰、背部与服装预设。
+本模组保留 `Skin_Editor` 目录名（以兼容既有配置与外部脚本引用），面板显示名为「皮肤&装扮编辑器 / Skin & Wardrobe Editor」，除材质与皮肤绘制外，提供「装扮」分页（头发、帽子、面饰、背部与服装预设）与「物品」分页（资源包 / 本地图片 / UE 资产左右手持与任意骨骼挂接）。
 
 ```text
 mods/Skin_Editor/
 ├── mod_manifest.toml          # 模组清单；打包与安装包同步时排除源工程目录与文件
 ├── wardrobe_catalog.py        # 预设扫描、清单模型（manifest.json）、缩略图解析与 GLB 几何/骨骼统计
 ├── wardrobe_models.py         # GLB 内容哈希缓存、骨架拓扑匹配与 UE 导入
-├── wardrobe_ops.py            # 锚点挂接、槽位穿戴/替换、染色、同步身体材质
-├── wardrobe_physics.py        # 轻量飘动（CR v4）与物理碰撞（PA v11）自动构建与互斥切换
-├── wardrobe_panel.py          # 「装扮」分页 UI（缩略图卡片网格、紧凑横排技术摘要与 AutoEquip）
+├── wardrobe_ops.py            # 统一挂点解析（含独立头 Host=Head 与直臂末端推导）、槽位穿戴/替换与蓝图恢复挂接
+├── wardrobe_physics.py        # 轻量飘动（CR v4）与物理碰撞（PA v11）自动构建、辅助碰撞箱按需校准与互斥切换
+├── wardrobe_panel.py          # 「装扮」分页 UI（缩略图卡片网格、紧凑横排技术摘要、外层剃头与 AutoEquip）
+├── skin_shave.py              # 头部外层皮肤剃除与还原（另存 /Game/mc/tex + InlineMaterialInstance 持久 MID）
+├── item_ops.py                # 手持物品业务层（握姿预设、三来源导入与 8 位哈希隔离、左右互换与最近记录）
+├── item_panel.py              # 「物品」分页 UI（资源包搜索/常用/最近、本地图片、UE 资产与左右手握姿微调）
 ├── blender/                   # 本地 Blender 源工程（.blend / 参考图）与生成/渲染脚本（scripts/）
 ├── blockbench/                # 本地 Blockbench 源工程（.bbmodel），不分发、不入 Git
 └── wardrobe_assets/           # 随模组分发的装扮成品目录（wardrobe_catalog.py 自动扫描）
@@ -106,7 +109,29 @@ mods/Skin_Editor/
 - **像素锐利缩略图与技术参数**：左栏采用 `wrapbox` 卡片网格展示 `256×256` 高清发丝示意图（纯黑底 JPEG 压缩约 10 KB，UE 侧导入时按边缘连通域自动抠除黑色背景并以 `TF_NEAREST` 瞬态加载，零 `.uasset` 脏包），右栏顶部采用紧凑横排显示示意图与实时解析的技术元数据（资产 ID、默认挂点、顶点数、面数、骨骼数及已穿戴状态）。外部自定义目录支持同名 `<stem>.jpg/.png`、子目录 `thumbnail.jpg/.png` 或清单 `"thumbnail"` 字段。
 - **自动切换装扮（`WardrobeOptions.AutoEquip`，默认 `True`）**：点击左侧装扮预设卡片即直接应用到当前选中角色；点击当前槽位已穿戴的同一装扮时自动跳过，避免重置已调好的染色、偏移或物理模式。
 - **同步身体材质（默认） / 吸取头顶发色**：材质按钮行默认选中「同步身体材质」（位于左侧，未选中项变暗，与上方物理模式一致），切换发型时自动保留当前选中的材质与物理模式；全部 5 套预设、8 个变体均采用整像素对齐的安全 64×64 MC 皮肤头发区 UV（`Head_Base_Top` + `Head_Base_Back`，无半格断头像素、0 脸部串色），切换至「吸取头顶发色」或自定义发色时自动还原中性灰度底材质再染色。
-- **启用辅助碰撞箱**：面板仅切换宿主 Actor 的 `启用辅助碰撞箱` 布尔开关，不改写用户自定义骨骼网格体的碰撞箱映射；生物首次放置时的辅助碰撞箱自动对齐由 `VanillaMobLoader/aux_collision.py` 负责。
+- **头身分离与蓝图统一挂接**：装扮与手持组件统一以 `Mineprep.Wardrobe.*` Tag 描述宿主、槽位与基础变换，穿戴/卸下/切换物理后通过蓝图公共入口 `actor.call_method('恢复装扮挂接', ())`（`BFL_MC_Wardrobe`）恢复挂接，普通非 MC 角色自动回退 Python 挂接。头身分离角色的头部装扮（`hair` / `hat` / `face_acc`）默认挂到独立 `Head` 组件原点（写入 `Mineprep.Wardrobe.Host=Head`，空 Socket），自动继承头部缩放与位移；无独立头时自动回退身体 `head` 骨。
+- **剔除头部外层皮肤**。立体发型与皮肤外层穿插时，在「装扮」页底部点击「剔除头部外层皮肤」。勾选「保留正面」可保留眼镜、刘海和额饰。支持内置独立头部，以及带有玩家模型标记的 Steve 和 Alex 一体模型。仅处理 64×64 及其整数倍皮肤的头部外层六个面。离线处理图片可用 `api.shave_head_outer(img, keep_front=True)`。
+- **恢复原皮肤**。副本保存在 `/Game/mc/tex/<原名>_nohat[_f]_<8位哈希>`，同一原图的相同结果会复用。组件 Tag 记录原贴图路径，角色使用独立的动态材质。换肤、移动原贴图或调整材质槽之前，请先点击「恢复原皮肤」。若原图丢失、材质槽缺失或当前贴图与记录不符，操作会停止并保留记录。将贴图和槽位恢复到对应状态后即可重试。
+- **命令行打开与跳页**：面板为单例窗口（`_unique_ = True`），可在 UE Python 控制台直接执行：
+
+```python
+import mods.Skin_Editor as skin_editor
+skin_editor.show('wardrobe')  # 支持 'materials' / 'paint' / 'wardrobe' / 'items'、中文页名或 0..3
+skin_editor.show('items')
+```
+- **启用辅助碰撞箱**时调用 `mineprep.mob.aux_collision.sync_actor_aux_collision(actor, enable=True)`，一次更新碰撞表和开关。过期的 Mannequin / Y-up 表按显示身体重新生成。仅缺少 `MC角色网格体.` 前缀时保留原骨骼的自定义变换。默认关闭。
+
+## 手持物品（「物品」分页）
+
+- **三类来源**：
+  1. **资源包**：通过 `mineprep.inventory.search_items` 支持全部物品中英文搜索、下拉选择与 12 格「常用 / 最近装备」快捷卡片；点选仅做像素图标预览，点击装备时才调用 `mineprep.import_item` 生成或复用 `/Game/mc/item/▣<name>`。
+  2. **本地图片**：支持 PNG / WebP / JPG，按 8 位内容 SHA-256 哈希隔离导入到 `/Game/mc/item_c/<hash8>/item/▣<stem>_<hash8>`，不污染默认资源包资产。
+  3. **UE 资产**：直接挂接已有 `StaticMesh` 或 `SkeletalMesh`（支持从内容浏览器一键载入），不重新导入。
+- **握点解析与自定义骨骼**：
+  - 按 `right_hand`/`left_hand` → `hand_r`/`hand_l` → `right_arm`/`left_arm` 优先级自动解析握点；直臂角色自动根据骨骼局部包围盒推导手臂末端偏移（兼容 Steve 宽臂、Alex 细臂与骷髅等）。
+  - 缺少手部骨骼的非人形角色自动禁用默认快捷装备，可在「握姿微调 → 挂点骨骼」中手动指定任意骨骼（如 `head`）。
+- **握姿预设与撤销**。内置工具、弓、通用和自定义四种握姿。选择新物品后可先调整参数，点击装备才替换已有物品。点击已装备的手位可继续微调当前物品。左右互换时按槽位标签重新挂接原组件，保留材质覆盖和用户微调。装备、调姿、左右互换与卸下均支持一步撤销。
+- **性能与生命周期**。首次打开物品页才创建控件和加载图标，预览缓存最多 24 张，单张最长边不超过 256 像素。预览尺寸不影响导入精度。WebP 的完整透明图在工程的 `Intermediate/Mineprep/Items` 中转存为 PNG。装备编辑仅用于关卡编辑器，运行时不要用编辑器属性通知重建 Mover。
 
 ## 物理模式架构（三档互斥）
 

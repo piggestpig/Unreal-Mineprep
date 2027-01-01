@@ -1,0 +1,51 @@
+{
+  "format": "minecraft-title",
+  "version": 11,
+  "lines": [
+    {
+      "clipHoles": true,
+      "matchScaleY": true,
+      "words": [
+        {
+          "text": "mine",
+          "texture": "cracked",
+          "textureVariant": "cracked_left",
+          "outerFade": 50.0,
+          "internalFade": 75.0,
+          "sideFade": 75.0
+        },
+        {
+          "text": "c",
+          "spaceBefore": false,
+          "texture": "cracked",
+          "outerFade": 50.0,
+          "internalFade": 75.0,
+          "sideFade": 75.0
+        },
+        {
+          "text": "raft",
+          "spaceBefore": false,
+          "texture": "cracked",
+          "textureVariant": "cracked_right",
+          "outerFade": 50.0,
+          "internalFade": 75.0,
+          "sideFade": 75.0
+        }
+      ]
+    },
+    {
+      "type": "small",
+      "font": "minecraft-five-bold",
+      "depth": 16.0,
+      "depthAnchor": "front",
+      "clipHoles": false,
+      "matchScaleY": true,
+      "text": "java edition",
+      "texture": "edition",
+      "customInternal": true,
+      "internalColour": "#3d3938",
+      "customSide": true,
+      "sideColour": "#3d3938"
+    }
+  ]
+}

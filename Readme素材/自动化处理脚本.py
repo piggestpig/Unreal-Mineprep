@@ -1,18 +1,45 @@
 import json
+import os
 import shutil
+import stat
 import sys
 from pathlib import Path
 
-#查找或创建文件
-def find_or_create(file_path):
-    path = Path(file_path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    if not path.exists():
-        path.touch()
-    return path
+# 为 True 时自动删除 Mineprep-Lite 同步目录里多余的旧文件（并清理空目录）；
+# 为 False 时仅打印列表。也可通过命令行参数 --clean-lite-extras / --no-clean-lite-extras 覆盖。
+CLEAN_LITE_EXTRAS = False
 
 self_dir = Path(__file__).resolve().parent
 plugin_dir = self_dir.parent
+
+
+def should_clean_lite_extras():
+    args = sys.argv[1:]
+    if "--clean-lite-extras" in args:
+        return True
+    if "--no-clean-lite-extras" in args:
+        return False
+    return CLEAN_LITE_EXTRAS
+
+
+def is_under_git(path, root):
+    return ".git" in path.relative_to(root).parts
+
+
+def rmtree_force(path):
+    """删除目录，自动清除 Windows 下只读标记（例如子目录 .git 中的 pack 文件）。"""
+    path = Path(path)
+    for item in path.rglob("*"):
+        try:
+            os.chmod(item, stat.S_IWRITE | stat.S_IREAD)
+        except OSError:
+            pass
+    try:
+        os.chmod(path, stat.S_IWRITE | stat.S_IREAD)
+    except OSError:
+        pass
+    shutil.rmtree(path)
+
 
 uplugin_src = plugin_dir / "实验性功能(C++)" / "Mineprep" / "Mineprep.uplugin"
 uplugin_dst = plugin_dir / "MC_Startup" / "Plugins" / "Mineprep" / "Mineprep.uplugin"
@@ -24,12 +51,13 @@ plugins = src_obj.get("Plugins")
 if uplugin_dst.exists():
     with open(uplugin_dst, "r", encoding="utf-8") as f:
         dst_obj = json.load(f)
-
-if dst_obj["Plugins"] != plugins:
-    dst_obj["Plugins"] = plugins
-    with open(uplugin_dst, "w", encoding="utf-8") as f:
-        json.dump(dst_obj, f, ensure_ascii=False, indent=4)
-    print("已将 'Plugins' 从源复制到目标：", uplugin_dst)
+    if dst_obj.get("Plugins") != plugins:
+        dst_obj["Plugins"] = plugins
+        with open(uplugin_dst, "w", encoding="utf-8") as f:
+            json.dump(dst_obj, f, ensure_ascii=False, indent=4)
+        print("已将 'Plugins' 从源复制到目标：", uplugin_dst)
+else:
+    print("跳过（目标 .uplugin 不存在）：", uplugin_dst)
 
 ############################################################
 
@@ -48,56 +76,28 @@ assert ffmpeg_multipart.exists(), "ffmpeg.zip.001 分卷压缩文件不存在"
 
 ############################################################
 
-#搜索plugin_dir下所有.pdb文件，打印并删除
-for pdb_path in plugin_dir.rglob("*.pdb"):
-    pdb_path.unlink()
-    print("已删除 .pdb 文件：", pdb_path)
+# 清理调试符号、热重载补丁、DebugGame 构建产物与临时目录（跳过根 .git）
+CLEAN_FILE_PATTERNS = (
+    "*.pdb",
+    "*.debug",
+    "*.sym",
+    "*.patch_*.exe",
+    "*.patch_*.exp",
+    "*.patch_*.lib",
+    "*-DebugGame.*",
+)
+for pattern in CLEAN_FILE_PATTERNS:
+    for file_path in plugin_dir.rglob(pattern):
+        if file_path.is_file() and not is_under_git(file_path, plugin_dir):
+            file_path.unlink()
+            print(f"已删除 {pattern} 文件：", file_path)
 
-#删除 Linux 编译产生的调试和符号文件
-for debug_path in plugin_dir.rglob("*.debug"):
-    debug_path.unlink()
-    print("已删除 .debug 文件：", debug_path)
-
-for sym_path in plugin_dir.rglob("*.sym"):
-    sym_path.unlink()
-    print("已删除 .sym 文件：", sym_path)
-
-#删除所有.patch_*.exe .patch_*.exp .patch_*.lib，*为数字
-for patch_path in plugin_dir.rglob("*.patch_*.exe"):
-    patch_path.unlink()
-    print("已删除 .patch_*.exe 文件：", patch_path)
-
-for patch_path in plugin_dir.rglob("*.patch_*.exp"):
-    patch_path.unlink()
-    print("已删除 .patch_*.exp 文件：", patch_path)
-
-for patch_path in plugin_dir.rglob("*.patch_*.lib"):
-    patch_path.unlink()
-    print("已删除 .patch_*.lib 文件：", patch_path)
-
-#删除所有Intermediate文件夹
-for intermediate_dir in plugin_dir.rglob("Intermediate"):
-    if intermediate_dir.is_dir():
-        shutil.rmtree(intermediate_dir)
-        print("已删除 Intermediate 文件夹：", intermediate_dir)
-
-#删除__pycache__文件夹
-for pycache_dir in plugin_dir.rglob("__pycache__"):
-    if pycache_dir.is_dir():
-        shutil.rmtree(pycache_dir)
-        print("已删除 __pycache__ 文件夹：", pycache_dir)
-
-#删除cache文件夹
-for cache_dir in plugin_dir.rglob("cache"):
-    if cache_dir.is_dir():
-        shutil.rmtree(cache_dir)
-        print("已删除 cache 文件夹：", cache_dir)
-
-#删除.vscode文件夹
-for vscode_dir in plugin_dir.rglob(".vscode"):
-    if vscode_dir.is_dir():
-        shutil.rmtree(vscode_dir)
-        print("已删除 .vscode 文件夹：", vscode_dir)
+CLEAN_DIR_NAMES = ("Intermediate", "__pycache__", "cache", ".vscode")
+for dir_name in CLEAN_DIR_NAMES:
+    for dir_path in list(plugin_dir.rglob(dir_name)):
+        if dir_path.is_dir() and not is_under_git(dir_path, plugin_dir):
+            rmtree_force(dir_path)
+            print(f"已删除 {dir_name} 文件夹：", dir_path)
 
 def remove_empty_dirs(root):
     """删除不含任何文件的文件夹，并删除子目录中的 .git。保留 root 自己的 .git。"""
@@ -105,7 +105,7 @@ def remove_empty_dirs(root):
     nested_gits = [p for p in root.rglob(".git") if p.is_dir() and p != root_git]
     for path in sorted(nested_gits, key=lambda p: len(p.parts)):
         if path.is_dir():
-            shutil.rmtree(path)
+            rmtree_force(path)
             print("已删除子目录 .git：", path)
     dirs = [p for p in root.rglob("*") if p.is_dir() and p != root_git and root_git not in p.parents]
     for path in sorted(dirs, key=lambda p: len(p.parts), reverse=True):
@@ -118,7 +118,8 @@ remove_empty_dirs(plugin_dir)
 #############################################################
 # 创建 Mineprep-Lite
 
-LITE_SKIP_NAMES = {"Mover", "音效", "whisper", "Source", "ffmpeg"}
+# Lite 保留 ffmpeg.zip.001/.002 分卷（受 GitHub 单文件 100 MB 限制），仅跳过解压目录、合并后的完整包与旧版生物
+LITE_SKIP_NAMES = {"Mover", "音效", "whisper", "Source", "ffmpeg", "LegacyMobs"}
 
 def lite_ignore(src, names):
     ignored = {n for n in names if n in LITE_SKIP_NAMES}
@@ -126,27 +127,47 @@ def lite_ignore(src, names):
         print(f"[lite] 跳过: {src}\\{n}")
     return ignored
 
-def files_under(root):
+def files_under(root, skip_names=None):
     if not root.exists():
         return set()
-    return {p.relative_to(root).as_posix() for p in root.rglob("*")
-            if p.is_file() and ".git" not in p.relative_to(root).parts}
+    result = set()
+    for p in root.rglob("*"):
+        if not p.is_file():
+            continue
+        parts = p.relative_to(root).parts
+        if ".git" in parts:
+            continue
+        if skip_names and any(part in skip_names for part in parts):
+            continue
+        result.add(p.relative_to(root).as_posix())
+    return result
 
-def print_lite_extras():
-    """打印精简版里有、完整包对应位置已经没有的文件。"""
+def handle_lite_extras(clean=False):
+    """检查（并在 clean=True 时删除）精简版里有、完整包对应位置已经没有或已列入跳过名单的文件。"""
     pairs = [
-        (plugin_dir / "Mineprep", lite_dir / "Mineprep"),
-        (plugin_dir / "MC_Startup", lite_dir / "MC_Startup"),
-        (plugin_dir / "实验性功能(C++)", lite_dir / "实验性功能(C++)"),
-        (plugin_dir / "Blender扩展资源" / "mc_default", lite_dir / "Blender扩展资源" / "mc_default"),
-        (self_dir / "ResourceLicenses", lite_dir / "Readme素材" / "ResourceLicenses"),
+        (plugin_dir / "Mineprep", lite_dir / "Mineprep", LITE_SKIP_NAMES),
+        (plugin_dir / "MC_Startup", lite_dir / "MC_Startup", LITE_SKIP_NAMES),
+        (plugin_dir / "实验性功能(C++)", lite_dir / "实验性功能(C++)", LITE_SKIP_NAMES),
+        (plugin_dir / "Blender扩展资源" / "mc_default", lite_dir / "Blender扩展资源" / "mc_default", None),
+        (self_dir / "ResourceLicenses", lite_dir / "Readme素材" / "ResourceLicenses", None),
     ]
     extras = []
-    for src, dst in pairs:
-        extras.extend(dst / rel for rel in sorted(files_under(dst) - files_under(src)))
-    print(f"Lite 多余文件：{len(extras)}")
+    for src, dst, skip_names in pairs:
+        extras.extend(dst / rel for rel in sorted(files_under(dst) - files_under(src, skip_names)))
+    if not clean:
+        print(f"Lite 多余文件：{len(extras)}（可将 CLEAN_LITE_EXTRAS 设为 True 或传 --clean-lite-extras 自动清理）")
+        for path in extras:
+            print(" ", path)
+        return
     for path in extras:
-        print(" ", path)
+        if path.is_file():
+            try:
+                os.chmod(path, stat.S_IWRITE | stat.S_IREAD)
+            except OSError:
+                pass
+            path.unlink()
+            print("已删除 Lite 多余文件：", path)
+    print(f"已清理 Lite 多余文件：{len(extras)}")
 
 lite_dir = plugin_dir.parent / "Mineprep-Lite"
 lite_dir.mkdir(exist_ok=True)
@@ -197,7 +218,7 @@ else:
 
 lite_ffmpeg_dir = lite_dir / "Mineprep" / "Render" / "ffmpeg"
 if lite_ffmpeg_dir.exists():
-    shutil.rmtree(lite_ffmpeg_dir)
+    rmtree_force(lite_ffmpeg_dir)
     print("已删除 ffmpeg 文件夹：", lite_ffmpeg_dir)
 
 lite_ffmpeg_zip = lite_dir / "Mineprep" / "Render" / "ffmpeg.zip"
@@ -205,8 +226,13 @@ if lite_ffmpeg_zip.exists():
     lite_ffmpeg_zip.unlink()
     print("已删除 ffmpeg.zip：", lite_ffmpeg_zip)
 
+lite_legacy_dir = lite_dir / "实验性功能(C++)" / "LegacyMobs"
+if lite_legacy_dir.exists():
+    rmtree_force(lite_legacy_dir)
+    print("已删除 LegacyMobs 文件夹：", lite_legacy_dir)
+
+handle_lite_extras(should_clean_lite_extras())
 remove_empty_dirs(lite_dir)
-print_lite_extras()
 
 print("Mineprep-Lite 创建完成：", lite_dir)
 

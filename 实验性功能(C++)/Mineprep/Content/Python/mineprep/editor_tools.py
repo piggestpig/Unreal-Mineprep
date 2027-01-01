@@ -258,12 +258,23 @@ def prep_from_browser(action='sharpen', *, resource_pack=None, save=True):
     return prepare_assets(assets, action=action, resource_pack=resource_pack, save=save)
 
 
+def _water_material(*, live=False):
+    # The property view can be stale after Blueprint compilation. Read its owner.
+    control = widgets.WidgetsCache.get('MC场景编辑器子面板.导入世界选项') if live else None
+    if control:
+        owner = unreal.UserWidgetFunctionLibrary.get_outer_user_widget(control)
+    else:
+        cls = unreal.EditorAssetLibrary.load_blueprint_class('/Game/Mineprep/插件贴图/MC场景编辑器子面板')
+        owner = unreal.get_default_object(cls) if cls else None
+    return (owner.get_editor_property('水材质') if owner else None) or False
+
+
 def prep_from_panel(action='prepare', *, import_format=None):
     """读取旧面板的一次性准备配置，处理场景选中 Actor；不触发旧蓝图流程。
 
     action 选择 prepare/replace/scene/import_world、四个效果或碰撞/法线/渐变动作。
     普通准备读取明确勾选行；快捷动作只读所属设置，不读等级或无关参数行。
-    import_world 固定等级1，格式1强制平直法线；scene/import_world 成功后全部保存。
+    import_world 固定等级1，省略格式或传 0 自动判断法线，1 强制平直；scene/import_world 成功后全部保存。
     返回 AsyncTaskRunner，忙碌时返回当前任务；内容浏览器资产模式不支持。
     """
     effect_rows = {
@@ -283,8 +294,8 @@ def prep_from_panel(action='prepare', *, import_format=None):
     if quality.target is None:
         raise RuntimeError('请先打开 Mineprep 旧面板')
     if action == 'import_world':
-        if type(import_format) is not int:
-            raise ValueError('import_world 需要传入整数 import_format；1 为 jmc2obj')
+        if import_format is not None and type(import_format) is not int:
+            raise ValueError('import_format 必须为整数或 None')
         scope = ('static',)
     else:
         if panel('🔲内容浏览器选中项').get(int) == 1:
@@ -318,12 +329,14 @@ def prep_from_panel(action='prepare', *, import_format=None):
     if action in ('scene', 'import_world'):
         collision = panel('🔲启用碰撞').get(int)
         complexity = panel('🔲复杂碰撞').get(int)
-        return prepare_scene(targets, collision=None if collision == -1 else collision == 1,
+        flat = panel('🔲平直着色').get(int) == 1
+        if action == 'import_world' and not flat:
+            flat = 'auto' if import_format in (None, 0) else import_format == 1
+        return prepare_scene(targets, collision=None if collision == -1 else 'auto' if collision == 1 else False,
             complex_collision=None if complexity == -1 else complexity == 1,
-            flat_shading=(action == 'import_world' and import_format == 1)
-                         or panel('🔲平直着色').get(int) == 1,
-            level=level, parameters=parameters, scope=scope)
-    return prepare_materials(targets, level=level, parameters=parameters, scope=scope)
+            flat_shading=flat,
+            level=level, parameters=parameters, scope=scope, water=_water_material(live=True))
+    return prepare_materials(targets, level=level, parameters=parameters, scope=scope, water=_water_material(live=True))
 
 
 class toolbar(MineprepAddonHandle):

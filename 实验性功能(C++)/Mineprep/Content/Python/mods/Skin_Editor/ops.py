@@ -2,17 +2,6 @@
 import unreal
 import mineprep
 from mineprep import i18n
-from . import util
-
-
-def _alive_layout(lay):
-    t = getattr(lay, 'target', None) if lay is not None else None
-    if not t:
-        return False
-    try:
-        return bool(unreal.SystemLibrary.is_valid(t))
-    except Exception:
-        return False
 
 
 def unbind_selection(mod):
@@ -39,15 +28,16 @@ def bind_selection(mod):
 
 
 def _set_text(lay, msg):
-    if lay and _alive_layout(lay):
+    if lay and mineprep.is_valid(lay):
         lay.target.set_text(msg)
 
 
 def _set_object(view, obj):
-    if not _alive_layout(view):
+    if not mineprep.is_valid(view):
         return
-    view.target.set_object(obj if util._alive(obj) else None)
-    view.hide(not util._alive(obj))
+    valid = obj is not None and mineprep.is_valid(obj)
+    view.target.set_object(obj if valid else None)
+    view.hide(not valid)
 
 
 def selected_actors():
@@ -55,22 +45,16 @@ def selected_actors():
         unreal.get_editor_subsystem(unreal.EditorActorSubsystem).get_selected_level_actors() or [])
 
 
-def actor_skms(actor):
-    if not actor:
-        return []
-    return list(mineprep.components.find(actor, unreal.SkeletalMeshComponent) or [])
-
-
 def _spin_index(mod):
     spin = getattr(mod, '_actor_spin', None)
-    if not _alive_layout(spin):
+    if not mineprep.is_valid(spin):
         return 1
     return max(1, int(round(spin.target.get_value())))
 
 
 def _sync_spin(mod, count):
     spin = getattr(mod, '_actor_spin', None)
-    if not _alive_layout(spin):
+    if not mineprep.is_valid(spin):
         return
     hi = float(max(1, count))
     mod._syncing = True
@@ -88,7 +72,7 @@ def _sync_spin(mod, count):
 def apply_columns(mod):
     opts = getattr(mod, 'options', None)
     split = getattr(mod, '_split', None)
-    if not opts or not _alive_layout(split):
+    if not opts or not mineprep.is_valid(split):
         return
     body, head = bool(opts.Body), bool(opts.Head)
     split.hide(not (body or head))
@@ -107,7 +91,7 @@ def on_actor_index(mod, _value=None):
 
 
 def refresh(mod, _selection_set=None, reset_index=True):
-    if not _alive_layout(getattr(mod, '_body_view', None)):
+    if not mineprep.is_valid(getattr(mod, '_body_view', None)):
         unbind_selection(mod)
         return
 
@@ -117,9 +101,8 @@ def refresh(mod, _selection_set=None, reset_index=True):
 
     index = _spin_index(mod)
     actor = selected[index - 1] if selected and 1 <= index <= len(selected) else None
-    skms = actor_skms(actor)
-
-    if not selected or not actor or not skms:
+    meshes = mineprep.mob.resolve_meshes(actor)
+    if not meshes.body:
         _set_object(mod._body_view, None)
         _set_object(mod._head_view, None)
         if not selected or not actor:
@@ -130,13 +113,13 @@ def refresh(mod, _selection_set=None, reset_index=True):
                 'No skeletal mesh component on the selected actor')
         _set_text(mod._body_title, body_msg)
         _set_text(mod._head_title, i18n('无头部', 'No Head'))
-        wardrobe_tab = getattr(mod, '_wardrobe', None)
-        if wardrobe_tab is not None:
-            wardrobe_tab.refresh()
+        for tab_attr in ('_wardrobe', '_items'):
+            tab = getattr(mod, tab_attr, None)
+            if tab is not None:
+                tab.refresh()
         return
 
-    main = util.pick_main(skms, actor)
-    head = util.pick_head(skms, main)
+    main, head = meshes.body, meshes.head
     _set_object(mod._body_view, main)
     _set_object(mod._head_view, head)
     _set_text(mod._body_title, actor.get_actor_label())
@@ -151,6 +134,7 @@ def refresh(mod, _selection_set=None, reset_index=True):
         head_label = i18n('头部与身体共用网格', 'Head shares body mesh') if has_head_bone else i18n('无头部', 'No Head')
     _set_text(mod._head_title, head_label)
 
-    wardrobe_tab = getattr(mod, '_wardrobe', None)
-    if wardrobe_tab is not None:
-        wardrobe_tab.refresh()
+    for tab_attr in ('_wardrobe', '_items'):
+        tab = getattr(mod, tab_attr, None)
+        if tab is not None:
+            tab.refresh()

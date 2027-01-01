@@ -24,8 +24,7 @@ Open with [../ui.md](../ui.md). Common reload / instantiate / `force_update`: [c
 | Footer hugs content inside a `switcher` page | switcher/page default packs to the top | `layout.switcher(align=(0, 0), fill=1)` then `pages.col(align=(0, 0))`; footer `fill=1` + `align=(1, 3)` |
 | 「不支持的属性」 in a column | SinglePropertyView cannot display container rows | Use full `left.prop(group)`; split groups or fixed view filters for separate columns |
 | Inline toggle missing beside a value | SinglePropertyView does not display paired inline controls | Full `layout.prop(group)` — [metadata](../property-metadata.md#conditions-and-inline-toggles) |
-| `module 'unreal' has no attribute 'is_valid'` | There is no `unreal.is_valid` | `unreal.SystemLibrary.is_valid(obj)` |
-| `SystemLibrary.is_valid(DetailsView)` throws `ObjectInstance is null` | Destroyed/stale UMG widget: validity checks may raise | Guard the check; unbind selection callbacks in `Mod.destruct` |
+| `ObjectInstance is null` during validity checks | A Python reference outlived its UObject | Use [`mineprep.is_valid(obj)`](../api.md#handles-actors--components--materials) and unbind owned callbacks in `destruct()` |
 | Python delegate callback stops after garbage collection | The temporary delegate wrapper was released | Keep the delegate itself (`self.delegate = obj.on_event`), then call `add_callable_unique`; remove the callable and release that reference when its owner closes or unregisters. Keeping only the Python function or a bound flag is insufficient |
 | `TypeError: DeprecateSlateVector2D` on Image | `brush.image_size = Vector2D` | `set_desired_size_override(size)` |
 | `Text + str` or `str.join(notes)` raises `TypeError` | `bilingual()` / `localize()` return `unreal.Text` | Convert before concatenation / join; `set_text` accepts Text directly |
@@ -34,6 +33,9 @@ Open with [../ui.md](../ui.md). Common reload / instantiate / `force_update`: [c
 | `NameError: name 'Layout' is not defined` on `reload()` | `Callable[[Layout], ...]` inside `class Layout` is evaluated while the class is still being created | `Callable[['Layout'], ...]` (quotes) |
 | Image on a paint Border never gets Down/Move | Child `Image` is `Visible` and eats the hit | `SELF_HIT_TEST_INVISIBLE` on the Image |
 | `EditorUtilityComboBoxString` text is black | Python `construct` is not an editor widget, so `foreground_color` stays `(0,0,0)` and is copied only in `RebuildWidget` | Set it in `custom(..., props=)` before parenting. A later change needs `remove_from_parent` and add again. Not a localization widget — [../ui.md](../ui.md) |
+| Long English button text gets clipped on narrow `fill=1` buttons | `Layout.button(..., text_scaling=False)` clips overflowing text by default instead of shrinking | Pass `text_scaling=True` (uses vertically centered `ScaleBox(DOWN_ONLY)`) and update dynamic captions via `btn.first.set_text(...)` rather than adding a manual child `TextBlock` |
+| Fixed-height preset card wraps title onto subtitle (`+Lite`) | `wrap=True` expands vertically inside a small `SizeBox` | Put the card title in a single-line `ScaleBox(SCALE_TO_FIT, DOWN_ONLY, align=(0, 2))` with `clip=True` on the card button |
+| Unexpected combo key or callback arguments | Native FName treats the empty string as None | Use the [Layout selection methods](../ui.md#updating-choices) and accept `(key, reason)` in callbacks |
 
 `Layout.hide(True)` → Collapsed; `hide(False)` → Visible (bool cast to `SlateVisibility` index).
 

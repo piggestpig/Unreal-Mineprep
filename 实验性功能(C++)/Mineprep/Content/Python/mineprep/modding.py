@@ -13,7 +13,7 @@ from pathlib import Path
 from mineprep.mixin import read_manifest
 from mineprep.settings import wclass
 from mineprep.widgets import Layout
-from mineprep.utils import uclass, startfile, warn, copy, debug
+from mineprep.utils import uclass, startfile, warn, copy, debug, is_valid
 from mineprep.localization import Internationalization, i18n
 
 MODS_DIR = Path(__file__).resolve().parents[1] / 'mods'
@@ -322,7 +322,9 @@ class Mod():
         pass
 
     def on_key_down(self, key: unreal.Key):
-        """由蓝图模板传递的按键事件。默认按PauseBreak打开模组文件夹，按小键盘加号给当前面板截图"""
+        """由蓝图模板传递的按键事件，按下键盘时调用。
+        蓝图会返回Handled，当模组窗口被聚焦时，不会触发其他编辑器快捷键。
+        默认按PauseBreak打开模组文件夹，按小键盘加号给当前面板截图"""
 
         def _screenshot_panel(self):
             showcase = MODS_DIR / 'Showcase'
@@ -352,11 +354,11 @@ class Mod():
             _screenshot_panel(self)
 
     def on_key_up(self, key: unreal.Key):
-        """由蓝图模板传递的按键事件，松开键盘时调用"""
+        """由蓝图模板传递的按键事件，松开键盘时调用。蓝图会返回Handled"""
         pass
 
     def on_mouse_wheel(self, delta: float):
-        """由蓝图模板传递的鼠标滚轮事件，滚动时调用"""
+        """由蓝图模板传递的鼠标滚轮事件，滚动时调用。蓝图会返回Handled"""
         pass
 
 
@@ -381,6 +383,31 @@ else:
     def _tab_id(cls):
         """立即打开面板用的 tab id。_unique_ 时为类名，否则每次随机。"""
         return cls.__name__ if cls._unique_ else str(random.randint(0, 999999999))
+
+    @classmethod
+    def instance(cls):
+        """最近创建且仍存活的面板，未打开时返回 None。"""
+        for widget, panel in reversed(mcvars.WidgetModMap.items()):
+            if type(panel) is cls and is_valid(widget):
+                return panel
+        return None
+
+    @classmethod
+    def open(cls):
+        """打开已注册的面板，单例复用并聚焦，多窗口返回本次新建的实例。"""
+        path = f'{cls.__module__}.{cls.__name__}'
+        if mcvars.RegisteredMods.get(path) is not cls:
+            raise RuntimeError(f'请先启用并注册模组：{path}')
+        blueprint = unreal.load_object(None, f'/Game/mc/mods/{cls.__name__}')
+        if not blueprint:
+            raise RuntimeError(f'找不到模组控件蓝图：{path}')
+        previous = cls.instance()
+        subsystem = unreal.get_editor_subsystem(unreal.EditorUtilitySubsystem)
+        subsystem.spawn_and_register_tab_with_id(blueprint, cls._tab_id())
+        panel = cls.instance()
+        if panel is None or (not cls._unique_ and panel is previous):
+            raise RuntimeError(f'当前帧未创建模组面板：{path}')
+        return panel
 
     @classmethod
     def toolbar_script(cls):

@@ -137,6 +137,22 @@ else:
         unreal = Lazy
 
 
+def is_valid(obj) -> bool:
+    """检查 UObject 或单对象包装器的目标是否存活，不检查挂接关系。"""
+    if obj is None or unreal is Lazy:
+        return False
+    if not isinstance(obj, unreal.Object):
+        obj = getattr(obj, 'target', None)
+        if not isinstance(obj, unreal.Object):
+            return False
+    try:
+        return unreal.SystemLibrary.is_valid(obj) and not (
+            isinstance(obj, unreal.Actor) and obj.is_actor_being_destroyed())
+    except (TypeError, RuntimeError, ReferenceError):
+        # UE may fail to convert a Python wrapper after its UObject was GC'd.
+        return False
+
+
 def iscollection(obj):
     """判断对象是否为集合类型（list, tuple, set, dict等），排除字符串"""
     return isinstance(obj, Iterable) and not isinstance(obj, (str, bytes))
@@ -474,7 +490,7 @@ def _lookat_location(obj):
     """解析单个 Actor/SceneComponent 的世界位置。"""
     if not isinstance(obj, (unreal.Actor, unreal.SceneComponent)):
         raise TypeError('lookat 需要 Actor 或 SceneComponent')
-    if not unreal.SystemLibrary.is_valid(obj):
+    if not is_valid(obj):
         raise ValueError('lookat 对象已失效')
     return obj.get_actor_location() if isinstance(obj, unreal.Actor) else obj.get_world_location()
 
@@ -751,245 +767,111 @@ def get_tex_size(tex: unreal.Texture2D) -> tuple[int, int]:
 ##############################################################################
 
 
-def askopenfilename(title=None, filetypes=None) -> str:
-    """跨平台文件选择对话框，返回选中的文件路径"""
+def _native_file_dialog(kind, title, directory, filetypes=(), initialfile='', defaultextension=''):
+    """Fallback when Tk isn't available. Pass user paths and labels as arguments."""
+    multiple = kind == 'askopenfilenames'
+    save = kind == 'asksaveasfilename'
+    folder = kind == 'askdirectory'
+    if sys.platform.startswith('linux'):
+        import posixpath
+        cmd = ['zenity', '--file-selection', f'--title={title}']
+        if multiple:
+            cmd.extend(['--multiple', '--separator=\n'])
+        elif save:
+            cmd.extend(['--save', '--confirm-overwrite'])
+        elif folder:
+            cmd.append('--directory')
+        if directory or initialfile:
+            cmd.append('--filename=' + posixpath.join(directory, initialfile))
+        cmd.extend(f'--file-filter={name} | {pattern}' for name, pattern in filetypes)
+    elif sys.platform == 'darwin':
+        args = [title, directory, initialfile or 'untitled']
+        choose = 'choose ' + ('folder' if folder else 'file name' if save else 'file')
+        choose += ' with prompt (item 1 of argv)'
+        if not save and not folder:
+            args.extend(ext for _, patterns in filetypes for p in patterns.split()
+                        if (ext := p.lstrip('*.')))
+            if len(args) > 3:
+                choose += ' of type (items 4 thru -1 of argv)'
+        if save:
+            choose += ' default name (item 3 of argv)'
+        if directory:
+            choose += ' default location (POSIX file (item 2 of argv))'
+        if multiple:
+            body = (f'set chosen to {choose} with multiple selections allowed\n'
+                    'set output to ""\nrepeat with f in chosen\n'
+                    'set output to output & POSIX path of (contents of f) & linefeed\n'
+                    'end repeat\nreturn output')
+        else:
+            body = f'return POSIX path of ({choose})'
+        cmd = ['osascript', '-e', f'on run argv\n{body}\nend run', '--', *args]
+    else:
+        return ''
+    try:
+        result = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+    except (OSError, subprocess.TimeoutExpired):
+        return ''
+    if result.returncode:
+        return ''
+    if multiple:
+        return result.stdout.splitlines()
+    path = result.stdout.rstrip('\n')
+    if path and defaultextension and not os.path.splitext(path)[1]:
+        path += defaultextension
+    return path
+
+
+def _file_dialog(kind, title, initialdir, **options):
+    directory = os.path.abspath(initialdir) if initialdir and os.path.isdir(initialdir) else ''
+    title = str(title)
+    try:
+        import tkinter as tk
+        from tkinter import filedialog
+    except ImportError:
+        return _native_file_dialog(kind, title, directory, **options)
+    try:
+        root = tk.Tk()
+        try:
+            root.withdraw()
+            root.attributes('-topmost', True)
+            location = {'initialdir': directory} if directory else {}
+            return getattr(filedialog, kind)(title=title, **location, **options)
+        finally:
+            root.destroy()
+    except (OSError, RuntimeError, tk.TclError):
+        return _native_file_dialog(kind, title, directory, **options)
+
+
+def askopenfilename(title=None, filetypes=None, *, initialdir=None) -> str:
+    """选择文件，取消返回空字符串。"""
     if title is None:
         title = _i18n('选择文件', 'Select File', key='dialog.select_file') if unreal else 'Select File'
-    title = str(title)
-    # 1. tkinter (Windows)
-    try:
-        import tkinter as tk
-        from tkinter import filedialog as fd
-        root = tk.Tk()
-        root.withdraw()
-        root.attributes("-topmost", True)
-        result = fd.askopenfilename(title=title, filetypes=filetypes or [])
-        root.destroy()
-        return result
-    except Exception:
-        pass
-
-    # 2. zenity（常见于 Linux 桌面环境）
-    if sys.platform.startswith("linux"):
-        try:
-            cmd = ["zenity", "--file-selection", f"--title={title}"]
-            if filetypes:
-                for desc, pattern in filetypes:
-                    cmd += [f"--file-filter={desc} | {pattern}"]
-            result = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
-            if result.returncode == 0:
-                return result.stdout.strip()
-        except Exception:
-            pass
-
-    # 3. osascript（macOS 原生）
-    if sys.platform == "darwin":
-        try:
-            exts = []
-            if filetypes:
-                for desc, pattern in filetypes:
-                    for pat in pattern.split():
-                        ext = pat.lstrip("*.")
-                        if ext and ext != "*":
-                            exts.append(ext)
-            if exts:
-                ext_list = ", ".join(f'"{e}"' for e in exts)
-                script = f'POSIX path of (choose file with prompt "{title}" of type {{{ext_list}}})'
-            else:
-                script = f'POSIX path of (choose file with prompt "{title}")'
-            result = subprocess.run(
-                ["osascript", "-e", script],
-                capture_output=True, text=True, timeout=120
-            )
-            if result.returncode == 0:
-                return result.stdout.strip()
-        except Exception:
-            pass
-
-    return ''
+    return _file_dialog('askopenfilename', title, initialdir, filetypes=filetypes or []) or ''
 
 
-def _filename_tuple(result) -> tuple[str, ...]:
-    """把对话框结果规范成路径元组；取消或空结果为 ()。"""
-    if not result:
-        return ()
-    if isinstance(result, str):
-        return (result,)
-    return tuple(path for path in result if path)
-
-
-def askopenfilenames(title=None, filetypes=None) -> tuple[str, ...]:
-    """跨平台多文件选择对话框，返回选中的文件路径元组"""
+def askopenfilenames(title=None, filetypes=None, *, initialdir=None) -> tuple[str, ...]:
+    """选择多个文件，取消返回空元组。"""
     if title is None:
         title = _i18n('选择多个文件', 'Select Files', key='dialog.select_files') if unreal else 'Select Files'
-    title = str(title)
-    # 1. tkinter (Windows)
-    try:
-        import tkinter as tk
-        from tkinter import filedialog as fd
-        root = tk.Tk()
-        root.withdraw()
-        root.attributes("-topmost", True)
-        result = fd.askopenfilenames(title=title, filetypes=filetypes or [])
-        root.destroy()
-        return _filename_tuple(result)
-    except Exception:
-        pass
-
-    # 2. zenity（常见于 Linux 桌面环境）
-    if sys.platform.startswith("linux"):
-        try:
-            cmd = ["zenity", "--file-selection", "--multiple", "--separator=\n", f"--title={title}"]
-            if filetypes:
-                for desc, pattern in filetypes:
-                    cmd += [f"--file-filter={desc} | {pattern}"]
-            result = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
-            if result.returncode == 0:
-                return _filename_tuple(result.stdout.splitlines())
-        except Exception:
-            pass
-
-    # 3. osascript（macOS 原生）
-    if sys.platform == "darwin":
-        try:
-            exts = []
-            if filetypes:
-                for desc, pattern in filetypes:
-                    for pat in pattern.split():
-                        ext = pat.lstrip("*.")
-                        if ext and ext != "*":
-                            exts.append(ext)
-            if exts:
-                ext_list = ", ".join(f'"{e}"' for e in exts)
-                choose = (f'choose file with prompt "{title}" of type {{{ext_list}}} '
-                          'with multiple selections allowed')
-            else:
-                choose = f'choose file with prompt "{title}" with multiple selections allowed'
-            script = (
-                f'set chosen to {choose}\n'
-                'set output to ""\n'
-                'repeat with f in chosen\n'
-                'set output to output & POSIX path of (contents of f) & linefeed\n'
-                'end repeat\n'
-                'return output'
-            )
-            result = subprocess.run(
-                ["osascript", "-e", script],
-                capture_output=True, text=True, timeout=120
-            )
-            if result.returncode == 0:
-                return _filename_tuple(result.stdout.splitlines())
-        except Exception:
-            pass
-
-    return ()
+    result = _file_dialog('askopenfilenames', title, initialdir, filetypes=filetypes or [])
+    if not result:
+        return ()
+    return (result,) if isinstance(result, str) else tuple(path for path in result if path)
 
 
-def askdirectory(title=None) -> str:
-    """跨平台文件夹选择对话框，返回选中的文件夹路径"""
+def askdirectory(title=None, *, initialdir=None) -> str:
+    """选择文件夹，取消返回空字符串。"""
     if title is None:
         title = _i18n('选择文件夹', 'Select Directory', key='dialog.select_directory') if unreal else 'Select Directory'
-    title = str(title)
-    # 1. tkinter（Windows）
-    try:
-        import tkinter as tk
-        from tkinter import filedialog as fd
-        root = tk.Tk()
-        root.withdraw()
-        root.attributes("-topmost", True)
-        result = fd.askdirectory(title=title)
-        root.destroy()
-        return result
-    except Exception:
-        pass
-
-    # 2. zenity（常见于 Linux 桌面环境）
-    if sys.platform.startswith("linux"):
-        try:
-            result = subprocess.run(
-                ["zenity", "--file-selection", "--directory", f"--title={title}"],
-                capture_output=True, text=True, timeout=120
-            )
-            if result.returncode == 0:
-                return result.stdout.strip()
-        except Exception:
-            pass
-
-    # 3. osascript（macOS 原生）
-    if sys.platform == "darwin":
-        try:
-            script = f'POSIX path of (choose folder with prompt "{title}")'
-            result = subprocess.run(
-                ["osascript", "-e", script],
-                capture_output=True, text=True, timeout=120
-            )
-            if result.returncode == 0:
-                return result.stdout.strip()
-        except Exception:
-            pass
-
-    return ''
+    return _file_dialog('askdirectory', title, initialdir) or ''
 
 
-def asksaveasfilename(title=None, defaultextension="", initialfile="", filetypes=None):
-    """跨平台文件保存对话框，返回要保存的文件路径"""
+def asksaveasfilename(title=None, defaultextension='', initialfile='', filetypes=None, *, initialdir=None) -> str:
+    """选择保存路径，取消返回空字符串。"""
     if title is None:
         title = _i18n('保存文件', 'Save File', key='dialog.save_file') if unreal else 'Save File'
-    title = str(title)
-    # 1. tkinter
-    try:
-        import tkinter as tk
-        from tkinter import filedialog as fd
-        root = tk.Tk()
-        root.withdraw()
-        root.attributes("-topmost", True)
-        result = fd.asksaveasfilename(
-            title=title,
-            defaultextension=defaultextension,
-            initialfile=initialfile,
-            filetypes=filetypes or []
-        )
-        root.destroy()
-        return result
-    except Exception:
-        pass
-
-    # 2. zenity（Linux）
-    if sys.platform.startswith("linux"):
-        try:
-            cmd = ["zenity", "--file-selection", "--save", "--confirm-overwrite", f"--title={title}"]
-            if initialfile:
-                cmd += [f"--filename={initialfile}"]
-            if filetypes:
-                for desc, pattern in filetypes:
-                    cmd += [f"--file-filter={desc} | {pattern}"]
-            result = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
-            if result.returncode == 0:
-                path = result.stdout.strip()
-                if defaultextension and not os.path.splitext(path)[1]:
-                    path += defaultextension
-                return path
-        except Exception:
-            pass
-
-    # 3. osascript（macOS）
-    if sys.platform == "darwin":
-        try:
-            init = initialfile or "untitled"
-            script = f'POSIX path of (choose file name with prompt "{title}" default name "{init}")'
-            result = subprocess.run(
-                ["osascript", "-e", script],
-                capture_output=True, text=True, timeout=120
-            )
-            if result.returncode == 0:
-                path = result.stdout.strip()
-                if defaultextension and not os.path.splitext(path)[1]:
-                    path += defaultextension
-                return path
-        except Exception:
-            pass
-
-    return ""
+    return _file_dialog('asksaveasfilename', title, initialdir, defaultextension=defaultextension,
+                        initialfile=initialfile, filetypes=filetypes or []) or ''
 
 
 def startfile(folder_path):

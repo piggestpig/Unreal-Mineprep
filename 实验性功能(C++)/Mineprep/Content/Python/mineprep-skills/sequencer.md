@@ -6,6 +6,29 @@ Time args throughout Sequencer & Rig treat **`int` as display-rate frames** and 
 
 Pitfalls & MCAnimConverter: [pitfalls/anim.md](pitfalls/anim.md) · Physics overlay: [physics.md](physics.md) · Biped craft: [anim-biped.md](anim-biped.md).
 
+## Material parameter collections
+
+`mpc()` targets the animation collection. Keys use a sequence-level track per collection. No actor binding is needed.
+
+```python
+anim = mineprep.mpc()
+anim.key('MPC2', 0.8, 0)
+keys = anim.keyframes('MPC1', [0, 60, 120], [0, 1, 0], interp='linear')
+```
+
+Pass `sequence=` and explicit times for a non-focused sequence. Omit the value in `key()` to sample the world. Use `auto`, `linear` or `constant`. Batch results are in sample order, four keys per vector (RGBA). Multiple tracks for one collection or multiple sections are ambiguous. For LowPolyModel, `MPC1` drives `MPC.x` in the shader.
+
+## Recorded takes
+
+For recorded gameplay, UtilityTools can smooth Mover steps and restore camera or effect tracks. Preview changes on the current sequence with:
+
+```python
+from mods.UtilityTools import api
+report = api.call('take', 'organize', preview=True)
+```
+
+`api.show('take')` opens the settings. Applying changes backs up the sequence before updating it. A recorded Mover may animate the hidden driver while the visible body uses live retargeting. Check `mineprep.mob.inspect(actor)` for `do_not_record` when a visible mesh has no track.
+
 ## Sequences, cameras and cuts
 
 ```python

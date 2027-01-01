@@ -150,6 +150,8 @@ class MineprepWorldHandle(MineprepAPIHandle):
         if not indices:
             return []
         source = cls()
+        if isinstance(source, materials):
+            return source[key]
         selected = source.target[key]
         return source._items.select(selected) if '_items' in vars(source) else selected
 
@@ -309,7 +311,7 @@ class actor(MineprepWorldHandle):
         class MaterialsHandle(materials):
             def __init__(sub_self, name=None):
                 comps = self.target.get_components_by_class(unreal.MeshComponent) if self.target else []
-                super().__init__(materials.gather_materials(comps, name))
+                super().__init__(comps, name=name)
 
         self.component = ComponentHandle
         self.components = ComponentsHandle
@@ -515,7 +517,35 @@ def spawn_camera(name='CineCamera', *, location=None, rotation=None, fov=70.0,
     return camera(obj)
 
 
-class actors(MineprepWorldHandle):
+class _CategoryFilter:
+    def including(self, *patterns):
+        """Keep matches for any category, MC texture ID or wildcard."""
+        return self._filter_mc(patterns, True)
+
+    def excluding(self, *patterns):
+        """Remove matches while retaining unknown surfaces."""
+        return self._filter_mc(patterns, False)
+
+    def _filter_mc(self, patterns, include):
+        from .categories import matcher
+        from .prep import _SurfaceQuery
+
+        matches = matcher(patterns)
+        query = _SurfaceQuery()
+
+        def matched(index, obj):
+            if isinstance(self, materials):
+                slot = self._slot_refs[index] if self._slot_refs is not None else (None, None)
+                return matches(*query.surface(obj, *slot))
+            comps = obj.get_components_by_class(unreal.MeshComponent) if isinstance(obj, unreal.Actor) else (obj,)
+            return any(matches(*query.surface(mat, comp, i))
+                       for comp in comps if isinstance(comp, unreal.MeshComponent)
+                       for i, mat in enumerate(comp.get_materials()) if mat)
+
+        return self[[i for i, obj in enumerate(self.target) if matched(i, obj) == include]]
+
+
+class actors(_CategoryFilter, MineprepWorldHandle):
     _collection = True
     _element = actor
 
@@ -554,7 +584,7 @@ class actors(MineprepWorldHandle):
         class MaterialsHandle(materials):
             def __init__(sub_self, name=None):
                 comps = [c for a in self.target for c in a.get_components_by_class(unreal.MeshComponent)]
-                super().__init__(materials.gather_materials(comps, name))
+                super().__init__(comps, name=name)
 
         self.component = ComponentHandle
         self.components = ComponentsHandle
@@ -593,7 +623,7 @@ class component(MineprepWorldHandle):
         class MaterialsHandle(materials):
             def __init__(sub_self, name=None):
                 comps = [self.target] if isinstance(self.target, unreal.MeshComponent) else []
-                super().__init__(materials.gather_materials(comps, name))
+                super().__init__(comps, name=name)
 
         self.materials = MaterialsHandle
         self.mats = MaterialsHandle
@@ -674,7 +704,7 @@ class component(MineprepWorldHandle):
         return switch_body_ik_fk(self.target, limb, mode=mode, frame=frame)
 
 
-class components(MineprepWorldHandle):
+class components(_CategoryFilter, MineprepWorldHandle):
     _collection = True
     _element = component
 
@@ -692,7 +722,7 @@ class components(MineprepWorldHandle):
 
         class MaterialsHandle(materials):
             def __init__(sub_self, name=None):
-                super().__init__(materials.gather_materials(self.target, name))
+                super().__init__(self.target, name=name)
 
         self.materials = MaterialsHandle
         self.mats = MaterialsHandle
@@ -719,33 +749,64 @@ class components(MineprepWorldHandle):
 
 
 
-class materials(MineprepWorldHandle):
+class materials(_CategoryFilter, MineprepWorldHandle):
     _collection = True
 
-    def __init__(self, target=None):
+    def __init__(self, target=None, *, name=None):
+        self._slot_refs = None
         indexed = type(self)._indexed(target)
         if indexed is not None:
             target = indexed
+        if isinstance(target, materials):
+            self._slot_refs = target._slot_refs
+            target = target.target
         elif isinstance(target, unreal.MaterialInterface):
             target = [target]
         elif isinstance(target, unreal.MeshComponent):
-            target = self.find(target)
+            target = self._gather([target], name)
         elif isinstance(target, Iterable) and not isinstance(target, (str, bytes, type)):
             items = list(target)
             if items and isinstance(items[0], unreal.MaterialInterface):
                 target = items
             else:
-                target = self.gather_materials(items)
+                target = self._gather(items, name)
         else:
             target = []
         super().__init__(target, [m.get_name() for m in target])
+
+    def __getitem__(self, key):
+        result = super().__getitem__(key)
+        if self._slot_refs is not None and isinstance(result, materials):
+            refs = self._slot_refs[key]
+            result._slot_refs = refs if isinstance(refs, List) else List([refs])
+        return result
+
+    def _gather(self, components, name):
+        self._slot_refs = List()
+        result = []
+        for comp in components:
+            if not isinstance(comp, unreal.MeshComponent):
+                continue
+            raw = list(comp.get_materials())
+            predicate = callable(name) and not isinstance(name, (type, unreal.Class))
+            allowed = set(self._filter(raw, name)) if name and not predicate else None
+            for i, mat in enumerate(raw):
+                if not mat or (predicate and not name(mat)) or (allowed is not None and mat not in allowed):
+                    continue
+                self._slot_refs.append((comp, i))
+                result.append(mat)
+        return result
 
     @staticmethod
     def find(mesh_comp, name=None):
         """从网格组件中按名称/类型筛选材质列表"""
         if not mesh_comp or not isinstance(mesh_comp, unreal.MeshComponent):
             return []
-        mats = [m for m in mesh_comp.get_materials() if m]
+        return materials._filter(mesh_comp.get_materials(), name)
+
+    @staticmethod
+    def _filter(raw, name):
+        mats = [m for m in raw if m]
         if not name:
             return mats
         if isinstance(name, unreal.MaterialInterface):

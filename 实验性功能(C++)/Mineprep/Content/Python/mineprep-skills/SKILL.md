@@ -31,11 +31,14 @@ Read only the sections relevant to the task, then inspect source as needed.
 | Overview / installation | [intro.md](intro.md) | Product overview, links, and live GitHub facts |
 | Core API / handles / prep / reload | [api.md](api.md) | Handles, spawn, `merge_skm`, textures, prep, reload |
 | Inspect scene / new map / lighting / sky / MegaLights | [lighting.md](lighting.md) | `inspect_all()`, `new_map()`, `lighting.inspect(target=...)`, `lighting.environment()`, `light_subject()`, `light_strip()`, `lighting.check_placement()`, `sky()`, `post_process()` |
+| Stylized Shading / 风格化光影渲染 | [Lighting presets](lighting.md#lighting-presets) | `lighting.presets()`, `lighting.preset('sunset', preview=True)`, `mods.StylizedShading.api.capture()`, `api.save_json()` |
 | Sequencer / Control Rig / `play_anim` | [sequencer.md](sequencer.md), [pitfalls/anim.md](pitfalls/anim.md) | Sequences, cameras, keyframes, `Rig`, face/body/physics rigs |
 | Creature physics / Ragdoll / baking | [physics.md](physics.md) | Native PA overlay controls, collision requirements, baking |
-| Character motion / Bedrock biped clips | [anim-biped.md](anim-biped.md), [pitfalls/anim.md](pitfalls/anim.md) | Coordinate signs, contact craft, dict authoring & MCAnimConverter |
+| Character placement and animation | [api.md](api.md#place-one-mob-item-or-block), [sequencer.md](sequencer.md) | Start with a basic skeletal mob for precise posing and timing. Mover NPCs suit autonomous background action. |
+| Character motion / Bedrock clips | [anim-biped.md](anim-biped.md), [MCAnimConverter README](../mods/MCAnimConverter/README.md) | Author motion, browse clips, convert or apply animations |
 | Vanilla mobs / bending / bevel / 3D extrude | [VanillaMobLoader README](../mods/VanillaMobLoader/README.md) | `api.spawn(...)`, `face`, `bend`, `bevel`, `extrude`, `aux_collision` |
-| Character wardrobe / hair physics | [Skin_Editor README](../mods/Skin_Editor/README.md) | Hair presets (full/lite), body material sync, hair dynamics & PA |
+| Skins, wardrobe and handheld items | [Skin_Editor README](../mods/Skin_Editor/README.md) | `show('wardrobe')`, `show('items')`, hair physics, skin layers and equipment |
+| Pixel titles / cover logos / .mctitle | [TitleGenerator README](../mods/TitleGenerator/README.md) | `ops.preview`, `ops.generate`, `ops.build`, `ops.read_from_actor`, `ops.update` |
 | UI / persistence / paint | [ui.md](ui.md), [pitfalls/ui.md](pitfalls/ui.md) | `ui()`, `Layout`, `PropertyGroup`; UI shots in `mods/Showcase/image/` |
 | PropertyGroup metadata / native conditions | [property-metadata.md](property-metadata.md) | Metadata keys and Python declaration limits |
 | Multilingual UI / translation | [localization.md](localization.md) | Optional `i18n`, PropertyGroup translations and offline inspection |
@@ -44,7 +47,7 @@ Read only the sections relevant to the task, then inspect source as needed.
 | Low-poly and skeletal box modeling | [modelling.md](modelling.md) | `LowPolyModel`, `SkeletalModel`, groups, skinning, PNG UVs, GLB |
 | Terrain / biomes / composed buildings | [worldgenerator.md](worldgenerator.md) | WorldGenerator public API, batch building, grounding & placement |
 | Kept tool / callable Mod operations | [mods.md](mods.md) | Start from `mods/minimal.py` or `mods/template.py`; split as needed |
-| Fixed-resolution image / video rendering | [api.md](api.md#rendering-renderpanel), [remote.md](remote.md#viewport-screenshot-agent-can-read-the-png) | RenderPanel presets & viewport capture |
+| Images / video | [RenderPanel API](api.md#rendering-renderpanel), [RenderPanel README](../mods/RenderPanel/README.md), [viewport capture](remote.md#viewport-screenshot-agent-can-read-the-png) | Render a shot or capture the current view |
 | Mesh merge / generated mesh import | [api.md](api.md#merge_skm), [pitfalls/mesh.md](pitfalls/mesh.md) | `merge_skm`, Geometry Script, Interchange GLB import |
 | Texture import / black sample / render target | [pitfalls/common.md](pitfalls/common.md#textures--rt) | Source Texture2D completion vs painted RenderTarget lifecycle |
 | VAT Tools | [pitfalls/vat.md](pitfalls/vat.md) | VAT bake / DA copy rules (specific to `mods/VAT_Tools/`) |

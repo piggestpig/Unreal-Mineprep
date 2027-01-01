@@ -107,23 +107,27 @@ def reset_session() -> None:
 
 
 def _async_view(runner) -> dict[str, Any]:
-    """把尚未跑完或已经结束的 asynctask 句柄收成可序列化的状态。"""
+    """返回协程或后台任务的可序列化状态。"""
     view = {'pending': not runner.done, 'name': runner.func_name}
     if getattr(runner, 'dialogs', None):
         view['dialogs'] = list(runner.dialogs)
     if not runner.done:
         return view
-    if runner.error:
+    if runner.cancelled:
+        view['cancelled'] = True
+    elif runner.error:
         view['error'] = runner.error
     else:
         view['result'] = runner.result
+    if runner.callback_error:
+        view['callback_error'] = runner.callback_error
     return view
 
 
 def _find_async_runner(result: Any, before: set):
     from mineprep import parallel
 
-    runner = result if isinstance(result, parallel.AsyncTaskRunner) else None
+    runner = result if isinstance(result, (parallel.AsyncTaskRunner, parallel.ThreadRunner)) else None
     if runner is None and result is None:
         started = [item for item in parallel._active_async if item not in before]
         if len(started) == 1:
@@ -688,7 +692,7 @@ class PythonTools(unreal.ToolsetDefinition):
         Returns:
             JSON，包含 ok、result、logs、error，以及有弹窗被拦截时的 dialogs 列表。
             UObject 返回路径和可用的名称。print 和引擎日志统一放在 logs 中；内容截断时附带 truncated 和截断详情。
-            结果是 asynctask 句柄时返回 pending 状态，并把句柄存在 _async。"""
+            返回 asynctask 或 thread 句柄时报告任务状态，并把句柄存在 _async。"""
         return run_code(code, loglevel, dialog_answers)
 
     @toolset_registry.tool_call

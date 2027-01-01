@@ -472,10 +472,1294 @@
       "zh-Hant-HK": "像素標題生成器"
     },
     "mod_info.Description": {
-      "zh": "逐字生成立体像素标题",
-      "en": "Generate 3D pixel titles",
+      "zh": "多行多词立体像素标题生成与 .mctitle 互通工具",
+      "en": "Multi-line / multi-word 3D pixel title generator with .mctitle support",
       "zh-Hant": "逐字產生立體像素標題",
       "zh-Hant-HK": "逐字生成立體像素標題"
+    },
+    "像素标题生成器": {
+      "zh": "像素标题生成器",
+      "en": "Pixel Title Generator"
+    },
+    "三段式封面（主标题+多词副标题+标语）": {
+      "zh": "三段式封面（主标题+多词副标题+标语）",
+      "en": "3-Part Cover (Title + Multi-Word + Splash)"
+    },
+    "经典双行更新封面": {
+      "zh": "经典双行更新封面",
+      "en": "Classic Update Cover"
+    },
+    "单行主标题": {
+      "zh": "单行主标题",
+      "en": "Single Main Title"
+    },
+    "主标题 + 版本小字": {
+      "zh": "主标题 + 版本小字",
+      "en": "Title + Edition Text"
+    },
+    "套用预设": {
+      "zh": "套用预设",
+      "en": "Apply Preset"
+    },
+    "导入 .mctitle": {
+      "zh": "导入 .mctitle",
+      "en": "Import .mctitle"
+    },
+    "导出 .mctitle": {
+      "zh": "导出 .mctitle",
+      "en": "Export .mctitle"
+    },
+    "读取选中": {
+      "zh": "读取选中",
+      "en": "Read Selected"
+    },
+    "就绪 · 38 字体": {
+      "zh": "就绪 · 38 字体",
+      "en": "Ready · 38 fonts"
+    },
+    "俯视": {
+      "zh": "俯视",
+      "en": "Top"
+    },
+    "平视": {
+      "zh": "平视",
+      "en": "Flat"
+    },
+    "仰视": {
+      "zh": "仰视",
+      "en": "Low"
+    },
+    "刷新预览": {
+      "zh": "刷新预览",
+      "en": "Redraw"
+    },
+    "未关联场景标题": {
+      "zh": "未关联场景标题",
+      "en": "Not linked to scene"
+    },
+    "+主标题": {
+      "zh": "+主标题",
+      "en": "+Top"
+    },
+    "+副标题": {
+      "zh": "+副标题",
+      "en": "+Update"
+    },
+    "+小字": {
+      "zh": "+小字",
+      "en": "+Edition"
+    },
+    "+标语": {
+      "zh": "+标语",
+      "en": "+Splash"
+    },
+    "+形状": {
+      "zh": "+形状",
+      "en": "+Shape"
+    },
+    "行{n}": {
+      "zh": "行{n}",
+      "en": "L{n}"
+    },
+    "显示/隐藏本行": {
+      "zh": "显示/隐藏本行",
+      "en": "Show/Hide line"
+    },
+    "上移": {
+      "zh": "上移",
+      "en": "Move up"
+    },
+    "下移": {
+      "zh": "下移",
+      "en": "Move down"
+    },
+    "复制本行": {
+      "zh": "复制本行",
+      "en": "Duplicate line"
+    },
+    "删除本行": {
+      "zh": "删除本行",
+      "en": "Delete line"
+    },
+    "在本行追加新词": {
+      "zh": "在本行追加新词",
+      "en": "Add a new word to this line"
+    },
+    "更新副标题": {
+      "zh": "更新副标题",
+      "en": "Update Text"
+    },
+    "正在编辑：行{n} · 词{w}「{t}」": {
+      "zh": "正在编辑：行{n} · 词{w}「{t}」",
+      "en": "Editing: L{n} · W{w} \"{t}\""
+    },
+    "文本与字体": {
+      "zh": "文本与字体",
+      "en": "Text & Font"
+    },
+    "词内容": {
+      "zh": "词内容",
+      "en": "Word Text"
+    },
+    "输入文字（大写 A 为苦力怕）": {
+      "zh": "输入文字（大写 A 为苦力怕）",
+      "en": "Enter text (uppercase A = Creeper)"
+    },
+    "支持在行内点“拆词”按空格拆成多词独立换色。": {
+      "zh": "支持在行内点“拆词”按空格拆成多词独立换色。",
+      "en": "Click Split on the left to split spaces into independently styled words."
+    },
+    "苦力怕 A": {
+      "zh": "苦力怕 A",
+      "en": "Creeper A"
+    },
+    "两端装饰": {
+      "zh": "两端装饰",
+      "en": "Terminators"
+    },
+    "字距微调": {
+      "zh": "字距微调",
+      "en": "Kerning"
+    },
+    "纹理与色彩": {
+      "zh": "纹理与色彩",
+      "en": "Texture & Color"
+    },
+    "纹理来源": {
+      "zh": "纹理来源",
+      "en": "Source"
+    },
+    "预制图集": {
+      "zh": "预制图集",
+      "en": "Font Texture"
+    },
+    "跨字体长条": {
+      "zh": "跨字体长条",
+      "en": "Strip"
+    },
+    "无缝平铺": {
+      "zh": "无缝平铺",
+      "en": "Tileable"
+    },
+    "多色渐变": {
+      "zh": "多色渐变",
+      "en": "Gradient"
+    },
+    "本地图片": {
+      "zh": "本地图片",
+      "en": "Local Image"
+    },
+    "预制纹理": {
+      "zh": "预制纹理",
+      "en": "Texture"
+    },
+    "长条纹理": {
+      "zh": "长条纹理",
+      "en": "Strip"
+    },
+    "逐字重新对齐长条": {
+      "zh": "逐字重新对齐长条",
+      "en": "Restart strip per letter"
+    },
+    "平铺纹理": {
+      "zh": "平铺纹理",
+      "en": "Tileable"
+    },
+    "渐变预设": {
+      "zh": "渐变预设",
+      "en": "Preset"
+    },
+    "金红更新": {
+      "zh": "金红更新",
+      "en": "Update Gold"
+    },
+    "洞穴赤铜": {
+      "zh": "洞穴赤铜",
+      "en": "Caves Copper"
+    },
+    "山崖冰雪": {
+      "zh": "山崖冰雪",
+      "en": "Cliffs Ice"
+    },
+    "紫水晶": {
+      "zh": "紫水晶",
+      "en": "Amethyst"
+    },
+    "翡翠绿": {
+      "zh": "翡翠绿",
+      "en": "Emerald"
+    },
+    "标语亮黄": {
+      "zh": "标语亮黄",
+      "en": "Splash Yellow"
+    },
+    "版本银灰": {
+      "zh": "版本银灰",
+      "en": "Edition Silver"
+    },
+    "下界烈焰": {
+      "zh": "下界烈焰",
+      "en": "Nether Fire"
+    },
+    "深海青蓝": {
+      "zh": "深海青蓝",
+      "en": "Deep Ocean"
+    },
+    "叠加层与描边": {
+      "zh": "叠加层与描边",
+      "en": "Overlays & Outline"
+    },
+    "叠加模式": {
+      "zh": "叠加模式",
+      "en": "Overlay Mode"
+    },
+    "跟随纹理默认": {
+      "zh": "跟随纹理默认",
+      "en": "Texture Default"
+    },
+    "自定义叠加": {
+      "zh": "自定义叠加",
+      "en": "Custom"
+    },
+    "关闭": {
+      "zh": "关闭",
+      "en": "Off"
+    },
+    "叠加图案": {
+      "zh": "叠加图案",
+      "en": "Overlay"
+    },
+    "柔光": {
+      "zh": "柔光",
+      "en": "Soft Light"
+    },
+    "滤色相加": {
+      "zh": "滤色相加",
+      "en": "Add"
+    },
+    "形态与变换": {
+      "zh": "形态与变换",
+      "en": "Form & Transform"
+    },
+    "行样式": {
+      "zh": "行样式",
+      "en": "Line Style"
+    },
+    "版本小字": {
+      "zh": "版本小字",
+      "en": "Edition Text"
+    },
+    "不自动对齐": {
+      "zh": "不自动对齐",
+      "en": "None"
+    },
+    "对齐行{n}（{t}）": {
+      "zh": "对齐行{n}（{t}）",
+      "en": "Match L{n} ({t})"
+    },
+    "对齐宽度": {
+      "zh": "对齐宽度",
+      "en": "Match Width"
+    },
+    "等比缩放高度（防止字母扁平拉伸）": {
+      "zh": "等比缩放高度（防止字母扁平拉伸）",
+      "en": "Scale height proportionally"
+    },
+    "弧形模式": {
+      "zh": "弧形模式",
+      "en": "Arc Mode"
+    },
+    "字形像素拉伸": {
+      "zh": "字形像素拉伸",
+      "en": "Pixel Stretch"
+    },
+    "整字上下偏移": {
+      "zh": "整字上下偏移",
+      "en": "Glyph Lift"
+    },
+    "UE 光照与场景": {
+      "zh": "UE 光照与场景",
+      "en": "UE Lighting & Scene"
+    },
+    "全局光照": {
+      "zh": "全局光照",
+      "en": "Global Light"
+    },
+    "本词光照": {
+      "zh": "本词光照",
+      "en": "Word Light"
+    },
+    "继承全局": {
+      "zh": "继承全局",
+      "en": "Inherit"
+    },
+    "-1 表示继承全局自发光倍率；>= 0 覆写本词受光自发光强度。": {
+      "zh": "-1 表示继承全局自发光倍率；>= 0 覆写本词受光自发光强度。",
+      "en": "-1 inherits global emissive; >= 0 overrides this word emissive boost."
+    },
+    "按词合并": {
+      "zh": "按词合并",
+      "en": "Merged by Word"
+    },
+    "按行合并": {
+      "zh": "按行合并",
+      "en": "Merged by Line"
+    },
+    "每个词生成一个网格 Actor（挂在行空物体下），大纲整洁且便于按词做动画。": {
+      "zh": "每个词生成一个网格 Actor（挂在行空物体下），大纲整洁且便于按词做动画。",
+      "en": "One StaticMesh Actor per word under its Line Empty; clean Outliner & easy word animation."
+    },
+    "Actor 标签": {
+      "zh": "Actor 标签",
+      "en": "Actor Label"
+    },
+    "留空自动取首行文字": {
+      "zh": "留空自动取首行文字",
+      "en": "Leave blank for auto label"
+    },
+    "更新整套标题": {
+      "zh": "更新整套标题",
+      "en": "Update All"
+    },
+    "仅更新当前行": {
+      "zh": "仅更新当前行",
+      "en": "Update Line"
+    },
+    "默认叠加": {
+      "zh": "默认叠加",
+      "en": "Default"
+    },
+    "自动描边": {
+      "zh": "自动描边",
+      "en": "Auto Border"
+    },
+    "拆词": {
+      "zh": "拆词",
+      "en": "Split"
+    },
+    "按空格拆分为独立可配色的词": {
+      "zh": "按空格拆分为独立可配色的词",
+      "en": "Split by spaces into independent words"
+    },
+    "-删词": {
+      "zh": "-删词",
+      "en": "-Word"
+    },
+    "样式同步整行": {
+      "zh": "样式同步整行",
+      "en": "Apply to Line"
+    },
+    "词前空格": {
+      "zh": "词前空格",
+      "en": "Space Before"
+    },
+    "自动对齐": {
+      "zh": "自动对齐",
+      "en": "Match Width"
+    },
+    "选择字体（{n}）": {
+      "zh": "选择字体（{n}）",
+      "en": "Select Font ({n})"
+    },
+    "选择预制纹理（{n}）": {
+      "zh": "选择预制纹理（{n}）",
+      "en": "Select Texture ({n})"
+    },
+    "选择跨字体长条（{n}）": {
+      "zh": "选择跨字体长条（{n}）",
+      "en": "Select Strip ({n})"
+    },
+    "选择平铺纹理（{n}）": {
+      "zh": "选择平铺纹理（{n}）",
+      "en": "Select Tileable ({n})"
+    },
+    "选择叠加层（{n}）": {
+      "zh": "选择叠加层（{n}）",
+      "en": "Select Overlay ({n})"
+    },
+    "选择 3D 形状（{n}）": {
+      "zh": "选择 3D 形状（{n}）",
+      "en": "Select Shape ({n})"
+    },
+    "选择形状贴图（{n}）": {
+      "zh": "选择形状贴图（{n}）",
+      "en": "Select Shape Texture ({n})"
+    },
+    "← 返回参数": {
+      "zh": "← 返回参数",
+      "en": "← Back"
+    },
+    "选择素材（{n}）": {
+      "zh": "选择素材（{n}）",
+      "en": "Select ({n})"
+    },
+    "搜索名称、ID 或分类…": {
+      "zh": "搜索名称、ID 或分类…",
+      "en": "Search name, ID, or category…"
+    },
+    "清除": {
+      "zh": "清除",
+      "en": "Clear"
+    },
+    "全部": {
+      "zh": "全部",
+      "en": "All"
+    },
+    "三段式封面（含标语）": {
+      "zh": "三段式封面（含标语）",
+      "en": "3-Part Cover + Splash"
+    },
+    "双行更新封面": {
+      "zh": "双行更新封面",
+      "en": "Classic Update Cover"
+    },
+    "平铺缩放": {
+      "zh": "平铺缩放",
+      "en": "Tile Scale"
+    },
+    "水平偏移": {
+      "zh": "水平偏移",
+      "en": "Offset X"
+    },
+    "垂直偏移": {
+      "zh": "垂直偏移",
+      "en": "Offset Y"
+    },
+    "随机旋转": {
+      "zh": "随机旋转",
+      "en": "Random Rotation"
+    },
+    "随机镜像": {
+      "zh": "随机镜像",
+      "en": "Random Mirror"
+    },
+    "顶部颜色": {
+      "zh": "顶部颜色",
+      "en": "Top Color"
+    },
+    "启用中间色": {
+      "zh": "启用中间色",
+      "en": "Use Mid Color"
+    },
+    "中间颜色": {
+      "zh": "中间颜色",
+      "en": "Mid Color"
+    },
+    "底部颜色": {
+      "zh": "底部颜色",
+      "en": "Bottom Color"
+    },
+    "渐变角度": {
+      "zh": "渐变角度",
+      "en": "Gradient Angle"
+    },
+    "侧面亮度 (%)": {
+      "zh": "侧面亮度 (%)",
+      "en": "Side Brightness (%)"
+    },
+    "整体染色": {
+      "zh": "整体染色",
+      "en": "Tint"
+    },
+    "色相偏移": {
+      "zh": "色相偏移",
+      "en": "Hue"
+    },
+    "饱和度 (%)": {
+      "zh": "饱和度 (%)",
+      "en": "Saturation (%)"
+    },
+    "亮度 (%)": {
+      "zh": "亮度 (%)",
+      "en": "Brightness (%)"
+    },
+    "叠加不透明度 (%)": {
+      "zh": "叠加不透明度 (%)",
+      "en": "Overlay Opacity (%)"
+    },
+    "叠加颜色": {
+      "zh": "叠加颜色",
+      "en": "Overlay Color"
+    },
+    "自定义描边颜色": {
+      "zh": "自定义描边颜色",
+      "en": "Custom Outline Color"
+    },
+    "描边颜色": {
+      "zh": "描边颜色",
+      "en": "Outline Color"
+    },
+    "立体暗底渐变": {
+      "zh": "立体暗底渐变",
+      "en": "Depth Fade"
+    },
+    "暗底强度 (%)": {
+      "zh": "暗底强度 (%)",
+      "en": "Fade Strength (%)"
+    },
+    "自定义侧边颜色": {
+      "zh": "自定义侧边颜色",
+      "en": "Custom Edge Color"
+    },
+    "侧边颜色": {
+      "zh": "侧边颜色",
+      "en": "Edge Color"
+    },
+    "上缘弧度": {
+      "zh": "上缘弧度",
+      "en": "Top Arc"
+    },
+    "下缘弧度": {
+      "zh": "下缘弧度",
+      "en": "Bottom Arc"
+    },
+    "偏移弧度": {
+      "zh": "偏移弧度",
+      "en": "Lift Arc"
+    },
+    "弧心位置 (%)": {
+      "zh": "弧心位置 (%)",
+      "en": "Arc Center (%)"
+    },
+    "厚度倍率": {
+      "zh": "厚度倍率",
+      "en": "Depth Multiplier"
+    },
+    "字距": {
+      "zh": "字距",
+      "en": "Letter Spacing"
+    },
+    "行距": {
+      "zh": "行距",
+      "en": "Row Spacing"
+    },
+    "前后偏移": {
+      "zh": "前后偏移",
+      "en": "Offset Z"
+    },
+    "平面倾斜 (°)": {
+      "zh": "平面倾斜 (°)",
+      "en": "Tilt Roll (°)"
+    },
+    "仰俯旋转 (°)": {
+      "zh": "仰俯旋转 (°)",
+      "en": "Pitch (°)"
+    },
+    "左右偏航 (°)": {
+      "zh": "左右偏航 (°)",
+      "en": "Yaw (°)"
+    },
+    "水平缩放": {
+      "zh": "水平缩放",
+      "en": "Scale X"
+    },
+    "垂直缩放": {
+      "zh": "垂直缩放",
+      "en": "Scale Y"
+    },
+    "全局自发光倍率": {
+      "zh": "全局自发光倍率",
+      "en": "Global Emissive"
+    },
+    "本词自发光 (-1继承)": {
+      "zh": "本词自发光 (-1继承)",
+      "en": "Word Emissive (-1=Inherit)"
+    },
+    "字高 (cm)": {
+      "zh": "字高 (cm)",
+      "en": "Height (cm)"
+    },
+    "生成位置": {
+      "zh": "生成位置",
+      "en": "Spawn Location"
+    },
+    "封面示例": {
+      "zh": "封面示例",
+      "en": "Cover Demo"
+    },
+    "双行封面": {
+      "zh": "双行封面",
+      "en": "Update Cover"
+    },
+    "单行标题": {
+      "zh": "单行标题",
+      "en": "Single Title"
+    },
+    "版本副标": {
+      "zh": "版本副标",
+      "en": "Edition"
+    },
+    "套用": {
+      "zh": "套用",
+      "en": "Apply"
+    },
+    "导入": {
+      "zh": "导入",
+      "en": "Import"
+    },
+    "导入 .mctitle 文件": {
+      "zh": "导入 .mctitle 文件",
+      "en": "Import .mctitle file"
+    },
+    "导出": {
+      "zh": "导出",
+      "en": "Export"
+    },
+    "导出 .mctitle 文件": {
+      "zh": "导出 .mctitle 文件",
+      "en": "Export .mctitle file"
+    },
+    "读回关卡中选中的标题": {
+      "zh": "读回关卡中选中的标题",
+      "en": "Load selected title from level"
+    },
+    "+ 主标题": {
+      "zh": "+ 主标题",
+      "en": "+ Top"
+    },
+    "+ 副标题": {
+      "zh": "+ 副标题",
+      "en": "+ Update"
+    },
+    "+ 小字": {
+      "zh": "+ 小字",
+      "en": "+ Edition"
+    },
+    "+ 标语": {
+      "zh": "+ 标语",
+      "en": "+ Splash"
+    },
+    "+ 形状": {
+      "zh": "+ 形状",
+      "en": "+ Shape"
+    },
+    "{p}行 {n}": {
+      "zh": "{p}行 {n}",
+      "en": "{p}L{n}"
+    },
+    "显示 / 隐藏": {
+      "zh": "显示 / 隐藏",
+      "en": "Show / Hide"
+    },
+    "按空格拆成独立词": {
+      "zh": "按空格拆成独立词",
+      "en": "Split by spaces"
+    },
+    "+ 词": {
+      "zh": "+ 词",
+      "en": "+ Word"
+    },
+    "副标题": {
+      "zh": "副标题",
+      "en": "Update"
+    },
+    "行 {n} · {t}": {
+      "zh": "行 {n} · {t}",
+      "en": "L{n} · {t}"
+    },
+    "文字": {
+      "zh": "文字",
+      "en": "Text"
+    },
+    "输入文字": {
+      "zh": "输入文字",
+      "en": "Enter text"
+    },
+    "字体": {
+      "zh": "字体",
+      "en": "Font"
+    },
+    "来源": {
+      "zh": "来源",
+      "en": "Source"
+    },
+    "预制贴图": {
+      "zh": "预制贴图",
+      "en": "Texture"
+    },
+    "贴图": {
+      "zh": "贴图",
+      "en": "Texture"
+    },
+    "长条": {
+      "zh": "长条",
+      "en": "Strip"
+    },
+    "逐字重置纹理": {
+      "zh": "逐字重置纹理",
+      "en": "Per-letter tiling"
+    },
+    "平铺": {
+      "zh": "平铺",
+      "en": "Tileable"
+    },
+    "缩放": {
+      "zh": "缩放",
+      "en": "Scale"
+    },
+    "预设": {
+      "zh": "预设",
+      "en": "Preset"
+    },
+    "中间过渡色": {
+      "zh": "中间过渡色",
+      "en": "Mid Color"
+    },
+    "图片路径": {
+      "zh": "图片路径",
+      "en": "Image File"
+    },
+    "色相": {
+      "zh": "色相",
+      "en": "Hue"
+    },
+    "叠加与描边": {
+      "zh": "叠加与描边",
+      "en": "Overlay & Outline"
+    },
+    "跟随纹理": {
+      "zh": "跟随纹理",
+      "en": "Default"
+    },
+    "自定义": {
+      "zh": "自定义",
+      "en": "Custom"
+    },
+    "图案": {
+      "zh": "图案",
+      "en": "Pattern"
+    },
+    "混合": {
+      "zh": "混合",
+      "en": "Blend"
+    },
+    "相加": {
+      "zh": "相加",
+      "en": "Add"
+    },
+    "不透明度 (%)": {
+      "zh": "不透明度 (%)",
+      "en": "Opacity (%)"
+    },
+    "自定义描边色": {
+      "zh": "自定义描边色",
+      "en": "Custom Outline"
+    },
+    "深度暗底": {
+      "zh": "深度暗底",
+      "en": "Depth Fade"
+    },
+    "自定义侧边色": {
+      "zh": "自定义侧边色",
+      "en": "Custom Edge"
+    },
+    "排版与变换": {
+      "zh": "排版与变换",
+      "en": "Layout & Transform"
+    },
+    "对齐行宽": {
+      "zh": "对齐行宽",
+      "en": "Match"
+    },
+    "保持字形比例": {
+      "zh": "保持字形比例",
+      "en": "Keep aspect ratio"
+    },
+    "弧形": {
+      "zh": "弧形",
+      "en": "Arc"
+    },
+    "像素拉伸": {
+      "zh": "像素拉伸",
+      "en": "Stretch"
+    },
+    "整字偏移": {
+      "zh": "整字偏移",
+      "en": "Lift"
+    },
+    "整字弧度": {
+      "zh": "整字弧度",
+      "en": "Lift Arc"
+    },
+    "弧心 (%)": {
+      "zh": "弧心 (%)",
+      "en": "Center (%)"
+    },
+    "倾斜角度 (°)": {
+      "zh": "倾斜角度 (°)",
+      "en": "Tilt (°)"
+    },
+    "仰俯角度 (°)": {
+      "zh": "仰俯角度 (°)",
+      "en": "Pitch (°)"
+    },
+    "偏航角度 (°)": {
+      "zh": "偏航角度 (°)",
+      "en": "Yaw (°)"
+    },
+    "光照与场景": {
+      "zh": "光照与场景",
+      "en": "Lighting & Scene"
+    },
+    "受光": {
+      "zh": "受光",
+      "en": "Lit"
+    },
+    "自发光": {
+      "zh": "自发光",
+      "en": "Emissive"
+    },
+    "跟随全局": {
+      "zh": "跟随全局",
+      "en": "Inherit"
+    },
+    "自发光覆写": {
+      "zh": "自发光覆写",
+      "en": "Emissive Override"
+    },
+    "-1 跟随全局": {
+      "zh": "-1 跟随全局",
+      "en": "-1 inherits global"
+    },
+    "位置": {
+      "zh": "位置",
+      "en": "Location"
+    },
+    "逐字 Actor": {
+      "zh": "逐字 Actor",
+      "en": "Per Letter"
+    },
+    "实例 (CPU)": {
+      "zh": "实例 (CPU)",
+      "en": "Instances (CPU)"
+    },
+    "PCG (GPU)": {
+      "zh": "PCG (GPU)",
+      "en": "PCG (GPU)"
+    },
+    "粒子 (GPU)": {
+      "zh": "粒子 (GPU)",
+      "en": "Particles (GPU)"
+    },
+    "每个词生成一个网格体": {
+      "zh": "每个词生成一个网格体",
+      "en": "One mesh per word"
+    },
+    "标签": {
+      "zh": "标签",
+      "en": "Label"
+    },
+    "留空自动命名": {
+      "zh": "留空自动命名",
+      "en": "Auto name"
+    },
+    "更新标题": {
+      "zh": "更新标题",
+      "en": "Update Title"
+    },
+    "更新本行": {
+      "zh": "更新本行",
+      "en": "Update Line"
+    },
+    "默认": {
+      "zh": "默认",
+      "en": "Default"
+    },
+    "删词": {
+      "zh": "删词",
+      "en": "Remove"
+    },
+    "应用到整行": {
+      "zh": "应用到整行",
+      "en": "Apply to Line"
+    },
+    "字体 ({n})": {
+      "zh": "字体 ({n})",
+      "en": "Fonts ({n})"
+    },
+    "预制贴图 ({n})": {
+      "zh": "预制贴图 ({n})",
+      "en": "Textures ({n})"
+    },
+    "长条纹理 ({n})": {
+      "zh": "长条纹理 ({n})",
+      "en": "Strips ({n})"
+    },
+    "平铺纹理 ({n})": {
+      "zh": "平铺纹理 ({n})",
+      "en": "Tileables ({n})"
+    },
+    "叠加层 ({n})": {
+      "zh": "叠加层 ({n})",
+      "en": "Overlays ({n})"
+    },
+    "3D 形状 ({n})": {
+      "zh": "3D 形状 ({n})",
+      "en": "Shapes ({n})"
+    },
+    "形状贴图 ({n})": {
+      "zh": "形状贴图 ({n})",
+      "en": "Shape Textures ({n})"
+    },
+    "← 返回": {
+      "zh": "← 返回",
+      "en": "← Back"
+    },
+    "选择 ({n})": {
+      "zh": "选择 ({n})",
+      "en": "Select ({n})"
+    },
+    "搜索名称或 ID": {
+      "zh": "搜索名称或 ID",
+      "en": "Search name or ID"
+    },
+    "关": {
+      "zh": "关",
+      "en": "Off"
+    },
+    "处理中…": {
+      "zh": "处理中…",
+      "en": "Working…"
+    },
+    "已生成 {lines} 行（{actors} 个对象）": {
+      "zh": "已生成 {lines} 行（{actors} 个对象）",
+      "en": "Created {lines} lines ({actors} Actors)"
+    },
+    "{p}行 {n} · {s}": {
+      "zh": "{p}行 {n} · {s}",
+      "en": "{p}L{n} · {s}"
+    },
+    "行 {n} · {s}": {
+      "zh": "行 {n} · {s}",
+      "en": "L{n} · {s}"
+    },
+    "形状": {
+      "zh": "形状",
+      "en": "Shape"
+    },
+    "像素投影": {
+      "zh": "像素投影",
+      "en": "Drop Shadow"
+    },
+    "投影颜色": {
+      "zh": "投影颜色",
+      "en": "Shadow Color"
+    },
+    "投影 X 偏移 (px)": {
+      "zh": "投影 X 偏移 (px)",
+      "en": "Shadow X (px)"
+    },
+    "投影 Y 偏移 (px)": {
+      "zh": "投影 Y 偏移 (px)",
+      "en": "Shadow Y (px)"
+    },
+    "标语": {
+      "zh": "标语",
+      "en": "Splash"
+    },
+    "全局抵消 Filmic 偏色": {
+      "zh": "全局抵消 Filmic 偏色",
+      "en": "Global True Color (Bypass Filmic)"
+    },
+    "本行原色": {
+      "zh": "本行原色",
+      "en": "Line Color"
+    },
+    "抵消 Filmic": {
+      "zh": "抵消 Filmic",
+      "en": "True Color"
+    },
+    "标准 Filmic": {
+      "zh": "标准 Filmic",
+      "en": "Standard"
+    },
+    "全局原色": {
+      "zh": "全局原色",
+      "en": "Global Color"
+    },
+    "标准调色": {
+      "zh": "标准调色",
+      "en": "Standard"
+    },
+    "原色材质": {
+      "zh": "原色材质",
+      "en": "True Color Material"
+    },
+    "绕过后期 (Holdout)": {
+      "zh": "绕过后期 (Holdout)",
+      "en": "Bypass Post-processing (Holdout)"
+    },
+    "已应用到整行": {
+      "zh": "已应用到整行",
+      "en": "Applied to line"
+    },
+    "请先刷新资源": {
+      "zh": "请先刷新资源",
+      "en": "Refresh assets first"
+    },
+    "已导出": {
+      "zh": "已导出",
+      "en": "Exported"
+    },
+    "请先在关卡中选中标题，或点击读取选中": {
+      "zh": "请先在关卡中选中标题，或点击读取选中",
+      "en": "Select a title in the level first"
+    },
+    "请先选中场景中的标题": {
+      "zh": "请先选中场景中的标题",
+      "en": "Select a title in the level"
+    },
+    "场景：{name}": {
+      "zh": "场景：{name}",
+      "en": "Scene: {name}"
+    },
+    "已导入（{n} 项提示，见输出日志）": {
+      "zh": "已导入（{n} 项提示，见输出日志）",
+      "en": "Imported ({n} notes in log)"
+    },
+    "已导入：{name}": {
+      "zh": "已导入：{name}",
+      "en": "Imported: {name}"
+    },
+    "已更新 {fonts} 字体": {
+      "zh": "已更新 {fonts} 字体",
+      "en": "Cached {fonts} fonts"
+    },
+    "已提交 {lines} 行（等待 GPU）": {
+      "zh": "已提交 {lines} 行（等待 GPU）",
+      "en": "Submitted {lines} lines"
+    },
+    "已更新 {rebuilt} 行（复用 {reused} 行）": {
+      "zh": "已更新 {rebuilt} 行（复用 {reused} 行）",
+      "en": "Updated {rebuilt}, reused {reused}"
+    },
+    "下载中 {mb} MB": {
+      "zh": "下载中 {mb} MB",
+      "en": "Downloading {mb} MB"
+    },
+    "写入缓存 {done}/{total}": {
+      "zh": "写入缓存 {done}/{total}",
+      "en": "Caching {done}/{total}"
+    },
+    "取消刷新": {
+      "zh": "取消刷新",
+      "en": "Cancel"
+    },
+    "正在取消…": {
+      "zh": "正在取消…",
+      "en": "Cancelling…"
+    },
+    "检查更新…": {
+      "zh": "检查更新…",
+      "en": "Checking updates…"
+    },
+    "比对变更…": {
+      "zh": "比对变更…",
+      "en": "Checking diff…"
+    },
+    "增量更新 {done}/{total}": {
+      "zh": "增量更新 {done}/{total}",
+      "en": "Updating {done}/{total}"
+    },
+    "下载中 {mb} MB · {speed}": {
+      "zh": "下载中 {mb} MB · {speed}",
+      "en": "Downloading {mb} MB · {speed}"
+    },
+    "已取消刷新": {
+      "zh": "已取消刷新",
+      "en": "Refresh cancelled"
+    },
+    "已是最新 · {fonts} 字体": {
+      "zh": "已是最新 · {fonts} 字体",
+      "en": "Up to date · {fonts} fonts"
+    },
+    "已增量更新 {changed} 项 · {fonts} 字体": {
+      "zh": "已增量更新 {changed} 项 · {fonts} 字体",
+      "en": "Updated {changed} files · {fonts} fonts"
+    },
+    "正在刷新资源，请稍候或取消": {
+      "zh": "正在刷新资源，请稍候或取消",
+      "en": "Refreshing assets, please wait or cancel"
+    },
+    "更新 {name}": {
+      "zh": "更新 {name}",
+      "en": "Update {name}"
+    },
+    "只重建有改动的行": {
+      "zh": "只重建有改动的行",
+      "en": "Rebuild changed lines only"
+    },
+    "先新建标题或读取选中的标题": {
+      "zh": "先新建标题或读取选中的标题",
+      "en": "Create a title or load the selected title first"
+    },
+    "显示": {
+      "zh": "显示",
+      "en": "Show"
+    },
+    "隐藏": {
+      "zh": "隐藏",
+      "en": "Hide"
+    },
+    "复制": {
+      "zh": "复制",
+      "en": "Copy"
+    },
+    "Holdout 适合 sRGB 封面，会自动开启 FXAA。渲染 HDR 或全景时请用原色材质。": {
+      "zh": "Holdout 适合 sRGB 封面，会自动开启 FXAA。渲染 HDR 或全景时请用原色材质。",
+      "en": "Holdout enables FXAA for sRGB covers. Use True Color Material for HDR or panoramas."
+    },
+    "导入完成，在输出日志中查看 {n} 条提示": {
+      "zh": "导入完成，在输出日志中查看 {n} 条提示",
+      "en": "Imported with {n} notes in the output log"
+    },
+    "请重新读取标题": {
+      "zh": "请重新读取标题",
+      "en": "Reload the title first"
+    },
+    "已下载 {mb} MB，速度 {speed}": {
+      "zh": "已下载 {mb} MB，速度 {speed}",
+      "en": "Downloaded {mb} MB at {speed}"
+    },
+    "资源已是最新，共 {fonts} 种字体": {
+      "zh": "资源已是最新，共 {fonts} 种字体",
+      "en": "Up to date with {fonts} fonts"
+    },
+    "已更新 {changed} 个文件，共 {fonts} 种字体": {
+      "zh": "已更新 {changed} 个文件，共 {fonts} 种字体",
+      "en": "Updated {changed} files, {fonts} fonts available"
+    },
+    "已加载 {fonts} 种字体": {
+      "zh": "已加载 {fonts} 种字体",
+      "en": "Loaded {fonts} fonts"
+    },
+    "每个字母单独生成 Actor": {
+      "zh": "每个字母单独生成 Actor",
+      "en": "One Actor per letter"
+    },
+    "存为预设": {
+      "zh": "存为预设",
+      "en": "Save Preset"
+    },
+    "保存为可复用的 .mctitle 预设": {
+      "zh": "保存为可复用的 .mctitle 预设",
+      "en": "Save as a reusable .mctitle preset"
+    },
+    "选择预设": {
+      "zh": "选择预设",
+      "en": "Presets"
+    },
+    "{name} (自定义)": {
+      "zh": "{name} (自定义)",
+      "en": "{name} (Custom)"
+    },
+    "切换预设": {
+      "zh": "切换预设",
+      "en": "Switch Preset"
+    },
+    "当前标题有未保存改动，确定切换到 {name} 吗？": {
+      "zh": "当前标题有未保存改动，确定切换到 {name} 吗？",
+      "en": "Current title has unsaved changes. Switch to {name}?"
+    },
+    "预设已载入，在输出日志中查看 {n} 条提示": {
+      "zh": "预设已载入，在输出日志中查看 {n} 条提示",
+      "en": "Preset loaded with {n} notes in the output log"
+    },
+    "已保存预设：{name}": {
+      "zh": "已保存预设：{name}",
+      "en": "Saved preset: {name}"
+    },
+    "相同字形共用实例化网格体": {
+      "zh": "相同字形共用实例化网格体",
+      "en": "Instanced Static Meshes"
+    },
+    "Minecraft Java版": {
+      "zh": "Minecraft Java版",
+      "en": "Minecraft: Java Edition"
+    },
+    "Unreal Mineprep 封面": {
+      "zh": "Unreal Mineprep 封面",
+      "en": "Unreal Mineprep Cover"
+    },
+    "平铺偏移": {
+      "zh": "平铺偏移",
+      "en": "Tile Offset"
+    },
+    "投影偏移 (px)": {
+      "zh": "投影偏移 (px)",
+      "en": "Shadow Offset (px)"
+    },
+    "偏移": {
+      "zh": "偏移",
+      "en": "Offset"
+    },
+    "旋转": {
+      "zh": "旋转",
+      "en": "Rotation"
+    },
+    "深度锚点": {
+      "zh": "深度锚点",
+      "en": "Depth Anchor"
+    },
+    "前齐": {
+      "zh": "前齐",
+      "en": "Front"
+    },
+    "居中": {
+      "zh": "居中",
+      "en": "Middle"
+    },
+    "后齐": {
+      "zh": "后齐",
+      "en": "Back"
+    },
+    "X 左右 · Y 上下 · Z 前后": {
+      "zh": "X 左右 · Y 上下 · Z 前后",
+      "en": "X horizontal · Y vertical · Z depth"
+    },
+    "Roll 倾斜 · Pitch 俯仰 · Yaw 偏航": {
+      "zh": "Roll 倾斜 · Pitch 俯仰 · Yaw 偏航",
+      "en": "Roll tilt · Pitch · Yaw"
+    },
+    "X 宽 · Y 高 · Z 厚": {
+      "zh": "X 宽 · Y 高 · Z 厚",
+      "en": "X width · Y height · Z depth"
+    },
+    "末尾加词": {
+      "zh": "末尾加词",
+      "en": "Add word at end"
+    },
+    "删除末尾词": {
+      "zh": "删除末尾词",
+      "en": "Remove last word"
+    },
+    "按空格拆分当前词": {
+      "zh": "按空格拆分当前词",
+      "en": "Split selected word by spaces"
+    },
+    "删除当前词": {
+      "zh": "删除当前词",
+      "en": "Remove selected word"
+    },
+    "导出 .mctitle（默认保存到预设目录）": {
+      "zh": "导出 .mctitle（默认保存到预设目录）",
+      "en": "Export .mctitle (defaults to presets folder)"
+    },
+    "撤销 (Ctrl+Z)": {
+      "zh": "撤销 (Ctrl+Z)",
+      "en": "Undo (Ctrl+Z)"
+    },
+    "恢复 (Ctrl+Shift+Z)": {
+      "zh": "恢复 (Ctrl+Shift+Z)",
+      "en": "Redo (Ctrl+Shift+Z)"
+    },
+    "已撤销": {
+      "zh": "已撤销",
+      "en": "Undone"
+    },
+    "已恢复": {
+      "zh": "已恢复",
+      "en": "Redone"
     }
   }
 }

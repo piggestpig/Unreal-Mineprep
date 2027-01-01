@@ -6,6 +6,8 @@ Mineprep `sequencer` / `keyframe` / `Rig` edit **Level Sequence**. Skeletal bone
 
 ## AnimSequence bone tracks (≠ Level Sequence)
 
+After IK retargeting between skeletons, inspect the root and pelvis orientation in the target preview pose and during playback. Different local axes can tilt the entire character even in an idle clip.
+
 | Goal | Do | Do not |
 |------|----|--------|
 | List track names | `unreal.AnimationLibrary.get_animation_track_names(anim)` | |

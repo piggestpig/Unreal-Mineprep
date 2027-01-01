@@ -58,11 +58,11 @@ class RunJob:
         elif isinstance(value, AsyncTaskRunner):
             while not value.done:
                 self._check()
-                if value.gen is None:
-                    raise _Cancelled()
                 yield
-            if value.error:
-                raise RuntimeError(value.error)
+            if value.cancelled:
+                raise _Cancelled()
+            if value.error or value.callback_error:
+                raise RuntimeError(value.error or value.callback_error)
             return (yield from self._resolve(value.result))
         elif callable(getattr(value, 'status', None)) and callable(getattr(value, 'cancel', None)):
             while True:

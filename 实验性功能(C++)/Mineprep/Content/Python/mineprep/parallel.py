@@ -1,4 +1,6 @@
+import math
 import threading
+from time import monotonic
 try:
     import unreal
 except ModuleNotFoundError:
@@ -6,7 +8,7 @@ except ModuleNotFoundError:
 from concurrent.futures import Future
 from functools import wraps
 from weakref import WeakKeyDictionary, WeakMethod
-from mineprep.utils import throw, warn
+from mineprep.utils import is_valid, throw, warn
 
 _active_delays = set()
 _active_async = set()
@@ -58,7 +60,7 @@ class AsyncTaskRunner:
     __slots__ = (
         'gen', 'func_name', 'on_done', 'result', 'callback_handle',
         'target_wait_time', 'elapsed_time', 'advancing', 'done', 'error',
-        'dialogs', '_dialog_ctx',
+        'dialogs', '_dialog_ctx', 'cancelled', 'callback_error',
     )
 
     def __init__(self, gen, func_name, on_done=None):
@@ -73,6 +75,8 @@ class AsyncTaskRunner:
         self.elapsed_time = 0.0
         self.advancing = False
         self.done = False
+        self.cancelled = False
+        self.callback_error = None
         self.error = None
         self.dialogs = []
         self._dialog_ctx = dialogs.capture_context(sink=self.dialogs)
@@ -108,6 +112,8 @@ class AsyncTaskRunner:
         except StopIteration as stop:
             self._finish(stop.value)
         except Exception as e:
+            if self.cancelled:
+                return
             self.error = f'{type(e).__name__}: {e}'
             self.done = True
             warn(f"异步任务【{self.func_name}】运行时崩溃", e)
@@ -116,6 +122,8 @@ class AsyncTaskRunner:
             self.advancing = False
 
     def _finish(self, result):
+        if self.done:
+            return
         self.result = result
         self.done = True
         self.error = None
@@ -130,9 +138,12 @@ class AsyncTaskRunner:
             with dialogs.resume_context(ctx):
                 cb(result)
         except Exception as e:
+            self.callback_error = f'{type(e).__name__}: {e}'
             warn(f"异步任务【{self.func_name}】callback 崩溃", e)
 
     def destroy(self):
+        if not self.done:
+            self.done = self.cancelled = True
         if self.callback_handle is not None:
             unreal.unregister_slate_post_tick_callback(self.callback_handle)
             self.callback_handle = None
@@ -248,9 +259,9 @@ class TickRunner:
     """tick 句柄；不会自动结束，destroy() 取消注册。"""
 
     __slots__ = ('fn', 'fn_name', 'args', 'kwargs', 'interval', 'elapsed',
-                 'callback_handle', 'ticking')
+                 'callback_handle', 'ticking', 'stop_on_error', 'error', 'error_count', '_next_report')
 
-    def __init__(self, fn, args, kwargs, interval):
+    def __init__(self, fn, args, kwargs, interval, *, stop_on_error=False):
         self.fn = fn
         self.fn_name = fn.__name__
         self.args = args
@@ -259,6 +270,10 @@ class TickRunner:
         self.elapsed = 0.0
         self.callback_handle = None
         self.ticking = False
+        self.stop_on_error = stop_on_error
+        self.error = None
+        self.error_count = 0
+        self._next_report = 0.0
 
     def start(self):
         _active_ticks.add(self)
@@ -276,7 +291,19 @@ class TickRunner:
         try:
             self.fn(*self.args, **self.kwargs)
         except Exception as e:
-            warn(f"tick 任务【{self.fn_name}】运行时崩溃", e)
+            error = f'{type(e).__name__}: {e}'
+            now = monotonic()
+            changed = self.error != error
+            self.error_count = 1 if changed else self.error_count + 1
+            self.error = error
+            if self.stop_on_error:
+                self.destroy()
+            if changed or now >= self._next_report:
+                self._next_report = now + 5.0
+                warn(f"tick 任务【{self.fn_name}】连续失败 {self.error_count} 次", e)
+        else:
+            self.error = None
+            self.error_count = 0
         finally:
             self.ticking = False
 
@@ -287,8 +314,8 @@ class TickRunner:
         _active_ticks.discard(self)
 
 
-def tick(seconds=0.0):
-    """函数装饰器，在 Slate post-tick 上反复执行，不会自动停止。
+def tick(seconds=0.0, *, stop_on_error=False):
+    """在 Slate post-tick 上反复执行，stop_on_error=True 时遇到异常停止。
 
     @tick / @tick()：每帧一次。
     @tick(0.5)：每隔约 0.5 秒一次。
@@ -298,7 +325,7 @@ def tick(seconds=0.0):
     def decorator(func):
         @wraps(func)
         def wrapper(*args, **kwargs):
-            runner = TickRunner(func, args, kwargs, seconds)
+            runner = TickRunner(func, args, kwargs, seconds, stop_on_error=stop_on_error)
             runner.start()
             return runner
 
@@ -347,6 +374,8 @@ def until(find, timeout=5.0, step=0.1, delay=0.1, label=''):
     """生成器。在 @asynctask 里 yield from。先等 delay 秒，再调用 find()。
     未找到时再等 step 秒后重试。find()返回有效对象时结束并返回它。超时则throw。
     """
+    if not math.isfinite(step) or step <= 0:
+        raise ValueError('until requires a finite step > 0')
     elapsed = 0.0
     label = label or getattr(find, '__name__', '目标')
     if delay:
@@ -354,10 +383,10 @@ def until(find, timeout=5.0, step=0.1, delay=0.1, label=''):
     while True:
         found = find()
         if found:
-            if not isinstance(found, unreal.Object) or unreal.SystemLibrary.is_valid(found):
+            if not isinstance(found, unreal.Object) or is_valid(found):
                 return found
         if elapsed >= timeout:
-            throw(f'{find.__name__}超时，{timeout:g}秒内未返回{label}')
+            throw(f'{timeout:g}秒内未返回{label}')
         yield step
         elapsed += step
 
@@ -369,10 +398,13 @@ class ThreadRunner:
     同一 Tick 里会空转占 GIL，子线程无法 set_result。
     """
 
-    __slots__ = ('future', 'func_name', 'on_done', 'result', 'cancelled', 'callback_handle')
+    __slots__ = ('future', 'func_name', 'on_done', 'result', 'cancelled', 'callback_handle',
+                 'done', 'error', 'callback_error')
 
     def __init__(self, future, func_name, on_done=None):
         self.future = future
+        self.done = False
+        self.error = self.callback_error = None
         self.func_name = func_name
         self.on_done = on_done
         self.result = None
@@ -387,18 +419,18 @@ class ThreadRunner:
         self.callback_handle = unreal.register_slate_post_tick_callback(self._tick)
 
     def _tick(self, _delta_time):
-        if self.cancelled or not self.future.done():
+        if self.done or not self.future.done():
             return
         self._collect()
 
     def _collect(self):
-        if self.cancelled:
-            self.destroy()
+        if self.done:
             return
-        self.cancelled = True
+        self.done = True
         try:
             result = self.future.result()
         except Exception as e:
+            self.error = f'{type(e).__name__}: {e}'
             warn(f"线程任务【{self.func_name}】运行时崩溃", e)
             self.destroy()
             return
@@ -413,10 +445,12 @@ class ThreadRunner:
         try:
             cb(result)
         except Exception as e:
+            self.callback_error = f'{type(e).__name__}: {e}'
             warn(f"线程任务【{self.func_name}】callback 崩溃", e)
 
     def destroy(self):
-        self.cancelled = True
+        if not self.done:
+            self.done = self.cancelled = True
         if self.callback_handle is not None:
             unreal.unregister_slate_post_tick_callback(self.callback_handle)
             self.callback_handle = None

@@ -1,0 +1,166 @@
+{
+  "format": "minecraft-title",
+  "version": 11,
+  "lines": [
+    {
+      "mineprep": {
+        "words": [
+          {
+            "strip": "minecraft-ten/grass"
+          }
+        ]
+      },
+      "clipHoles": true,
+      "matchScaleY": true,
+      "rotationX": -25.0,
+      "text": "UNREAL MINEPREP",
+      "texture": "grass",
+      "brightness": 102.0,
+      "customBorder": true,
+      "borderColour": "#2b0d05",
+      "overlayMode": "off",
+      "alternates": {
+        "Creeper A": false
+      }
+    },
+    {
+      "type": "bottom",
+      "depth": 22.0,
+      "depthAnchor": "front",
+      "clipHoles": true,
+      "matchScaleY": true,
+      "scaleX": 1.05,
+      "scaleY": 0.7,
+      "scaleZ": 1.15,
+      "translateY": -14.1128,
+      "translateZ": 22.952,
+      "rotationX": -42.0,
+      "words": [
+        {
+          "text": "CAVES",
+          "textureSource": "gradient",
+          "stops": [
+            {
+              "colour": "#9F724E",
+              "position": 0.0
+            },
+            {
+              "colour": "#8B5A3D",
+              "position": 100.0
+            }
+          ],
+          "fade": false,
+          "internalFaces": false,
+          "customBorder": true,
+          "borderColour": "#000000",
+          "overlayMode": "custom",
+          "overlays": [
+            {
+              "overlay": "highlights_top",
+              "blend": "overlay",
+              "opacity": 100.0,
+              "colours": [
+                "#FFFFFF"
+              ]
+            }
+          ],
+          "alternates": {
+            "Creeper A": false
+          }
+        },
+        {
+          "text": "&",
+          "spaceBefore": false,
+          "font": "minecraft-ten-simlish",
+          "textureSource": "gradient",
+          "stops": [
+            {
+              "colour": "#945798",
+              "position": 0.0
+            },
+            {
+              "colour": "#72278B",
+              "position": 100.0
+            }
+          ],
+          "fade": false,
+          "internalFaces": false,
+          "customBorder": true,
+          "borderColour": "#000000",
+          "overlayMode": "custom",
+          "overlays": [
+            {
+              "overlay": "highlights_top",
+              "blend": "overlay",
+              "opacity": 100.0,
+              "colours": [
+                "#FFFFFF"
+              ]
+            }
+          ]
+        },
+        {
+          "text": "CLIFFS",
+          "spaceBefore": false,
+          "textureSource": "gradient",
+          "stops": [
+            {
+              "colour": "#8FA8B3",
+              "position": 0.0
+            },
+            {
+              "colour": "#6397AB",
+              "position": 100.0
+            }
+          ],
+          "fade": false,
+          "internalFaces": false,
+          "customBorder": true,
+          "borderColour": "#000000",
+          "overlayMode": "custom",
+          "overlays": [
+            {
+              "overlay": "highlights_top",
+              "blend": "overlay",
+              "opacity": 100.0,
+              "colours": [
+                "#FFFFFF"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "mineprep": {
+        "bypass_filmic": "on",
+        "drop_shadow": true,
+        "splash": true
+      },
+      "type": "small",
+      "font": "minecraft-seven",
+      "clipHoles": false,
+      "matchScaleY": true,
+      "scaleX": 1.15,
+      "scaleY": 1.15,
+      "translateX": 127.0155,
+      "translateY": -107.4014,
+      "translateZ": 32.0,
+      "rotationZ": 22.0,
+      "text": "0.7-pre1!",
+      "textureSource": "gradient",
+      "stops": [
+        {
+          "colour": "#FFFF00",
+          "position": 0.0
+        },
+        {
+          "colour": "#FFFF00",
+          "position": 100.0
+        }
+      ],
+      "internalFaces": false,
+      "sideFaces": false
+    }
+  ]
+}

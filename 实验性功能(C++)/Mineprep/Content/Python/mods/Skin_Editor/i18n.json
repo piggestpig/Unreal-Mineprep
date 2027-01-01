@@ -529,6 +529,306 @@
       "zh": "含精简版骨架变体",
       "en": "Includes Lite rig variant",
       "zh-Hant": "含精簡版骨架變體"
+    },
+    "物品": {
+      "zh": "物品",
+      "en": "Items"
+    },
+    "资源包": {
+      "zh": "资源包",
+      "en": "Resource Pack"
+    },
+    "本地图片": {
+      "zh": "本地图片",
+      "en": "Local Image"
+    },
+    "UE 资产": {
+      "zh": "UE 资产",
+      "en": "UE Asset"
+    },
+    "工具 / 剑": {
+      "zh": "工具 / 剑",
+      "en": "Tool / Sword"
+    },
+    "弓": {
+      "zh": "弓",
+      "en": "Bow"
+    },
+    "通用": {
+      "zh": "通用",
+      "en": "Generic"
+    },
+    "自定义": {
+      "zh": "自定义",
+      "en": "Custom"
+    },
+    "搜索全部物品 · 输入名称或 ID，例如 铁剑 / sword": {
+      "zh": "搜索全部物品 · 输入名称或 ID，例如 铁剑 / sword",
+      "en": "Search all items by name or ID, e.g. iron_sword"
+    },
+    "常用": {
+      "zh": "常用",
+      "en": "Common"
+    },
+    "最近装备": {
+      "zh": "最近装备",
+      "en": "Recent"
+    },
+    "点选预览 · 装备后才生成网格": {
+      "zh": "点选预览 · 装备后才生成网格",
+      "en": "Preview on click · Builds mesh on equip"
+    },
+    "选择透明背景 PNG / WebP / JPG 图片。仅在此预览，点击装备时按轮廓建模并隔离路径。": {
+      "zh": "选择透明背景 PNG / WebP / JPG 图片。仅在此预览，点击装备时按轮廓建模并隔离路径。",
+      "en": "Select a transparent PNG / WebP / JPG image. Mesh is built into an isolated folder only on equip."
+    },
+    "使用内容浏览器所选资产": {
+      "zh": "使用内容浏览器所选资产",
+      "en": "Use Selected Content Browser Asset"
+    },
+    "支持 StaticMesh 与 SkeletalMesh，装备时直接挂接，不重新导入。": {
+      "zh": "支持 StaticMesh 与 SkeletalMesh，装备时直接挂接，不重新导入。",
+      "en": "Supports StaticMesh and SkeletalMesh directly without re-importing."
+    },
+    "左手": {
+      "zh": "左手",
+      "en": "Left Hand"
+    },
+    "右手": {
+      "zh": "右手",
+      "en": "Right Hand"
+    },
+    "空": {
+      "zh": "空",
+      "en": "Empty"
+    },
+    "不可用": {
+      "zh": "不可用",
+      "en": "Unavailable"
+    },
+    "装备到右手": {
+      "zh": "装备到右手",
+      "en": "Equip to Right Hand"
+    },
+    "握姿微调": {
+      "zh": "握姿微调",
+      "en": "Grip Tuning"
+    },
+    "握姿": {
+      "zh": "握姿",
+      "en": "Grip"
+    },
+    "挂点骨骼": {
+      "zh": "挂点骨骼",
+      "en": "Anchor Bone"
+    },
+    "自动 (手部)": {
+      "zh": "自动 (手部)",
+      "en": "Auto (Hand)"
+    },
+    "左右互换": {
+      "zh": "左右互换",
+      "en": "Swap Hands"
+    },
+    "卸下左手": {
+      "zh": "卸下左手",
+      "en": "Unequip Hand"
+    },
+    "卸下右手": {
+      "zh": "卸下右手",
+      "en": "Unequip Hand"
+    },
+    "重置握姿": {
+      "zh": "重置握姿",
+      "en": "Reset Grip"
+    },
+    "没有匹配的物品": {
+      "zh": "没有匹配的物品",
+      "en": "No matching items"
+    },
+    "还没有装备记录": {
+      "zh": "还没有装备记录",
+      "en": "No recent items yet"
+    },
+    "当前资源包未找到常用物品": {
+      "zh": "当前资源包未找到常用物品",
+      "en": "No common items found in current pack"
+    },
+    "仅支持 StaticMesh 或 SkeletalMesh 资产": {
+      "zh": "仅支持 StaticMesh 或 SkeletalMesh 资产",
+      "en": "Only StaticMesh or SkeletalMesh assets are supported"
+    },
+    "内容浏览器中未选中 StaticMesh 或 SkeletalMesh": {
+      "zh": "内容浏览器中未选中 StaticMesh 或 SkeletalMesh",
+      "en": "Select a StaticMesh or SkeletalMesh in Content Browser"
+    },
+    "已载入资产：{name}": {
+      "zh": "已载入资产：{name}",
+      "en": "Loaded asset: {name}"
+    },
+    "请选择物品": {
+      "zh": "请选择物品",
+      "en": "Select an item"
+    },
+    "复用已有网格": {
+      "zh": "复用已有网格",
+      "en": "Reuses existing mesh"
+    },
+    "装备时生成网格": {
+      "zh": "装备时生成网格",
+      "en": "Builds mesh on equip"
+    },
+    "请选择本地图片": {
+      "zh": "请选择本地图片",
+      "en": "Choose a local image"
+    },
+    "文件不存在": {
+      "zh": "文件不存在",
+      "en": "File not found"
+    },
+    "装备时按图片轮廓建模": {
+      "zh": "装备时按图片轮廓建模",
+      "en": "Extrudes mesh from image on equip"
+    },
+    "请选择 UE 网格资产": {
+      "zh": "请选择 UE 网格资产",
+      "en": "Choose a UE mesh asset"
+    },
+    "直接使用已有 {kind}": {
+      "zh": "直接使用已有 {kind}",
+      "en": "Uses existing {kind} directly"
+    },
+    "{actor} › 未找到可用握点（可在下方选择挂点骨骼）": {
+      "zh": "{actor} › 未找到可用握点（可在下方选择挂点骨骼）",
+      "en": "{actor} › No hand anchor found (pick Anchor Bone below)"
+    },
+    "{actor} › {comp} › {bone} · 手臂末端": {
+      "zh": "{actor} › {comp} › {bone} · 手臂末端",
+      "en": "{actor} › {comp} › {bone} · Arm Tip"
+    },
+    "该角色不支持手持": {
+      "zh": "该角色不支持手持",
+      "en": "No hand anchor on actor"
+    },
+    "替换{hand}物品": {
+      "zh": "替换{hand}物品",
+      "en": "Replace {hand} Item"
+    },
+    "装备到{hand}": {
+      "zh": "装备到{hand}",
+      "en": "Equip to {hand}"
+    },
+    "{hand}已装备 {name}": {
+      "zh": "{hand}已装备 {name}",
+      "en": "{hand} equipped {name}"
+    },
+    "已互换左右手物品": {
+      "zh": "已互换左右手物品",
+      "en": "Swapped left and right hand items"
+    },
+    "已卸下{hand}物品": {
+      "zh": "已卸下{hand}物品",
+      "en": "Unequipped {hand} item"
+    },
+    "已重置握姿": {
+      "zh": "已重置握姿",
+      "en": "Grip pose reset"
+    },
+    "ItemLocalOptions.category.ItemLocalOptions": {
+      "en": "Local Image",
+      "zh": "本地图片",
+      "_native": "en"
+    },
+    "ItemLocalOptions.ImageFile": {
+      "en": "Image File",
+      "zh": "图片文件",
+      "_native": "en"
+    },
+    "ItemAssetOptions.category.ItemAssetOptions": {
+      "en": "UE Mesh Asset",
+      "zh": "UE 网格资产",
+      "_native": "en"
+    },
+    "ItemAssetOptions.Asset": {
+      "en": "Mesh Asset",
+      "zh": "网格资产",
+      "_native": "en"
+    },
+    "ItemPoseOptions.category.ItemPoseOptions": {
+      "en": "Fine-Tune",
+      "zh": "微调参数",
+      "_native": "en"
+    },
+    "ItemPoseOptions.Offset": {
+      "en": "Offset (cm)",
+      "zh": "偏移 (cm)",
+      "_native": "en"
+    },
+    "ItemPoseOptions.Rotation": {
+      "en": "Rotation",
+      "zh": "旋转 (°)",
+      "_native": "en"
+    },
+    "ItemPoseOptions.Scale": {
+      "en": "Scale",
+      "zh": "缩放",
+      "_native": "en"
+    },
+    "动态材质缺少父材质": {
+      "zh": "动态材质缺少父材质",
+      "en": "The dynamic material has no parent"
+    },
+    "目标已被其他资产占用：{0}": {
+      "zh": "目标已被其他资产占用：{0}",
+      "en": "Another asset occupies {0}"
+    },
+    "无法导入皮肤副本：{0}": {
+      "zh": "无法导入皮肤副本：{0}",
+      "en": "Failed to import skin copy {0}"
+    },
+    "无法保存皮肤副本：{0}": {
+      "zh": "无法保存皮肤副本：{0}",
+      "en": "Failed to save skin copy {0}"
+    },
+    "头部外层恢复记录不完整": {
+      "zh": "头部外层恢复记录不完整",
+      "en": "The skin restore record is incomplete"
+    },
+    "原皮肤材质槽 {0} 缺失或已改变": {
+      "zh": "原皮肤材质槽 {0} 缺失或已改变",
+      "en": "Skin material slot {0} is missing or has changed"
+    },
+    "找不到原皮肤纹理资产：{0}": {
+      "zh": "找不到原皮肤纹理资产：{0}",
+      "en": "Original skin texture not found at {0}"
+    },
+    "材质槽 {0} 已更换皮肤，请先确认原贴图：{1}": {
+      "zh": "材质槽 {0} 已更换皮肤，请先确认原贴图：{1}",
+      "en": "Skin changed in slot {0}. Check the original texture at {1}"
+    },
+    "请选择标准玩家模型或内置独立头部": {
+      "zh": "请选择标准玩家模型或内置独立头部",
+      "en": "Select a standard player model or a built-in head"
+    },
+    "剔除头部外层皮肤": {
+      "zh": "剔除头部外层皮肤",
+      "en": "Clear Outer Head"
+    },
+    "仅支持标准玩家皮肤和内置独立头部，保留原贴图。": {
+      "zh": "仅支持标准玩家皮肤和内置独立头部，保留原贴图。",
+      "en": "For standard player skins and built-in heads. Keeps the original texture."
+    },
+    "恢复原皮肤": {
+      "zh": "恢复原皮肤",
+      "en": "Restore Skin"
+    },
+    "保留正面": {
+      "zh": "保留正面",
+      "en": "Keep Front"
+    },
+    "头部外层区域原本透明，无需剃除": {
+      "zh": "头部外层区域原本透明，无需剃除",
+      "en": "Outer head layer is already empty"
     }
   }
 }

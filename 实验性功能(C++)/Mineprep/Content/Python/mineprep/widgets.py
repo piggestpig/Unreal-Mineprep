@@ -766,6 +766,26 @@ def make_combo_text(item, texts=None, outer=None):
     return block
 
 
+def _button_colors(bg):
+    """Single linear RGB(A) color or explicit normal, hovered and pressed colors."""
+    def color(value):
+        if isinstance(value, unreal.LinearColor):
+            return value
+        return unreal.LinearColor(*value, 1.0) if len(value) == 3 else unreal.LinearColor(*value)
+
+    if bg is None:
+        return (unreal.LinearColor(0.039546, 0.039546, 0.039546, 0.8),
+                unreal.LinearColor(0.095307, 0.095307, 0.095307, 1),
+                unreal.LinearColor(0.028426, 0.028426, 0.028426, 1))
+    if not isinstance(bg, unreal.LinearColor) and len(bg) == 3 and isinstance(
+            bg[0], (tuple, list, unreal.LinearColor)):
+        return tuple(map(color, bg))
+    base = color(bg)
+    r, g, b, a = base.r, base.g, base.b, base.a
+    return (base, unreal.LinearColor(r * .9 + .1, g * .9 + .1, b * .9 + .1, a),
+            unreal.LinearColor(r * .7, g * .7, b * .7, a))
+
+
 class Layout():
     """ 控件包装器, 可使用 layout.text(), layout.row() 等方法添加子控件  
     参数中的**kwargs可传入以下通用参数
@@ -1017,8 +1037,9 @@ class Layout():
     def label(self, text='', size=14, color=unreal.LinearColor(1, 1, 1, 1),
               icon=None, icon_padding=unreal.Margin(0,0,4,0),
               **kwargs: padding_align_fill_clip_tooltip_hidden_subclass):
-        """添加标签（可带图片的文本，icon为纹理资产路径），返回水平框"""
+        """添加标签（可带图片的文本，icon为纹理资产路径），返回水平框。first 为文本，second 为图标。"""
         label_row = self.row(**kwargs)
+        icon_widget = None
         if icon:
             w,h = get_tex_size(uasset(icon))
             ratio = w/h if h else 1
@@ -1027,8 +1048,10 @@ class Layout():
                 icon_size = unreal.Vector2D(1.4*size, 1.4*size/ratio)
             else:
                 icon_size = unreal.Vector2D(1.4*size*ratio, 1.4*size)
-            label_row.image(icon, size=icon_size, padding=icon_padding, align=(1,2))
+            icon_widget = label_row.image(icon, size=icon_size, padding=icon_padding, align=(1,2))
         label_text = label_row.text(text, size=size, color=color, padding=0)
+        label_row.first = label_text
+        label_row.second = icon_widget
         return label_row
 
 
@@ -1053,20 +1076,29 @@ class Layout():
         return Layout(box, public=self._public_)
 
 
-    def button(self, text='', size=14, text_color=(1,1,1,1), text_padding=2,
+    def button(self, text='', size=14, text_color=(1,1,1,1), text_padding=None,
                text_scaling=False, on_clicked: Callable[[], Any]=None,
                on_hovered: Callable[[], Any]=None, on_unhovered: Callable[[], Any]=None,
                subclass: unreal.Button=unreal.EditorUtilityButton,
+               *, bg=None, compact=False,
                **kwargs: padding_align_fill_clip_tooltip_hidden_subclass):
-        """添加按钮，可绑定 on_clicked / on_hovered / on_unhovered 回调"""
+        """添加按钮，可绑定 on_clicked / on_hovered / on_unhovered 回调。
+        传入text时，自动用clip防止长文本溢出，button.first表示内部文本控件；
+        text_scaling=True时，进一步为Text包裹ScaleBox，自动缩小长文本，button.second表示内部缩放框。
+        bg 可传单色或常态、悬停、按下三种颜色。compact 适合符号按钮。
+        """
+        if text_scaling:
+            kwargs.setdefault('clip', True)
         button = add_widget(self.target, unreal.Button, subclass=subclass, **kwargs)
         style = button.get_editor_property('widget_style')
-        style.normal.tint_color.specified_color = unreal.LinearColor(0.039546, 0.039546, 0.039546, 0.8)
-        style.normal.outline_settings.corner_radii = unreal.Vector4(0, 0, 0, 0)
-        style.hovered.tint_color.specified_color = unreal.LinearColor(0.095307, 0.095307, 0.095307, 1)
-        style.hovered.outline_settings.corner_radii = unreal.Vector4(0, 0, 0, 0)
-        style.pressed.tint_color.specified_color = unreal.LinearColor(0.028426, 0.028426, 0.028426, 1)
-        style.pressed.outline_settings.corner_radii = unreal.Vector4(0, 0, 0, 0)
+        for brush, tint in zip((style.normal, style.hovered, style.pressed), _button_colors(bg)):
+            brush.tint_color.specified_color = tint
+            brush.outline_settings.corner_radii = unreal.Vector4(0, 0, 0, 0)
+        if compact:
+            zero = unreal.Margin(0, 0, 0, 0)
+            style.normal_padding = style.pressed_padding = zero
+            for brush in (style.normal, style.hovered, style.pressed, style.disabled):
+                brush.margin = zero
         button.set_style(style)
 
         if on_clicked:
@@ -1078,9 +1110,25 @@ class Layout():
         button_widget = Layout(button, public=self._public_)
 
         if text:
-            parent = button_widget.scalebox() if text_scaling else button_widget
-            parent.text(text, size=size, align=2,
-                               color=text_color, padding=text_padding)
+            if text_padding is None:
+                text_padding = 0 if compact else 2
+            if text_scaling:
+                scale_box = button_widget.scalebox(
+                    align=(0, 2),
+                    props={
+                        'stretch': unreal.Stretch.SCALE_TO_FIT,
+                        'stretch_direction': unreal.StretchDirection.DOWN_ONLY,
+                    },
+                )
+                label_widget = scale_box.text(text, size=size, align=2,
+                                              color=text_color, padding=text_padding)
+                button_widget.second = scale_box
+            else:
+                label_widget = button_widget.text(text, size=size, align=2,
+                                                  color=text_color, padding=text_padding, clip=True)
+            if compact and not text_scaling:
+                label_widget.target.slot.set_horizontal_alignment(unreal.HorizontalAlignment.H_ALIGN_CENTER)
+            button_widget.first = label_widget
         return button_widget
 
 
@@ -1093,7 +1141,7 @@ class Layout():
                  on_check_state_changed: Callable[[bool], Any]=None,
                  subclass: unreal.CheckBox=unreal.EditorUtilityCheckBox,
                  **kwargs: padding_align_fill_clip_tooltip_hidden_subclass):
-        """添加复选框，可绑定 on_check_state_changed 回调"""
+        """添加复选框，可绑定 on_check_state_changed 回调。first 为内部文本。"""
         checkbox = add_widget(self.target, unreal.CheckBox, subclass=subclass, **kwargs)
         style = checkbox.get_editor_property('widget_style')
         style.padding = unreal.Margin(4, 0, 0, 0)
@@ -1108,7 +1156,9 @@ class Layout():
 
         if on_check_state_changed:
             checkbox.on_check_state_changed.add_callable(on_check_state_changed)
-        return Layout(checkbox, public=self._public_)
+        node = Layout(checkbox, public=self._public_)
+        node.first = Layout(checkbox_text, public=self._public_)
+        return node
 
 
     def spinbox(self, value=0.0, min: float=None, max: float=None, uimin: float=None, uimax: float=None,
@@ -1193,50 +1243,28 @@ class Layout():
               on_opening: Callable[[], Any]=None,
               subclass: unreal.ComboBoxKey=unreal.EditorUtilityComboBoxKey,
               **kwargs: padding_align_fill_clip_tooltip_hidden_subclass):
-        """添加下拉框（ComboBoxKey）。options 为列表（key=原文）或字典 {key: text}。"""
+        """列表或 {key: text}。返回节点支持 get_selected、select、set_options。"""
+        keys, texts, names, decoded = [], {}, {}, {}
+        updating = False
 
-        def _combo_widget(result):
-            return result.target if isinstance(result, Layout) else result
+        # Slate borrows brushes from generated UWidgets. Keep them alive while displayed.
+        content, items = {}, {}
+        previous_rows = ()
 
-        def _combo_options(options):
-            if isinstance(options, dict):
-                items = options.items()
-            else:
-                items = ((str(opt), opt) for opt in (options or ()))
-            keys, texts = [], {}
-            for key, label in items:
-                key = str(key)
-                keys.append(key)
-                texts[key] = label if isinstance(label, unreal.Text) else unreal.Text(str(label))
-            return keys, texts
-
-        # UComboBoxKey::GenerateContent / HandleGenerateItemWidget return UWidget* and immediately
-        # discard it after TakeWidget(), leaving STextBlock::StrikeBrush pointing into a UTextBlock
-        # with no UPROPERTY root. Pin generated widgets inside the delegate closures so UE GC cannot
-        # collect them while the ComboBoxKey is alive (e.g. hidden inside a WidgetSwitcher).
-        pinned_content = []
-        pinned_items = {}
-
-        def bind_generate(fn, *, is_content: bool):
-            def _pin(key, widget):
-                if widget is not None:
-                    if is_content:
-                        pinned_content[:] = [widget]
-                    else:
-                        pinned_items[key] = widget
+        def bind_generate(fn, pinned):
+            def generate(item):
+                key = decoded.get(str(item).casefold())
+                if key is None:
+                    widget = make_combo_text('', outer=box)
+                elif fn is make_combo_text:
+                    widget = make_combo_text(key, texts=texts, outer=box)
+                else:
+                    widget = fn(key)
+                    if isinstance(widget, Layout):
+                        widget = widget.target
+                pinned[None if pinned is content else key] = widget
                 return widget
-
-            if fn is make_combo_text:
-                def wrapped(item):
-                    key = str(item)
-                    if key == 'None' and key not in texts and ('' in texts or not keys):
-                        key = ''  # FName('') 会变成 'None'，若选项定义了空字符串键则还原回 ''
-                    return _pin(key, make_combo_text(key, texts=texts, outer=box))
-                return wrapped
-            def wrapped(item):
-                key = str(item)
-                return _pin(key, _combo_widget(fn(key)))
-            return wrapped
+            return generate
 
         widget_class = (subclass if subclass and unreal.MathLibrary.class_is_child_of(
             uclass(subclass), uclass(unreal.ComboBoxKey)) else unreal.ComboBoxKey)
@@ -1252,36 +1280,81 @@ class Layout():
         button_style.down_arrow_padding = unreal.Margin(0, 0, 0, 0)
         style.combo_button_style = button_style
         box.set_editor_property('widget_style', style)
-        keys, texts = _combo_options(options)
-
-        gen_content = bind_generate(on_generate_content_widget, is_content=True)
-        gen_item = bind_generate(on_generate_item_widget, is_content=False)
-        box.get_editor_property('on_generate_content_widget').bind_callable(gen_content)
-        box.get_editor_property('on_generate_item_widget').bind_callable(gen_item)
-        for key in keys:
-            box.add_option(unreal.Name(key))
-        if selected is not None and keys:
-            if isinstance(selected, int):
-                pick = keys[max(0, min(selected, len(keys) - 1))]
-            else:
-                pick = str(selected)
-            if pick in keys:
-                box.set_selected_option(unreal.Name(pick))
-
         node = Layout(box, public=self._public_)
-        node._combo_texts = texts
-        node._combo_keys = keys
-        node._combo_gen_content = gen_content
-        node._combo_gen_item = gen_item
-        node._combo_pinned_content = pinned_content
-        node._combo_pinned_items = pinned_items
-        # 挂载到父控件时可能立即触发 Slate 构建，需在此之前绑定生成回调并设置初始选中项
+        for delegate, fn, pins in (
+            ('on_generate_content_widget', on_generate_content_widget, content),
+            ('on_generate_item_widget', on_generate_item_widget, items),
+        ):
+            box.get_editor_property(delegate).bind_callable(bind_generate(fn, pins))
+
+        def get_selected():
+            return decoded.get(str(box.get_selected_option()).casefold())
+
+        def resolve(pick):
+            if isinstance(pick, int) and keys:
+                return keys[max(0, min(pick, len(keys) - 1))]
+            return str(pick) if pick is not None else None
+
+        def update(key, previous, notify, *, rebuild=False):
+            nonlocal updating
+            updating = True
+            try:
+                if rebuild:
+                    box.clear_options()
+                    for name in names.values():
+                        box.add_option(name)
+                # ClearSelection alone leaves SelectedOption stale before Slate construction.
+                box.set_selected_option(names[key] if key is not None else unreal.Name(''))
+            finally:
+                updating = False
+            if notify and on_selection_changed and key != previous:
+                on_selection_changed(key, unreal.SelectInfo.DIRECT)
+            return node
+
+        def select(selected, *, notify=True):
+            """按键或索引选择，None 清空；notify=False 静默同步。"""
+            key = resolve(selected)
+            if key is not None and key not in names:
+                raise LookupError(f'Unknown combo key: {key!r}')
+            return update(key, get_selected(), notify)
+
+        def populate(options, selected, notify, *, initial=False):
+            nonlocal keys, texts, names, decoded, previous_rows
+            previous = get_selected()
+            pairs = options.items() if isinstance(options, dict) else ((v, v) for v in options or ())
+            labels = {str(k): v if isinstance(v, unreal.Text) else unreal.Text(str(v)) for k, v in pairs}
+            native, lookup = {}, {}
+            for key in labels:
+                # FName reserves None and compares case-insensitively. Escape only ambiguous keys.
+                folded = key.casefold()
+                raw = key
+                if not key or folded == 'none' or folded.startswith('__mp_combo_') or folded in lookup:
+                    raw = f'__mp_combo_{len(native)}'
+                native[key] = unreal.Name(raw)
+                lookup[raw.casefold()] = key
+            keys, texts, names, decoded = list(labels), labels, native, lookup
+            key = previous if selected is None else resolve(selected)
+            if key not in names:
+                key = keys[0] if keys and not initial else None
+            # A popup may still own the old Slate rows until the next refresh.
+            previous_rows = tuple(items.values())
+            items.clear()
+            return update(key, previous, notify, rebuild=True)
+
+        def set_options(options, selected=None, *, notify=True):
+            """原位更新。省略选择时保留旧键，失效时选首项，空列表取消选择。"""
+            return populate(options, selected, notify)
+
+        node.set_options = set_options
+        node.select = select
+        node.get_selected = get_selected
+        populate(options, selected, False, initial=True)
         add_widget(self.target, box, **kwargs)
         if on_selection_changed:
             def on_sel(name, reason):
-                on_selection_changed(str(name), reason)
+                if not updating:
+                    on_selection_changed(decoded.get(str(name).casefold()), reason)
             box.on_selection_changed.add_callable(on_sel)
-            node._combo_on_sel = on_sel
         if on_opening:
             box.on_opening.add_callable(on_opening)
             node._combo_on_open = on_opening
@@ -1448,9 +1521,19 @@ class Layout():
 
     def scrollbox(self, smooth_scroll=False, horizontal=False,
                   subclass: unreal.ScrollBox=unreal.EditorUtilityScrollBox,
+                  *, wheel=None,
                   **kwargs: padding_align_fill_clip_tooltip_hidden_subclass):
-        """添加滚动容器；smooth_scroll 可传速度，horizontal 开启横向滚动"""
+        """滚动容器。wheel 可传 auto、always、never 或 ConsumeMouseWheel 枚举。"""
+        if isinstance(wheel, str):
+            modes = {'auto': unreal.ConsumeMouseWheel.WHEN_SCROLLING_POSSIBLE,
+                     'always': unreal.ConsumeMouseWheel.ALWAYS,
+                     'never': unreal.ConsumeMouseWheel.NEVER}
+            if wheel not in modes:
+                raise ValueError("wheel must be 'auto', 'always' or 'never'")
+            wheel = modes[wheel]
         scrollbox = add_widget(self.target, unreal.ScrollBox, subclass=subclass, **kwargs)
+        if wheel is not None:
+            scrollbox.set_consume_mouse_wheel(wheel)
         if smooth_scroll:
             scrollbox.set_animate_wheel_scrolling(True)
             scrollbox.set_scroll_animation_interpolation_speed(float(smooth_scroll))

@@ -1,5 +1,5 @@
-﻿Mineprep:0.5 | 时间戳1796832687.9289775,中文,English,繁體中文(台灣),繁體中文(香港),,,"② *生成器过滤类型{1:'👤', 2:'🟩' , 3:'🟥', 4:'🟨', 5:'🌊', 6:'📸', 7:'💡', 8:'👪', 9:'✨', 10:'🧱', 11:'𝓕', 12:'🔧'}",<2:放置生物>,<2:Mobs>,<2:放置生物>,<2:放置生物>,,,③,<3:预设素材>,<3:Preset>,<3:預設素材>,<3:預設素材>,,,④,<4:附加组件>,<4:Attach>,<4:附加組件>,<4:附加組件>,,,⑤,<5:枚举选项>,<5:Enum Options>,<5:枚舉選項>,<5:枚舉選項>
-0,准备场景,Prep Scene,準備場景,準備場景,,,👤,Steve,Steve,Steve,Steve,,,🟥,VFX下界传送门,VFX Nether Portal,VFX地獄傳送門,VFX地獄傳送門,,,🔧,拴绳,Lead,拴繩,牽繩,,,,"低
+﻿Mineprep:0.5 | 时间戳1798795843.3348742,中文,English,繁體中文(台灣),繁體中文(香港),,,"② *生成器过滤类型{1:'👤', 2:'🟩' , 3:'🟥', 4:'🟨', 5:'🌊', 6:'📸', 7:'💡', 8:'👪', 9:'✨', 10:'🧱', 11:'𝓕', 12:'🔧'}",<2:放置生物>,<2:Mobs>,<2:放置生物>,<2:放置生物>,,,③,<3:预设素材>,<3:Preset>,<3:預設素材>,<3:預設素材>,,,④,<4:附加组件>,<4:Attach>,<4:附加組件>,<4:附加組件>,,,⑤,<5:枚举选项>,<5:Enum Options>,<5:枚舉選項>,<5:枚舉選項>
+0,准备场景,Prep Scene,準備場景,準備場景,,,迁移至i18n_entities.json,,,,,,,🟥,VFX下界传送门,VFX Nether Portal,VFX地獄傳送門,VFX地獄傳送門,,,🔧,拴绳,Lead,拴繩,牽繩,,,,"低
 中
 高
 极高","Low
@@ -12,7 +12,7 @@ Epic","低
 中
 高
 極高"
-1,更换材质,Swap Material,更換材質,更換材質,,,👤,Alex (细手臂),Alex (slim),Alex (細手臂),Alex (細手臂),,,🌊,可交互2D水面,Interactive 2D Water,可互動2D水面,可交互2D水面,,,✨🟨,末影粒子,Ender Particles,終界粒子,終界粒子,,,,"8bit 4:2:0#8bit420
+1,更换材质,Swap Material,更換材質,更換材質,,,,,,,,,,🌊,可交互2D水面,Interactive 2D Water,可互動2D水面,可交互2D水面,,,✨🟨,末影粒子,Ender Particles,終界粒子,終界粒子,,,,"8bit 4:2:0#8bit420
 8bit 4:2:2#8bit422
 8bit 4:4:4#8bit444
 10bit 4:2:0#10bit420
@@ -45,7 +45,7 @@ Epic","低
 12bit 4:2:0#12bit420
 12bit 4:2:2#12bit422
 12bit 4:4:4#12bit444"
-2,批量处理对象 :,Batch Targets:,批量處理物件：,批量處理對象：,,,👤,Steve+表情,Steve_face,Steve+表情,Steve+表情,,,🌊,可交互3D水池,Interactive 3D Water Pool,可互動3D水池,可交互3D水池,,,✨,爆炸粒子,Explosion Particles,爆炸粒子,爆炸粒子,,,,"2K_120.mp4
+2,批量处理对象 :,Batch Targets:,批量處理物件：,批量處理對象：,,,,,,,,,,🌊,可交互3D水池,Interactive 3D Water Pool,可互動3D水池,可交互3D水池,,,✨,爆炸粒子,Explosion Particles,爆炸粒子,爆炸粒子,,,,"2K_120.mp4
 2K_120_HDR.mp4
 2K_透明_Prores.mov
 2K_3D.mp4
@@ -82,7 +82,7 @@ Default","2K_120.mp4
 512x512_動圖.gif
 512x512_動圖.webp
 預設"
-3,视口选中项,Viewport Selection,檢視埠所選項目,視口選中項,,,👤,Alex (细手臂+表情),Alex (slim)_face,Alex (細手臂+表情),Alex (細手臂+表情),,,📸,摇臂摄像机,Crane Camera,搖臂攝影機,搖臂攝影機,,,🔧,“通用跟踪目标” tag,“Followed Target” Tag,“通用追蹤目標” tag,“通用跟蹤目標” tag,,,,"普通 (sRGB)
+3,视口选中项,Viewport Selection,檢視埠所選項目,視口選中項,,,,,,,,,,📸,摇臂摄像机,Crane Camera,搖臂攝影機,搖臂攝影機,,,🔧,“通用跟踪目标” tag,“Followed Target” Tag,“通用追蹤目標” tag,“通用跟蹤目標” tag,,,,"普通 (sRGB)
 HDR (Rec2100 PQ)
 ACEScg
 线性 (linear)","sRGB
@@ -95,7 +95,7 @@ ACEScg
 HDR (Rec2100 PQ)
 ACEScg
 線性 (linear)"
-4,内容浏览器选中项,Content Browser Selection,內容瀏覽器所選項目,內容瀏覽器選中項,,,👤,Steve 模块化IK绑定,Steve_modular IK rig,Steve 模組化IK綁定,Steve 模塊化IK綁定,,,✨,曲线引导粒子,Curve Guide Particles,曲線引導粒子,曲線引導粒子,,,🔧,“碰撞” tag,“collider” Tag,“碰撞” tag,“碰撞” tag,,,,"720p#1280x720
+4,内容浏览器选中项,Content Browser Selection,內容瀏覽器所選項目,內容瀏覽器選中項,,,,,,,,,,✨,曲线引导粒子,Curve Guide Particles,曲線引導粒子,曲線引導粒子,,,🔧,“碰撞” tag,“collider” Tag,“碰撞” tag,“碰撞” tag,,,,"720p#1280x720
 1080p#1920x1080
 2K#2560x1440
 4K#3840x2160
@@ -140,7 +140,7 @@ DCI_4K (1.89:1)#4096x2160
 寬屏 2.39:1#3440x1440
 方形 512x512#512x512
 竪屏 9:16#1080x1920"
-5,Blender路径,Blender Path,Blender路徑,Blender路徑,,,👤,Steve 直角弯折,Steve_angular bent,Steve 直角彎折,Steve 直角彎折,,,🟩,滚动方块,Rolling Block,滾動方塊,滾動方塊,,,📸,同步摄像机,Sync Camera,同步攝影機,同步攝影機,,,,"无
+5,Blender路径,Blender Path,Blender路徑,Blender路徑,,,,,,,,,,🟩,滚动方块,Rolling Block,滾動方塊,滾動方塊,,,📸,同步摄像机,Sync Camera,同步攝影機,同步攝影機,,,,"无
 模拟运行
 第一人称
 第三人称
@@ -161,7 +161,7 @@ FPV飛行"
 按住左键可批量刷选","Use this parameter for Prep Scene, Swap Material and Apply Selected Params 📥.
 Hold the left mouse button and drag across checkboxes to select multiple parameters.","勾選後，此參數會用於準備場景、更換材質及套用所選參數 📥。
 按住滑鼠左鍵拖曳，可一次勾選多個參數。","勾選後，此參數會用於準備場景、更換材質及套用所選參數 📥。
-按住鼠標左鍵拖動，可一次勾選多個參數。",,,👤,Steve [NPC],Steve [NPC],Steve [NPC],Steve [NPC],,,✨,粒子自碰撞,Self-collision Particles,粒子自碰撞,粒子自碰撞,,,🔧,骑乘上一个选中项,Ride Previously Selected Actors,騎乘上一個所選項目,騎乘上一個選中項,,,,"CPU (慢)#CPU
+按住鼠標左鍵拖動，可一次勾選多個參數。",,,,,,,,,,✨,粒子自碰撞,Self-collision Particles,粒子自碰撞,粒子自碰撞,,,🔧,骑乘上一个选中项,Ride Previously Selected Actors,騎乘上一個所選項目,騎乘上一個選中項,,,,"CPU (慢)#CPU
 Nvidia GPU#Nvidia
 Intel GPU#Intel
 AMD GPU#AMD
@@ -186,7 +186,7 @@ Vulkan#Vulkan"
 按住左键可批量刷选","Unlock the slider range. You can always type values beyond this range.
 Hold the left mouse button and drag to unlock multiple parameters.","解除滑桿範圍限制；也可直接輸入超出範圍的數值。
 按住滑鼠左鍵拖曳，可一次解鎖多個參數。","解除滑條範圍限制；也可直接輸入超出範圍的數值。
-按住鼠標左鍵拖動，可一次解鎖多個參數。",,,👤,Steve 高级运动匹配NPC,Advanced NPC,Steve 進階運動匹配NPC,Steve 高級運動匹配NPC,,,✨,落叶粒子,Falling Leaves,落葉粒子,落葉粒子,,,✨,脚步粒子,Footstep Particles,腳步粒子,腳步粒子,,,,"无#No
+按住鼠標左鍵拖動，可一次解鎖多個參數。",,,,,,,,,,✨,落叶粒子,Falling Leaves,落葉粒子,落葉粒子,,,✨,脚步粒子,Footstep Particles,腳步粒子,腳步粒子,,,,"无#No
 动图.gif#gif
 动图.webp#webp
 HDR/序列帧.png#png
@@ -211,7 +211,7 @@ HDR/動圖.jxl#jxl"
 按住左键可批量刷选","Live Sync: parameter changes apply immediately to selected Actors.
 Hold the left mouse button and drag to enable multiple parameters.","即時同步：修改參數後，立即套用至所選項目。
 按住滑鼠左鍵拖曳，可一次啟用多個參數。","即時同步：修改參數後，立即套用至已選項目。
-按住鼠標左鍵拖動，可一次啟用多個參數。",,,🟩,僵尸,Zombie,殭屍,喪屍,,,📸,飞行摄像机,FPV Flying Camera,飛行攝影機,飛行攝影機,,,🔧,阻隔（渲染为透明）,Alpha Holdout,阻隔（渲染為透明）,阻隔（渲染為透明）,,,,"两组独立输出
+按住鼠標左鍵拖動，可一次啟用多個參數。",,,,,,,,,,📸,飞行摄像机,FPV Flying Camera,飛行攝影機,飛行攝影機,,,🔧,阻隔（渲染为透明）,Alpha Holdout,阻隔（渲染為透明）,阻隔（渲染為透明）,,,,"两组独立输出
 左右并排 FSBS
 上下并列 FTB
 红蓝滤色","Two Seperate Outputs
@@ -228,7 +228,7 @@ Red-Cyan Anaglyph","兩組獨立輸出
 右键/中键会先应用参数值，再添加关键帧","Left-click to key selected Actors; skip Actors without this parameter.
 Right-click or middle-click to apply the value before keying.","左鍵：為所選項目新增關鍵影格，略過沒有此參數的項目。
 右鍵或中鍵：先套用參數值，再新增關鍵影格。","左鍵：為已選項目添加關鍵幀，跳過沒有此參數的項目。
-右鍵或中鍵：先套用參數值，再添加關鍵幀。",,,🟩👤,僵尸 [NPC],Zombie [NPC],殭屍 [NPC],喪屍 [NPC],,,✨🌊,下雨粒子,Rain Particles,下雨粒子,下雨粒子,,,📸,nDisplay 3D摄像机组,nDisplay 3D Camera Rig,nDisplay 3D攝影機組,nDisplay 3D攝影機組,,,,"CPU（实例）
+右鍵或中鍵：先套用參數值，再添加關鍵幀。",,,,,,,,,,✨🌊,下雨粒子,Rain Particles,下雨粒子,下雨粒子,,,📸,nDisplay 3D摄像机组,nDisplay 3D Camera Rig,nDisplay 3D攝影機組,nDisplay 3D攝影機組,,,,"CPU（实例）
 GPU（PCG）
 GPU（粒子）","CPU (Instances)
 GPU (PCG)
@@ -237,88 +237,88 @@ PCG（GPU）
 粒子（GPU）","實例（CPU）
 PCG（GPU）
 粒子（GPU）"
-10,植物摇摆,Sway,植物搖擺,植物搖擺,,,🟩,尸壳,Husk,屍殼,屍殼,,,✨🌊,下雪粒子,Snow Particles,下雪粒子,下雪粒子,,,💡,局部调色遮罩(2D),Color Correction Window(2D),局部調色遮罩(2D),局部調色遮罩(2D),,,,,,,
-11,应用所选参数,Apply Selected Params,套用所選參數,套用所選參數,,,🟩👤,尸壳 [NPC],Husk [NPC],屍殼 [NPC],屍殼 [NPC],,,✨,爆炸粒子,Explosion Particles,爆炸粒子,爆炸粒子,,,💡,局部调色区域(3D),Color Correction Region(3D),局部調色區域(3D),局部調色區域(3D),,,,,,,
-12,按动态材质等级过滤参数,Filter by Material Level,按動態材質等級過濾參數,按動態材質等級過濾參數,,,🟩🌊,溺尸,Drowned,沉屍,沉屍,,,👤,软体史蒂夫,Soft Body Steve,軟體史蒂夫,軟體史蒂夫,,,🔧,绑定父级至最后选中项,Parent to Last Selected Actor,綁定父級至最後所選項目,綁定父級至最後選中項,,,,,,,
-13,加载预设 :,Load Preset:,載入預設：,加載預設：,,,🟩🌊👤,溺尸 [NPC],Drowned [NPC],沉屍 [NPC],沉屍 [NPC],,,🔧,MC像素文字,MC Pixel Text,MC像素文字,MC像素文字,,,✨𝓕,粒子/材质力场,Particle/Material Force Field,粒子/材質力場,粒子/材質力場,,,,,,,
-14,倍率,Multiplier,倍率,倍率,,,🟥,猪灵,Piglin,豬布林,豬人,,,📸,同步玩家摄像机,Sync Player Camera,同步玩家攝影機,同步玩家攝影機,,,🔧✨,动态设计效应器,Motion Design Effector,動態設計效應器,動態設計效應器,,,,,,,
-15,打开输出文件夹,Open Output Folder,開啟輸出資料夾,打開輸出數據夾,,,🟥👤,猪灵 [NPC],Piglin [NPC],豬布林 [NPC],豬人 [NPC],,,💡,丁达尔体积光,God Rays Light,丁達爾體積光,丁達爾體積光,,,🔧,简单倒角覆层材质,Simple Bevel Overlay Material,簡單倒角覆層材質,簡單倒角覆層材質,,,,,,,
-16,输出图片序列帧格式,Image Sequence Format,輸出圖片序列影格格式,輸出圖片序列幀格式,,,🟥,猪灵蛮兵,Piglin Brute,豬布林蠻兵,殘暴豬人,,,💡,动态体积雾,Dynamic Volumetric Fog,動態體積霧,動態體積霧,,,🔧,简单跟随路径运动控制器,Simple Follow Path Controller,簡單跟隨路徑運動控制器,簡單跟隨路徑運動控制器,,,,,,,
-17,分辨率,Resolution,解析度,解像度,,,🟥👤,猪灵蛮兵 [NPC],Piglin Brute [NPC],豬布林蠻兵 [NPC],殘暴豬人 [NPC],,,📸,导轨摄像机,Rail Camera,導軌攝影機,導軌攝影機,,,🔧,摇晃振动弹跳轨道,Shake/Vibrate/Bounce Track,搖晃振動彈跳軌道,搖晃振動彈跳軌道,,,,,,,
-18,采样数,Samples,取樣數,採樣數,,,🟩,卫道士,Vindicator,衛道士,衞道士,,,✨𝓕,粒子交互场,Particle Interaction Field,粒子互動場,粒子交互場,,,🔧,空物体,Null Object,空物體,空物體,,,,,,,
-19,空间x时间,Spatial x Temporal,空間x時間,空間x時間,,,🟩👤,卫道士 [NPC],Vindicator [NPC],衛道士 [NPC],衞道士 [NPC],,,🧱,堆放方块,Pile Up Blocks,堆放方塊,堆放方塊,,,,,,,,,,,,,,
-20,色彩管理,Color Management,色彩管理,色彩管理,,,🟩,掠夺者,Pillager,掠奪者,掠奪者,,,🧱👪🟩,背景生物散布器,Background Animal Scatter,背景生物散佈器,背景生物散佈器,,,,,,,,,,,,,,
-21,全景渲染,Panorama Render,全景渲染,全景渲染,,,🟩👤,掠夺者 [NPC],Pillager [NPC],掠奪者 [NPC],掠奪者 [NPC],,,📸,MC摄像机,MC Camera,MC攝影機,MC攝影機,,,,,,,,,,,,,,
-22,输出视频,Export Video,輸出影片,輸出視頻,,,🟩,骷髅,Skeleton,骷髏,骷髏骨,,,✨,礼花粒子,Confetti Particles,禮花粒子,禮花粒子,,,,,,,,,,,,,,
-23,视频编码,Video Encoder,影片編碼,視頻編碼,,,🟩👤,骷髅 [NPC],Skeleton [NPC],骷髏 [NPC],骷髏骨 [NPC],,,💡,局部调色遮罩(2D),Color Correction Window(2D),局部調色遮罩(2D),局部調色遮罩(2D),,,,,,,,,,,,,,
-24,硬件加速,Hardware Acceleration,硬體加速,硬件加速,,,🟥,凋灵骷髅,Wither Skeleton,凋零骷髏,凋零骷髏骨,,,💡,局部调色区域(3D),Color Correction Region(3D),局部調色區域(3D),局部調色區域(3D),,,,,,,,,,,,,,
-25,色度抽样,Chroma Subsampling,色度抽樣,色度抽樣,,,🟥👤,凋灵骷髅 [NPC],Wither Skeleton [NPC],凋零骷髏 [NPC],凋零骷髏骨 [NPC],,,✨👪🟩,蜘蛛群粒子,Spider Swarm Particles,蜘蛛群粒子,蜘蛛群粒子,,,,,,,,,,,,,,
-26,编码质量,Encoding Quality,編碼品質,編碼質量,,,🟩,流浪者,Stray,流髑,流浪者,,,✨👪🟩,虫群粒子(蠹虫),Silverfish Swarm Particles,蟲群粒子（蠹魚）,蟲群粒子（蠹魚）,,,,,,,,,,,,,,
-27,是HDR视频,HDR Video,是HDR影片,是HDR視頻,,,🟩👤,流浪者 [NPC],Stray [NPC],流髑 [NPC],流浪者 [NPC],,,✨👪🟨,虫群粒子(末影螨),Endermite Swarm Particles,蟲群粒子（終界蟎）,蟲群粒子（終界蟎）,,,,,,,,,,,,,,
-28,更新配置,Update Config,更新設定,更新配置,,,🟩,沼骸,Bogged,沼骸,沼骨,,,𝓕,径向力 (全局扩展),Radial Force (+World Field),徑向力 (全域擴展),徑向力 (全局擴展),,,,,,,,,,,,,,
-29,附魔,Enchant,附魔,附魔,,,🟩👤,沼骸 [NPC],Bogged [NPC],沼骸 [NPC],沼骨 [NPC],,,🧱🔧,距离场碰撞箱包裹器,SDF Collision Wrapper,距離場碰撞箱包裹器,距離場碰撞箱包裹器,,,,,,,,,,,,,,
-30,祛魔,Disenchant,移除附魔,移除附魔,,,🟩,猪,Pig,豬,豬,,,✨,灰尘粒子,Dust Particles,灰塵粒子,灰塵粒子,,,,,,,,,,,,,,
-31,时间 (h),Time (h),時間 (h),時間 (h),,,🟩👤,猪 [NPC],Pig [NPC],豬 [NPC],豬 [NPC],,,🧱👪🟩,观众人群散布器,Spectator Crowd Scatter,觀眾人群散佈器,觀眾人群散佈器,,,,,,,,,,,,,,
-32,太阳角度,Sun Angle,太陽角度,太陽角度,,,🟩,马,Horse,馬,馬,,,🔧,遮罩层,Mask Layer,遮罩層,遮罩層,,,,,,,,,,,,,,
-33,颜色,Color,顏色,顏色,,,🟩👤,马 [NPC],Horse [NPC],馬 [NPC],馬 [NPC],,,📸,媒体抠像播放器,Media Keying Player,媒體摳像播放器,媒體摳像播放器,,,,,,,,,,,,,,
-34,速度,Speed,速度,速度,,,👤,Alex 长发大眼睛高级NPC,Alex (Hair&eyes) Advanced NPC,Alex 長髮大眼睛進階NPC,Alex 長髮大眼睛高級NPC,,,🧱👪📸,媒体抠像散布器,Media Keying Scatter,媒體摳像散佈器,媒體摳像散佈器,,,,,,,,,,,,,,
-35,缩放,Scale,縮放,縮放,,,👤,拖拽布偶史蒂夫,Dragging Ragdoll Steve,拖拽布偶史蒂夫,拖拽布偶史蒂夫,,,✨👪📸,媒体抠像粒子,Media Keying Particles,媒體摳像粒子,媒體摳像粒子,,,,,,,,,,,,,,
-36,对比度,Contrast,對比度,對比度,,,🟩,铁傀儡,Iron Golem,鐵魔像,鐵人,,,🔧,空物体,Empty Control,空物體,空物體,,,,,,,,,,,,,,
-37,自定义帧率,Custom FPS,自訂影格率,自定義幀率,,,🟩👤,铁傀儡 [NPC],Iron Golem [NPC],鐵魔像 [NPC],鐵人 [NPC],,,📸,监控摄像机,Monitor Camera,監控攝影機,監控攝影機,,,,,,,,,,,,,,
-38,输出名称,File Name,輸出名稱,輸出名稱,,,🟩,牛,Cow,牛,牛,,,🟩,营火,Campfire,營火,營火,,,,,,,,,,,,,,
-39,启用碰撞,Enable Collision,啟用碰撞,啟用碰撞,,,🟩👤,牛 [NPC],Cow [NPC],牛 [NPC],牛 [NPC],,,✨,营火烟雾粒子,Campfire Smoke Particles,營火烟霧粒子,營火烟霧粒子,,,,,,,,,,,,,,
-40,自发光,Emissive,自發光,自發光,,,🟩,羊,Sheep,綿羊,綿羊,,,✨,爆装备粒子,Loot Drop Particles,爆裝備粒子,爆裝備粒子,,,,,,,,,,,,,,
-41,照明强度,Light Intensity,照明強度,照明強度,,,🟩👤,羊 [NPC],Sheep [NPC],綿羊 [NPC],綿羊 [NPC],,,✨,爱心粒子,Breeding-Heart Particles,愛心粒子,愛心粒子,,,,,,,,,,,,,,
-42,自身亮度,Self-brightness,自身亮度,自身亮度,,,🟩,蠹虫,Silverfish,蠹魚,蠹魚,,,✨,喷溅药水粒子,Splash Potion Particles,飛濺藥水粒子,飛濺藥水粒子,,,,,,,,,,,,,,
-43,灯光排除,Light Linking,燈光排除,燈光排除,,,🟨,末影螨,Endermite,終界蟎,終界蟎,,,🔧,UI界面编辑器,UI Editor,UI界面編輯器,UI界面編輯器,,,,,,,,,,,,,,
-44,灯光组,Light Group,燈光組,燈光組,,,🟩,蜘蛛,Spider,蜘蛛,蜘蛛,,,🧱,远景地形生成器,Distant Landscape Generator,遠景地形生成器,遠景地形生成器,,,,,,,,,,,,,,
-45,网格体距离场分辨率,Mesh Distance Field Resolution,網格距離場解析度,網格體距離場解像度,,,🟩,洞穴蜘蛛,Cave Spider,洞穴蜘蛛,洞穴蜘蛛,,,💡,光照探测器,Light Detector,光照感測器,光照感測器,,,,,,,,,,,,,,
-46,启用Nanite,Enable Nanite,啟用Nanite,啟用Nanite,,,🟥,恶魂,Ghast,地獄幽靈,地獄幽靈,,,🔧,粒子高精度碰撞箱,Particle High-Res Collision Box,粒子高精度碰撞箱,粒子高精度碰撞箱,,,,,,,,,,,,,,
-47,渐变动画纹理,Gradient Animated Texture,漸變動畫貼圖,漸變動畫紋理,,,🟥,快乐恶魂,Happy Ghast,快樂幽靈,快樂幽靈,,,✨👪🟩,萤火虫粒子,Firefly Particles,螢火蟲粒子,螢火蟲粒子,,,,,,,,,,,,,,
-48,投射阴影,Cast Shadows,投射陰影,投射陰影,,,🟥,小恶魂,Ghastling,小幽靈,幽靈仔,,,𝓕,全局力场,Global Force Field,全域力場,全局力場,,,,,,,,,,,,,,
-49,材质包路径,Resource Pack Path,材質包路徑,材質包路徑,,,🟩,村民,Villager,村民,村民,,,𝓕🔧,材质遮罩场,Material Mask Field,材質遮罩場,材質遮罩場,,,,,,,,,,,,,,
-50,放置方块,Place Blocks,放置方塊,放置方塊,,,🟩👤,村民 [NPC],Villager [NPC],村民 [NPC],村民 [NPC],,,𝓕,力场探测器,Force Field Detector,力場探測器,力場探測器,,,,,,,,,,,,,,
-51,放置物品,Place Items,放置物品,放置物品,,,🟥✨,烈焰人,Blaze,烈焰使者,烈焰使者,,,𝓕,动画偏移场,Anim Offset Field,動畫偏移場,動畫偏移場,,,,,,,,,,,,,,
-52,搜索名称,Search,搜尋名稱,搜索名稱,,,🟥,凋灵,Wither,凋零怪,凋零怪,,,𝓕,角速度旋转场,Angular Rotation Field,角速度旋轉場,角速度旋轉場,,,,,,,,,,,,,,
-53,辉光,Bloom,輝光,輝光,,,🟥,疣猪兽,Hoglin,豬布獸,野豬獸,,,✨🧱,动态地形粒子,Dynamic Landscape Particles,動態地形粒子,動態地形粒子,,,,,,,,,,,,,,
-54,强度,Intensity,強度,強度,,,🟩,雪傀儡,Snow Golem,雪人,雪人,,,✨🔧,全局粒子生成区域,Global Particle Spawn Area,全域粒子生成區域,全局粒子生成區域,,,,,,,,,,,,,,
-55,阈值,Threshold,臨界值,閾值,,,🟩,狼,Wolf,狼,狼,,,✨👪🟩,鸟群粒子,Bird Flock Particles,鳥群粒子,鳥群粒子,,,,,,,,,,,,,,
-56,动态模糊,Motion Blur,動態模糊,動態模糊,,,🟩,猫,Cat,貓,貓,,,🌊,水坑贴花,Water Puddle Decal,水坑貼花,水坑貼花,,,,,,,,,,,,,,
-57,最大值,Max Blur,最大值,最大值,,,🟩,悦灵,Allay,悅靈,悦靈,,,🌊,高级水体,Advanced Water Body,進階水體,高級水體,,,,,,,,,,,,,,
-58,光程,Light Paths,光程,光程,,,🟩,流浪商人,Wandering Trader,流浪商人,流浪商人,,,✨👪🟩,观众人群粒子,Spectator Crowd Particles,觀眾人群粒子,觀眾人群粒子,,,,,,,,,,,,,,
-59,反射次数,Reflection Bounces,反射次數,反射次數,,,🟩👤,流浪商人 [NPC],Wandering Trader [NPC],流浪商人 [NPC],流浪商人 [NPC],,,✨👪🟩🌊,鱼群粒子,Fish School Particles,魚群粒子,魚群粒子,,,,,,,,,,,,,,
-60,折射次数,Refraction Bounces,折射次數,折射次數,,,🟩,豹猫,Ocelot,山貓,豹貓,,,👤,通用像素物品,Generic Pixel Item,通用像素物品,通用像素物品,,,,,,,,,,,,,,
-61,色彩管理,Color Management,色彩管理,色彩管理,,,🟩👤,豹猫 [NPC],Ocelot [NPC],山貓 [NPC],豹貓 [NPC],,,𝓕,粒子转向场,Particle Steering Field,粒子轉向場,粒子轉向場,,,,,,,,,,,,,,
-62,自动曝光,Auto Exposure,自動曝光,自動曝光,,,🟩👤,蠹虫 [NPC],Silverfish [NPC],蠹魚 [NPC],蠹魚 [NPC],,,𝓕,线性速度场,Linear Velocity Field,線性速度場,線性速度場,,,,,,,,,,,,,,
-63,曝光补偿,Exposure Compensation,曝光補償,曝光補償,,,🟨👤,末影螨 [NPC],Endermite [NPC],終界蟎 [NPC],終界蟎 [NPC],,,,,,,,,,,,,,,,,,,,,
-64,阴影对比度,Shadow Contrast,陰影對比度,陰影對比度,,,🟩👤,蜘蛛 [NPC],Spider [NPC],蜘蛛 [NPC],蜘蛛 [NPC],,,,,,,,,,,,,,,,,,,,,
-65,高光对比度,Highlight Contrast,高光對比度,高光對比度,,,🟩👤,洞穴蜘蛛 [NPC],Cave Spider [NPC],洞穴蜘蛛 [NPC],洞穴蜘蛛 [NPC],,,,,,,,,,,,,,,,,,,,,
-66,红蓝3D叠加输出,3D red-cyan anaglyph,紅藍3D疊加輸出,紅藍3D疊加輸出,,,🟥👤,恶魂 [NPC],Ghast [NPC],地獄幽靈 [NPC],地獄幽靈 [NPC],,,,,,,,,,,,,,,,,,,,,
-67,锐化,Sharpen,銳化,銳化,,,🟥👤,快乐恶魂 [NPC],Happy Ghast [NPC],快樂幽靈 [NPC],快樂幽靈 [NPC],,,,,,,,,,,,,,,,,,,,,
-68,附加组件,Attachments,附加元件,附加組件,,,🟥👤,小恶魂 [NPC],Ghastling [NPC],小幽靈 [NPC],幽靈仔 [NPC],,,,,,,,,,,,,,,,,,,,,
-69,放置生物,Place Mobs,放置生物,放置生物,,,🟥✨👤,烈焰人 [NPC],Blaze [NPC],烈焰使者 [NPC],烈焰使者 [NPC],,,,,,,,,,,,,,,,,,,,,
-70,预设素材,Presets,預設素材,預設素材,,,🟥👤,凋灵 [NPC],Wither [NPC],凋零怪 [NPC],凋零怪 [NPC],,,,,,,,,,,,,,,,,,,,,
-71,生成 MC 天空,Create MC Sky,生成 MC 天空,生成 MC 天空,,,🟥👤,疣猪兽 [NPC],Hoglin [NPC],豬布獸 [NPC],野豬獸 [NPC],,,,,,,,,,,,,,,,,,,,,
-72,光线追踪半透明,RT Translucency,光線追蹤半透明,光線追蹤半透明,,,🟩👤,雪傀儡 [NPC],Snow Golem [NPC],雪人 [NPC],雪人 [NPC],,,,,,,,,,,,,,,,,,,,,
-73,卷积辉光,Convolution Bloom,捲積輝光,捲積輝光,,,🟩👤,狼 [NPC],Wolf [NPC],狼 [NPC],狼 [NPC],,,,,,,,,,,,,,,,,,,,,
-74,卷积阈值,Convolution Threshold,捲積臨界值,捲積閾值,,,🟩👤,猫 [NPC],Cat [NPC],貓 [NPC],貓 [NPC],,,,,,,,,,,,,,,,,,,,,
-75,卷积倍率,Convolution Multiplier,捲積倍率,捲積倍率,,,🟩👤,悦灵 [NPC],Allay [NPC],悅靈 [NPC],悦靈 [NPC],,,,,,,,,,,,,,,,,,,,,
-76,仅复杂碰撞,Complex Only,僅複雜碰撞,僅複雜碰撞,,,🟩,苦力怕,Creeper,苦力怕,Creeper,,,,,,,,,,,,,,,,,,,,,
-77,材质,Material,材質,材質,,,🟩👤,苦力怕 [NPC],Creeper [NPC],苦力怕 [NPC],Creeper [NPC],,,,,,,,,,,,,,,,,,,,,
-78,覆层材质,Overlay Material,覆層材質,覆層材質,,,🟩,鹦鹉,Parrot,鸚鵡,鸚鵡,,,,,,,,,,,,,,,,,,,,,
-79,物理材质,Physical Material,物理材質,物理材質,,,🟩👤,鹦鹉 [NPC],Parrot [NPC],鸚鵡 [NPC],鸚鵡 [NPC],,,,,,,,,,,,,,,,,,,,,
-80,重载材质,Replace Material,重載材質,重載材質,,,🟩,焦骸,Parched,枯骸,旱骨,,,,,,,,,,,,,,,,,,,,,
-81,处理录制的动画,Process Recording,處理錄製的動畫,處理錄製的動畫,,,🟩👤,焦骸 [NPC],Parched [NPC],枯骸 [NPC],旱骨 [NPC],,,,,,,,,,,,,,,,,,,,,
-82,漫反射增强,Diffuse Boost,漫反射增強,漫反射增強,,,🟩,骆驼,Camel,駱駝,駱駝,,,,,,,,,,,,,,,,,,,,,
-83,暖场帧,Warm-up Frames,預熱影格,預熱幀,,,🟩👤,骆驼 [NPC],Camel [NPC],駱駝 [NPC],駱駝 [NPC],,,,,,,,,,,,,,,,,,,,,
-84,双击可立即运行此项,Double-click to run this immediately,雙擊可立即執行此項,雙擊可立即運行此項,,,🟩,骆驼尸壳,Camel Husk,駱駝屍殼,駱駝屍殼,,,,,,,,,,,,,,,,,,,,,
-85,次表面散射,Subsurface Scattering,次表面散射,次表面散射,,,🟩👤,骆驼尸壳 [NPC],Camel Husk [NPC],駱駝屍殼 [NPC],駱駝屍殼 [NPC],,,,,,,,,,,,,,,,,,,,,
-86,高级设置,Advanced Settings,進階設定,高級設置,,,🟩🌊,鳕鱼,Cod fish,鱈魚,鱈魚,,,,,,,,,,,,,,,,,,,,,
-87,渲染输出,Render Output,渲染輸出,渲染輸出,,,🟩🌊,鲑鱼,Salmon fish,鮭魚,三文魚,,,,,,,,,,,,,,,,,,,,,
-88,生成器,Spawner,生成器,生成器,,,🟩🌊,热带鱼,Tropical fish,熱帶魚,熱帶魚,,,,,,,,,,,,,,,,,,,,,
-89,其他功能,Other Tools,其他功能,其他功能,,,🟩🌊,鳕鱼 [NPC],Cod fish [NPC],鱈魚 [NPC],鱈魚 [NPC],,,,,,,,,,,,,,,,,,,,,
-90,右键显示参数,Right-click to show parameters,右鍵顯示參數,右鍵顯示參數,,,🟩🌊,鲑鱼 [NPC],Salmon fish [NPC],鮭魚 [NPC],三文魚 [NPC],,,,,,,,,,,,,,,,,,,,,
-91,室内天空光照,Indoor Skylight,室內天空光照,室內天空光照,,,🟩🌊,热带鱼 [NPC],Tropical fish [NPC],熱帶魚 [NPC],熱帶魚 [NPC],,,,,,,,,,,,,,,,,,,,,
+10,植物摇摆,Sway,植物搖擺,植物搖擺,,,,,,,,,,✨🌊,下雪粒子,Snow Particles,下雪粒子,下雪粒子,,,💡,局部调色遮罩(2D),Color Correction Window(2D),局部調色遮罩(2D),局部調色遮罩(2D),,,,,,,
+11,应用所选参数,Apply Selected Params,套用所選參數,套用所選參數,,,,,,,,,,✨,爆炸粒子,Explosion Particles,爆炸粒子,爆炸粒子,,,💡,局部调色区域(3D),Color Correction Region(3D),局部調色區域(3D),局部調色區域(3D),,,,,,,
+12,按动态材质等级过滤参数,Filter by Material Level,按動態材質等級過濾參數,按動態材質等級過濾參數,,,,,,,,,,👤,Steve 高级运动匹配NPC,Advanced NPC,Steve 進階運動匹配NPC,Steve 高級運動匹配NPC,,,🔧,绑定父级至最后选中项,Parent to Last Selected Actor,綁定父級至最後所選項目,綁定父級至最後選中項,,,,,,,
+13,加载预设 :,Load Preset:,載入預設：,加載預設：,,,,,,,,,,🔧,MC像素文字,MC Pixel Text,MC像素文字,MC像素文字,,,✨𝓕,粒子/材质力场,Particle/Material Force Field,粒子/材質力場,粒子/材質力場,,,,,,,
+14,倍率,Multiplier,倍率,倍率,,,,,,,,,,📸,同步玩家摄像机,Sync Player Camera,同步玩家攝影機,同步玩家攝影機,,,🔧✨,动态设计效应器,Motion Design Effector,動態設計效應器,動態設計效應器,,,,,,,
+15,打开输出文件夹,Open Output Folder,開啟輸出資料夾,打開輸出數據夾,,,,,,,,,,💡,丁达尔体积光,God Rays Light,丁達爾體積光,丁達爾體積光,,,🔧,简单倒角覆层材质,Simple Bevel Overlay Material,簡單倒角覆層材質,簡單倒角覆層材質,,,,,,,
+16,输出图片序列帧格式,Image Sequence Format,輸出圖片序列影格格式,輸出圖片序列幀格式,,,,,,,,,,💡,动态体积雾,Dynamic Volumetric Fog,動態體積霧,動態體積霧,,,🔧,简单跟随路径运动控制器,Simple Follow Path Controller,簡單跟隨路徑運動控制器,簡單跟隨路徑運動控制器,,,,,,,
+17,分辨率,Resolution,解析度,解像度,,,,,,,,,,📸,导轨摄像机,Rail Camera,導軌攝影機,導軌攝影機,,,🔧,摇晃振动弹跳轨道,Shake/Vibrate/Bounce Track,搖晃振動彈跳軌道,搖晃振動彈跳軌道,,,,,,,
+18,采样数,Samples,取樣數,採樣數,,,,,,,,,,✨𝓕,粒子交互场,Particle Interaction Field,粒子互動場,粒子交互場,,,🔧,空物体,Null Object,空物體,空物體,,,,,,,
+19,空间x时间,Spatial x Temporal,空間x時間,空間x時間,,,,,,,,,,🧱,堆放方块,Pile Up Blocks,堆放方塊,堆放方塊,,,,,,,,,,,,,,
+20,色彩管理,Color Management,色彩管理,色彩管理,,,,,,,,,,🧱👪🟩,背景生物散布器,Background Animal Scatter,背景生物散佈器,背景生物散佈器,,,,,,,,,,,,,,
+21,全景渲染,Panorama Render,全景渲染,全景渲染,,,,,,,,,,📸,MC摄像机,MC Camera,MC攝影機,MC攝影機,,,,,,,,,,,,,,
+22,输出视频,Export Video,輸出影片,輸出視頻,,,,,,,,,,✨,礼花粒子,Confetti Particles,禮花粒子,禮花粒子,,,,,,,,,,,,,,
+23,视频编码,Video Encoder,影片編碼,視頻編碼,,,,,,,,,,💡,局部调色遮罩(2D),Color Correction Window(2D),局部調色遮罩(2D),局部調色遮罩(2D),,,,,,,,,,,,,,
+24,硬件加速,Hardware Acceleration,硬體加速,硬件加速,,,,,,,,,,💡,局部调色区域(3D),Color Correction Region(3D),局部調色區域(3D),局部調色區域(3D),,,,,,,,,,,,,,
+25,色度抽样,Chroma Subsampling,色度抽樣,色度抽樣,,,,,,,,,,✨👪🟩,蜘蛛群粒子,Spider Swarm Particles,蜘蛛群粒子,蜘蛛群粒子,,,,,,,,,,,,,,
+26,编码质量,Encoding Quality,編碼品質,編碼質量,,,,,,,,,,✨👪🟩,虫群粒子(蠹虫),Silverfish Swarm Particles,蟲群粒子（蠹魚）,蟲群粒子（蠹魚）,,,,,,,,,,,,,,
+27,是HDR视频,HDR Video,是HDR影片,是HDR視頻,,,,,,,,,,✨👪🟨,虫群粒子(末影螨),Endermite Swarm Particles,蟲群粒子（終界蟎）,蟲群粒子（終界蟎）,,,,,,,,,,,,,,
+28,更新配置,Update Config,更新設定,更新配置,,,,,,,,,,𝓕,径向力 (全局扩展),Radial Force (+World Field),徑向力 (全域擴展),徑向力 (全局擴展),,,,,,,,,,,,,,
+29,附魔,Enchant,附魔,附魔,,,,,,,,,,🧱🔧,距离场碰撞箱包裹器,SDF Collision Wrapper,距離場碰撞箱包裹器,距離場碰撞箱包裹器,,,,,,,,,,,,,,
+30,祛魔,Disenchant,移除附魔,移除附魔,,,,,,,,,,✨,灰尘粒子,Dust Particles,灰塵粒子,灰塵粒子,,,,,,,,,,,,,,
+31,时间 (h),Time (h),時間 (h),時間 (h),,,,,,,,,,🧱👪🟩,观众人群散布器,Spectator Crowd Scatter,觀眾人群散佈器,觀眾人群散佈器,,,,,,,,,,,,,,
+32,太阳角度,Sun Angle,太陽角度,太陽角度,,,,,,,,,,🔧,遮罩层,Mask Layer,遮罩層,遮罩層,,,,,,,,,,,,,,
+33,颜色,Color,顏色,顏色,,,,,,,,,,📸,媒体抠像播放器,Media Keying Player,媒體摳像播放器,媒體摳像播放器,,,,,,,,,,,,,,
+34,速度,Speed,速度,速度,,,,,,,,,,🧱👪📸,媒体抠像散布器,Media Keying Scatter,媒體摳像散佈器,媒體摳像散佈器,,,,,,,,,,,,,,
+35,缩放,Scale,縮放,縮放,,,,,,,,,,✨👪📸,媒体抠像粒子,Media Keying Particles,媒體摳像粒子,媒體摳像粒子,,,,,,,,,,,,,,
+36,对比度,Contrast,對比度,對比度,,,,,,,,,,🔧,空物体,Empty Control,空物體,空物體,,,,,,,,,,,,,,
+37,自定义帧率,Custom FPS,自訂影格率,自定義幀率,,,,,,,,,,📸,监控摄像机,Monitor Camera,監控攝影機,監控攝影機,,,,,,,,,,,,,,
+38,输出名称,File Name,輸出名稱,輸出名稱,,,,,,,,,,🟩,营火,Campfire,營火,營火,,,,,,,,,,,,,,
+39,启用碰撞,Enable Collision,啟用碰撞,啟用碰撞,,,,,,,,,,✨,营火烟雾粒子,Campfire Smoke Particles,營火烟霧粒子,營火烟霧粒子,,,,,,,,,,,,,,
+40,自发光,Emissive,自發光,自發光,,,,,,,,,,✨,爆装备粒子,Loot Drop Particles,爆裝備粒子,爆裝備粒子,,,,,,,,,,,,,,
+41,照明强度,Light Intensity,照明強度,照明強度,,,,,,,,,,✨,爱心粒子,Breeding-Heart Particles,愛心粒子,愛心粒子,,,,,,,,,,,,,,
+42,自身亮度,Self-brightness,自身亮度,自身亮度,,,,,,,,,,✨,喷溅药水粒子,Splash Potion Particles,飛濺藥水粒子,飛濺藥水粒子,,,,,,,,,,,,,,
+43,灯光排除,Light Linking,燈光排除,燈光排除,,,,,,,,,,🔧,UI界面编辑器,UI Editor,UI界面編輯器,UI界面編輯器,,,,,,,,,,,,,,
+44,灯光组,Light Group,燈光組,燈光組,,,,,,,,,,🧱,远景地形生成器,Distant Landscape Generator,遠景地形生成器,遠景地形生成器,,,,,,,,,,,,,,
+45,网格体距离场分辨率,Mesh Distance Field Resolution,網格距離場解析度,網格體距離場解像度,,,,,,,,,,💡,光照探测器,Light Detector,光照感測器,光照感測器,,,,,,,,,,,,,,
+46,启用Nanite,Enable Nanite,啟用Nanite,啟用Nanite,,,,,,,,,,🔧,粒子高精度碰撞箱,Particle High-Res Collision Box,粒子高精度碰撞箱,粒子高精度碰撞箱,,,,,,,,,,,,,,
+47,渐变动画纹理,Gradient Animated Texture,漸變動畫貼圖,漸變動畫紋理,,,,,,,,,,✨👪🟩,萤火虫粒子,Firefly Particles,螢火蟲粒子,螢火蟲粒子,,,,,,,,,,,,,,
+48,投射阴影,Cast Shadows,投射陰影,投射陰影,,,,,,,,,,𝓕,全局力场,Global Force Field,全域力場,全局力場,,,,,,,,,,,,,,
+49,材质包路径,Resource Pack Path,材質包路徑,材質包路徑,,,,,,,,,,𝓕🔧,材质遮罩场,Material Mask Field,材質遮罩場,材質遮罩場,,,,,,,,,,,,,,
+50,放置方块,Place Blocks,放置方塊,放置方塊,,,,,,,,,,𝓕,力场探测器,Force Field Detector,力場探測器,力場探測器,,,,,,,,,,,,,,
+51,放置物品,Place Items,放置物品,放置物品,,,,,,,,,,𝓕,动画偏移场,Anim Offset Field,動畫偏移場,動畫偏移場,,,,,,,,,,,,,,
+52,搜索名称,Search,搜尋名稱,搜索名稱,,,,,,,,,,𝓕,角速度旋转场,Angular Rotation Field,角速度旋轉場,角速度旋轉場,,,,,,,,,,,,,,
+53,辉光,Bloom,輝光,輝光,,,,,,,,,,✨🧱,动态地形粒子,Dynamic Landscape Particles,動態地形粒子,動態地形粒子,,,,,,,,,,,,,,
+54,强度,Intensity,強度,強度,,,,,,,,,,✨🔧,全局粒子生成区域,Global Particle Spawn Area,全域粒子生成區域,全局粒子生成區域,,,,,,,,,,,,,,
+55,阈值,Threshold,臨界值,閾值,,,,,,,,,,✨👪🟩,鸟群粒子,Bird Flock Particles,鳥群粒子,鳥群粒子,,,,,,,,,,,,,,
+56,动态模糊,Motion Blur,動態模糊,動態模糊,,,,,,,,,,🌊,水坑贴花,Water Puddle Decal,水坑貼花,水坑貼花,,,,,,,,,,,,,,
+57,最大值,Max Blur,最大值,最大值,,,,,,,,,,🌊,高级水体,Advanced Water Body,進階水體,高級水體,,,,,,,,,,,,,,
+58,光程,Light Paths,光程,光程,,,,,,,,,,✨👪🟩,观众人群粒子,Spectator Crowd Particles,觀眾人群粒子,觀眾人群粒子,,,,,,,,,,,,,,
+59,反射次数,Reflection Bounces,反射次數,反射次數,,,,,,,,,,✨👪🟩🌊,鱼群粒子,Fish School Particles,魚群粒子,魚群粒子,,,,,,,,,,,,,,
+60,折射次数,Refraction Bounces,折射次數,折射次數,,,,,,,,,,👤,通用像素物品,Generic Pixel Item,通用像素物品,通用像素物品,,,,,,,,,,,,,,
+61,色彩管理,Color Management,色彩管理,色彩管理,,,,,,,,,,𝓕,粒子转向场,Particle Steering Field,粒子轉向場,粒子轉向場,,,,,,,,,,,,,,
+62,自动曝光,Auto Exposure,自動曝光,自動曝光,,,,,,,,,,𝓕,线性速度场,Linear Velocity Field,線性速度場,線性速度場,,,,,,,,,,,,,,
+63,曝光补偿,Exposure Compensation,曝光補償,曝光補償,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+64,阴影对比度,Shadow Contrast,陰影對比度,陰影對比度,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+65,高光对比度,Highlight Contrast,高光對比度,高光對比度,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+66,红蓝3D叠加输出,3D red-cyan anaglyph,紅藍3D疊加輸出,紅藍3D疊加輸出,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+67,锐化,Sharpen,銳化,銳化,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+68,附加组件,Attachments,附加元件,附加組件,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+69,放置生物,Place Mobs,放置生物,放置生物,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+70,预设素材,Presets,預設素材,預設素材,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+71,生成 MC 天空,Create MC Sky,生成 MC 天空,生成 MC 天空,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+72,光线追踪半透明,RT Translucency,光線追蹤半透明,光線追蹤半透明,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+73,卷积辉光,Convolution Bloom,捲積輝光,捲積輝光,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+74,卷积阈值,Convolution Threshold,捲積臨界值,捲積閾值,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+75,卷积倍率,Convolution Multiplier,捲積倍率,捲積倍率,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+76,仅复杂碰撞,Complex Only,僅複雜碰撞,僅複雜碰撞,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+77,材质,Material,材質,材質,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+78,覆层材质,Overlay Material,覆層材質,覆層材質,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+79,物理材质,Physical Material,物理材質,物理材質,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+80,重载材质,Replace Material,重載材質,重載材質,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+81,处理录制的动画,Process Recording,處理錄製的動畫,處理錄製的動畫,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+82,漫反射增强,Diffuse Boost,漫反射增強,漫反射增強,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+83,暖场帧,Warm-up Frames,預熱影格,預熱幀,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+84,双击可立即运行此项,Double-click to run this immediately,雙擊可立即執行此項,雙擊可立即運行此項,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+85,次表面散射,Subsurface Scattering,次表面散射,次表面散射,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+86,高级设置,Advanced Settings,進階設定,高級設置,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+87,渲染输出,Render Output,渲染輸出,渲染輸出,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+88,生成器,Spawner,生成器,生成器,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+89,其他功能,Other Tools,其他功能,其他功能,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+90,右键显示参数,Right-click to show parameters,右鍵顯示參數,右鍵顯示參數,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+91,室内天空光照,Indoor Skylight,室內天空光照,室內天空光照,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 92,全语言搜索,Search All Languages,全語言搜尋,全語言搜索,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 93,渲染动画,Render,渲染動畫,渲染動畫,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 94,重新初始化插件,Reinitialize Plugin,重新初始化插件,重新初始化插件,,,,,,,,,,,,,,,,,,,,,,,,,,,,
@@ -424,3 +424,4 @@ Left-click: load asynchronously in the background. Right-click: load immediately
 159,分组,Group,分組,分組,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 160,后台编码,Background Encoding,背景編碼,後台編碼,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 161,后期处理,Post Processing,後製處理,後期處理,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+162,指定水材质,Custom Water,指定水材質,指定水材質,,,,,,,,,,,,,,,,,,,,,,,,,,,,

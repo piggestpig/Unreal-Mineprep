@@ -133,9 +133,9 @@ It never makes a `from_data()` catalog writable. This is separate from
 
 ## Formatting
 
-Pass `unreal.Text` directly to widgets. Compose labels with `unreal.Text('{0} · {1}').format(title, detail)`
-or a localized template. Converting translated parts to strings with `str()`, f-strings
-or string joins freezes the current language. Keep `i18n(...)` keys stable across values.
+Pass `unreal.Text` directly to widgets. Use `mineprep.join_text([title, detail], sep=' / ')`
+for optional labels (skips None and empty strings, keeps 0). Use a localized template
+with `.format(...)` for sentences. Converting translations to strings freezes the current language.
 
 `unreal.Text.format` uses UE formatting, not Python's `{x:.1f}` syntax. Pre-format
 values when fixed decimal precision is needed:

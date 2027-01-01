@@ -86,7 +86,7 @@ def _log_warning(message: str):
         print(f'[Mineprep.mixin] WARNING: {message}', file=sys.stderr)
 
 
-def normalize_target(target: str) -> tuple[str, str, str]:
+def normalize_target(target: str, *, private=False) -> tuple[str, str, str]:
     """Normalize `'editor_tools.spawn_mob'`, `'mineprep.editor_tools.spawn_mob'`, or `'module.Class.method'`.
 
     Returns `(canonical_key, owner_subpath, attr_name)`.
@@ -102,8 +102,10 @@ def normalize_target(target: str) -> tuple[str, str, str]:
     parts = owner_subpath.split('.')
     if any(not p.isidentifier() or p.startswith('_') for p in parts):
         raise ValueError(f'inject target path must be public mineprep module/class path: {target!r}')
-    if not attr_name.isidentifier() or attr_name.startswith('_'):
-        raise ValueError(f'inject target must be a public function or method name: {target!r}')
+    if not attr_name.isidentifier() or attr_name.startswith('__'):
+        raise ValueError(f'invalid injection target: {target!r}')
+    if attr_name.startswith('_') and private is not True:
+        raise ValueError(f'private injection target requires private=True: {target!r}')
     if parts[0] in _BLOCKED_MODULES:
         raise ValueError(f'mineprep.{parts[0]} cannot be an injection target')
     return f'{owner_subpath}.{attr_name}', owner_subpath, attr_name
@@ -133,13 +135,13 @@ def validate_injections(mod_dir: Path, entries) -> list[str]:
     return result
 
 
-def inject(target: str):
-    """Declare a wrapper hook around a public `mineprep.*` module-level function.
+def inject(target: str, *, private=False):
+    """Wrap an existing Mineprep function or method. Opt into unstable _names with private=True.
 
     The decorated function receives `(next_call, *args, **kwargs)` and controls
     before/after logic, argument/return mutation, or short-circuiting.
     """
-    canonical, _, _ = normalize_target(target)
+    canonical, _, _ = normalize_target(target, private=private)
 
     def decorator(func):
         if not callable(func):
@@ -169,7 +171,7 @@ def describe(target: str | None = None):
 
     if target is None:
         return {key: _format(entries) for key, entries in _ACTIVE_CHAINS.items()}
-    canonical, _, _ = normalize_target(target)
+    canonical, _, _ = normalize_target(target, private=True)
     return _format(_ACTIVE_CHAINS.get(canonical, []))
 
 
@@ -297,7 +299,8 @@ def _load_injection_file(mod_name: str, mod_dir: Path, rel_path: str, index: int
 
 def _resolve_target_object(canonical: str):
     """Resolve `module.function` or `module.Class.method` -> `(owner, attr, raw_attr, orig_fn, kind)`."""
-    _, owner_subpath, attr_name = normalize_target(canonical)
+    # inject() checked each declaration before staging.
+    _, owner_subpath, attr_name = normalize_target(canonical, private=True)
     full_mod_name = f'mineprep.{owner_subpath}'
     try:
         module = importlib.import_module(full_mod_name)
@@ -338,13 +341,17 @@ def _resolve_target_object(canonical: str):
                     raise ValueError(f'mineprep.{canonical} 不是在 {cls_name} 中直接定义的方法') from exc
             raise AttributeError(f'目标方法不存在: mineprep.{canonical}') from exc
         raw_attr = cls.__dict__[attr_name]
+        if attr_name.startswith('_'):
+            fn = raw_attr.__func__ if isinstance(raw_attr, (classmethod, staticmethod)) else raw_attr
+            if not inspect.isfunction(fn) or fn.__module__ != module.__name__ or fn.__name__ != attr_name:
+                raise TypeError(f'仅允许注入定义在目标模块的私有方法: {canonical}')
         if isinstance(raw_attr, staticmethod):
             return cls, attr_name, raw_attr, raw_attr.__func__, 'staticmethod'
         if isinstance(raw_attr, classmethod):
             return cls, attr_name, raw_attr, raw_attr.__func__, 'classmethod'
         if callable(raw_attr) and not inspect.isclass(raw_attr):
             return cls, attr_name, raw_attr, raw_attr, 'method'
-        raise TypeError(f'类注入目标必须为公开方法（不支持属性、嵌套类或常量）: mineprep.{canonical}') from exc
+        raise TypeError(f'类注入目标必须为方法（不支持属性、嵌套类或常量）: mineprep.{canonical}') from exc
 
     if not hasattr(module, attr_name):
         raise AttributeError(f'目标不存在: mineprep.{owner_subpath}.{attr_name}')
@@ -355,6 +362,9 @@ def _resolve_target_object(canonical: str):
         raise TypeError(f'目标必须为模块级可调用函数（不支持常量）: mineprep.{canonical}')
     owner_mod_name = getattr(obj, '__module__', '')
     owner_attr = getattr(obj, '__name__', attr_name)
+    if attr_name.startswith('_') and (
+            not inspect.isfunction(obj) or owner_mod_name != module.__name__ or owner_attr != attr_name):
+        raise TypeError(f'仅允许注入定义在目标模块的私有函数: {canonical}')
     if owner_mod_name != module.__name__:
         if owner_mod_name.startswith('mineprep.'):
             owner_mod = importlib.import_module(owner_mod_name)

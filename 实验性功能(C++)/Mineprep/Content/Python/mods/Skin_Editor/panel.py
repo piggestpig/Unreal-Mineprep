@@ -2,19 +2,51 @@
 import unreal
 import mineprep
 from functools import partial
+from pathlib import Path
 from mineprep import i18n
-from . import ops, paint, util, wardrobe_panel
-from .props import SkinEditorOptions, SkinPaintTools, SkinCodeTools, SkinBatchTools, WardrobeOptions
+from . import item_panel, ops, paint, wardrobe_panel
+from .props import (
+    ItemAssetOptions,
+    ItemLocalOptions,
+    ItemPoseOptions,
+    SkinBatchTools,
+    SkinCodeTools,
+    SkinEditorOptions,
+    SkinPaintTools,
+    WardrobeOptions,
+)
 
 PAGES = (
     i18n('编辑材质', 'Edit Materials'),
     i18n('绘制皮肤', 'Paint Skin'),
     i18n('装扮', 'Wardrobe'),
+    i18n('物品', 'Items'),
 )
+PAGE_IDS = ('materials', 'paint', 'wardrobe', 'items')
+PAGE_ALIASES = {
+    'materials': 0, 'material': 0, 'mat': 0, '编辑材质': 0,
+    'paint': 1, 'skin': 1, '绘制皮肤': 1,
+    'wardrobe': 2, 'hair': 2, '装扮': 2,
+    'items': 3, 'item': 3, 'handheld': 3, '物品': 3,
+}
 TAB_DIM = 0.4
 
 
+def resolve_page_index(page) -> int:
+    """将页面 ID、中英文名或 0..3 索引解析为页签下标。"""
+    if isinstance(page, int) and not isinstance(page, bool):
+        if 0 <= page < len(PAGE_IDS):
+            return page
+        raise LookupError(f'页面索引越界 {page!r}，可用范围: 0..{len(PAGE_IDS) - 1}')
+    key = str(page or '').strip().lower()
+    if key in PAGE_ALIASES:
+        return PAGE_ALIASES[key]
+    known = ', '.join(PAGE_IDS)
+    raise LookupError(f'未知页面 {page!r}。可用页面: {known}')
+
+
 class SkinEditor(mineprep.Mod):
+    _unique_ = True
     _label_ = i18n('皮肤&装扮编辑器', 'Skin & Wardrobe Editor')
 
     def __init__(self, context=None):
@@ -23,8 +55,12 @@ class SkinEditor(mineprep.Mod):
         self.code_tools = SkinCodeTools()
         self.batch_tools = SkinBatchTools()
         self.wardrobe_options = WardrobeOptions()
+        self.item_local_options = ItemLocalOptions()
+        self.item_asset_options = ItemAssetOptions()
+        self.item_pose_options = ItemPoseOptions()
         self._sel_hook = None
         self._syncing = False
+        self._current_page = 0
         self._tabs = []
         self._pages = None
         self._split = None
@@ -38,6 +74,7 @@ class SkinEditor(mineprep.Mod):
         self._pad = None
         self._batch = None
         self._wardrobe = None
+        self._items = None
         super().__init__(context)
 
     def draw(self, context=None):
@@ -46,32 +83,47 @@ class SkinEditor(mineprep.Mod):
         tabs = header.row(align=(1, 2))
         self._tabs = []
         self._pages = layout.switcher(align=(0, 0), fill=1)
-        builders = (self._draw_materials, self._draw_paint, self._draw_wardrobe)
+        self._pending_pages = {}
+        self._pad = self._wardrobe = self._items = None
+        builders = (self._draw_materials, self._draw_paint, self._draw_wardrobe, self._draw_items)
         for i, (label, build) in enumerate(zip(PAGES, builders)):
             btn = tabs.button(
                 label, align=1, padding=(4, 2), size=12,
                 on_clicked=partial(self.show_page, i),
             )
             self._tabs.append(btn)
-            build(self._pages.col(align=(0, 0)))
+            self._pending_pages[i] = (build, self._pages.col(align=(0, 0)))
         header.button(
             i18n('打开模组', 'Open Mod'),
-            on_clicked=util.open_mod_script,
+            on_clicked=lambda: mineprep.startfile(str(Path(__file__).resolve().parent)),
             align=3, padding=(4, 2), size=12, fill=1
         )
         self.show_page(0)
 
     def show_page(self, index):
+        index = resolve_page_index(index)
+        self._current_page = index
+        self._items_active = index == 3
+        if index in self._pending_pages:
+            build, page = self._pending_pages.pop(index)
+            build(page)
+        if self._items_active:
+            self._items.refresh()
+        elif index == 2:
+            self._wardrobe.refresh()
         self._pages.set_active_widget_index(index)
         for i, btn in enumerate(self._tabs):
             btn.set_render_opacity(1.0 if i == index else TAB_DIM)
+        return PAGE_IDS[index]
+
+    def current_page(self) -> str:
+        return PAGE_IDS[self._current_page]
 
     def _draw_materials(self, layout):
         actors = ops.selected_actors()
         actor = actors[0] if actors else None
-        skms = ops.actor_skms(actor)
-        main = util.pick_main(skms, actor) if actor and skms else None
-        head = util.pick_head(skms, main) if actor and skms else None
+        meshes = mineprep.mob.resolve_meshes(actor)
+        main, head = meshes.body, meshes.head
 
         split = self._split = layout.splitter(ratio=0.5, fill=1)
         self._left = split.first.col(fill=1, padding=3, align=(0, 0))
@@ -161,33 +213,33 @@ class SkinEditor(mineprep.Mod):
         actions.button(
             i18n('还原', 'Revert'),
             on_clicked=lambda: paint.restore(self),
-            padding=(3,3,3,0), size=12, fill=1
+            padding=(3,3,3,0), size=12, fill=1, text_scaling=True,
         )
         actions.button(
             i18n('宽臂', 'Wide Arms'),
             on_clicked=lambda: paint.use_snippet(self, 'wide_arms'),
-            padding=(3,3,3,0), size=12, fill=1
+            padding=(3,3,3,0), size=12, fill=1, text_scaling=True,
         )
         actions.button(
             i18n('细臂', 'Slim Arms'),
             on_clicked=lambda: paint.use_snippet(self, 'slim_arms'),
-            padding=(3,3,3,0), size=12, fill=1
+            padding=(3,3,3,0), size=12, fill=1, text_scaling=True,
         )
         layers = mid.row(padding=(0, 3))
         layers.button(
             i18n('仅留内层', 'Keep Inner Layer'),
             on_clicked=lambda: paint.use_snippet(self, 'keep_inner'),
-            padding=(3,0,3,3), size=12, fill=1
+            padding=(3,0,3,3), size=12, fill=1, text_scaling=True,
         )
         layers.button(
             i18n('仅留外层', 'Keep Outer Layer'),
             on_clicked=lambda: paint.use_snippet(self, 'keep_outer'),
-            padding=(3,0,3,3), size=12, fill=1
+            padding=(3,0,3,3), size=12, fill=1, text_scaling=True,
         )
         layers.button(
             i18n('应用叠加', 'Apply Overlay'),
             on_clicked=lambda: paint.use_snippet(self, 'apply_overlay'),
-            padding=(3,0,3,3), size=12, fill=1
+            padding=(3,0,3,3), size=12, fill=1, text_scaling=True,
         )
         mid.button(
             i18n('保存皮肤纹理', 'Save Skin Texture'),
@@ -226,11 +278,22 @@ class SkinEditor(mineprep.Mod):
         self._wardrobe = wardrobe_panel.WardrobeTab(self, self.wardrobe_options)
         self._wardrobe.build(layout)
 
+    def _draw_items(self, layout: mineprep.Layout):
+        self._items = item_panel.ItemsTab(
+            self,
+            self.item_local_options,
+            self.item_asset_options,
+            self.item_pose_options,
+        )
+        self._items.build(layout)
+
     def _is_key(self, bound, key):
         return bool(bound) and unreal.InputLibrary.equal_equal_key_key(key, bound)
 
     def destruct(self):
         ops.unbind_selection(self)
+        if self._items is not None:
+            self._items.clear_preview_cache()
 
     def on_key_down(self, key):
         super().on_key_down(key)
@@ -256,11 +319,9 @@ class SkinEditor(mineprep.Mod):
             return
         self.layout.set_consume_mouse_wheel(unreal.ConsumeMouseWheel.NEVER)
         hover = self._pad.hover
-        if not hover or not getattr(hover, 'target', None):
+        if not mineprep.is_valid(hover):
             return
         try:
-            if not unreal.SystemLibrary.is_valid(hover.target):
-                return
             uv = hover.get_mouse_uv()
         except Exception:
             return
@@ -275,3 +336,18 @@ def _material_prop(layout, obj):
     view = layout.custom(unreal.DetailsView, fill=1)
     view.set_editor_property('categories_to_show', ['Materials'])
     return view
+
+
+def show(page='materials') -> str:
+    """打开单例「皮肤&装扮编辑器」面板并切换到指定页面（须在 UE 游戏线程调用）。
+
+    ``page`` 支持 ``'materials'`` / ``'paint'`` / ``'wardrobe'`` / ``'items'``、中文页名或 0..3。
+    """
+    idx = resolve_page_index(page)
+    return SkinEditor.open().show_page(idx)
+
+
+def current() -> str | None:
+    """返回当前页面 ID；面板未打开时返回 None。"""
+    host = SkinEditor.instance()
+    return host.current_page() if host is not None else None

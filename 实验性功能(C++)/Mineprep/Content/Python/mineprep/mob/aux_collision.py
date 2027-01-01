@@ -51,10 +51,34 @@ def should_skip_aux_bone(bone_name: str) -> bool:
     return False
 
 
-def is_aux_map_stale(aux_keys, bone_names, head_loc_xyz: tuple[float, float, float] | None = None) -> bool:
+def _strip_aux_key(key: str) -> tuple[str, str]:
+    """拆解 `组件名.骨名`（含 `$` / `@` / `#` 修饰前缀），返回 `(component_prefix, bone_lower)`。"""
+    raw = str(key or '').strip()
+    if '.' in raw:
+        comp_part, bone_part = raw.split('.', 1)
+        return comp_part.strip(), bone_part.lstrip('$@#').strip().lower()
+    return '', raw.lstrip('$@#').strip().lower()
+
+
+def is_aux_map_stale(
+    aux_keys,
+    bone_names,
+    head_loc_xyz: tuple[float, float, float] | None = None,
+    *,
+    required_prefix: str = '',
+) -> bool:
     """判断 Actor 当前 `辅助碰撞箱` 是否为过期旧版参数（纯 Python，离线可用）。"""
     bones_lower = {str(b).strip().lower() for b in bone_names if str(b).strip()}
-    cleaned_keys = [str(k).lstrip('$').strip().lower() for k in (aux_keys or ()) if str(k).strip()]
+    parsed = [_strip_aux_key(k) for k in (aux_keys or ()) if str(k).strip()]
+    if not parsed:
+        return True
+
+    if required_prefix:
+        req_low = required_prefix.strip().lower()
+        if any(not comp for comp, _ in parsed) or not any(comp.lower() == req_low for comp, _ in parsed):
+            return True
+
+    cleaned_keys = [bone for _, bone in parsed if bone]
     if not cleaned_keys:
         return True
 
@@ -116,9 +140,8 @@ def _specs_from_physics_asset(mesh, bone_set: set[str]) -> dict[str, tuple[tuple
 
     out = {}
     disabled_enum = getattr(unreal.BodyCollisionResponse, 'BODY_COLLISION_DISABLED', None)
-    for obj in unreal.ObjectIterator():
-        if obj.get_outer() != pa or obj.get_class().get_name() != 'SkeletalBodySetup':
-            continue
+    from .rig_assets import iter_skeletal_body_setups
+    for obj in iter_skeletal_body_setups(pa):
         bn = str(obj.get_editor_property('bone_name'))
         if bn not in bone_set or should_skip_aux_bone(bn):
             continue
@@ -241,27 +264,26 @@ def build_aux_collision_map(comp, mesh=None) -> dict:
     return out
 
 
-def _refresh_actor_construction(actor) -> None:
-    """触发蓝图 Actor 重新执行 UserConstructionScript 以立即重建辅助碰撞箱组件。"""
-    if actor is None:
-        return
-    try:
-        actor.post_edit_change()
-        return
-    except Exception:
-        pass
-    try:
-        loc = actor.get_actor_location()
-        actor.set_actor_location(loc, False, False)
-    except Exception:
-        pass
+def _needs_component_prefix(actor, main) -> str:
+    """当蓝图 `添加辅助碰撞箱` 默认宿主 `SkeletalMesh` 并非当前显示身体（如 Mover 的 `MC角色网格体`）时返回前缀。"""
+    if actor is None or main is None:
+        return ''
+    main_name = main.get_name()
+    if main_name == 'SkeletalMesh' or main == actor.root_component:
+        return ''
+    has_other_default = any(
+        c != main and c.get_name() == 'SkeletalMesh'
+        for c in actor.get_components_by_class(unreal.SkeletalMeshComponent)
+    )
+    return main_name if has_other_default else ''
 
 
 def sync_actor_aux_collision(actor, *, force: bool = False, enable: bool | None = None) -> bool:
-    """同步蓝图 Actor（`基础生物模型` / `头身分离绑定基础生物模型`）的 `辅助碰撞箱` Map。
+    """同步蓝图 Actor（`基础生物模型` / `头身分离绑定基础生物模型` / `通用NPC` / `Mover角色` 等）的 `辅助碰撞箱` Map。
 
     - 若 Actor 不含 `辅助碰撞箱` 属性则安全跳过并返回 False；
-    - 头身分离 Actor 会自动把非装扮子组件（如 `Head`）生成的对应骨骼盒（如 `head`）合并进主表；
+    - 优先通过 `获取所有骨骼网格体` 获取显示身体与独立头，排除隐藏驱动人偶与装扮组件；
+    - 当蓝图默认 `SkeletalMesh` 为隐藏驱动体时（如 Mover `MC角色网格体`），自动添加 `组件名.` 前缀；
     - `force=False` 时仅当当前 Map 为空、缺失分离头盒或含过期旧版参数（如 `spine_03` / Y-up `head`）时才自动刷新；
     - `enable` 非 None 时一并更新 `启用辅助碰撞箱` 开关并重建辅助碰撞箱组件。
     """
@@ -272,52 +294,54 @@ def sync_actor_aux_collision(actor, *, force: bool = False, enable: bool | None 
     except Exception:
         return False
 
-    # 定位主身体及非装扮分离部件 SkeletalMeshComponent（跳过装扮子组件）
-    skms = [
-        c for c in actor.get_components_by_class(unreal.SkeletalMeshComponent)
-        if not any(str(t).startswith('Mineprep.Wardrobe.') for t in (c.component_tags or ()))
-        and c.get_skeletal_mesh_asset() is not None
-    ]
-    if not skms:
+    from .actor_protocol import resolve_meshes
+    meshes = resolve_meshes(actor)
+    main = meshes.body
+    if main is None:
         return False
-    main = next((c for c in skms if c == actor.root_component), skms[0])
-    extra_comps = [c for c in skms if c != main]
+    extra_comps = meshes.parts[1:]
+
     bone_names = [str(main.get_bone_name(i)) for i in range(main.get_num_bones())]
     bones_lower = {b.strip().lower() for b in bone_names if b.strip()}
+    comp_prefix = _needs_component_prefix(actor, main)
 
     head_loc = None
     if existing_map:
         for k, tf in existing_map.items():
-            if str(k).lstrip('$').strip().lower() == 'head':
+            _, bone_low = _strip_aux_key(k)
+            if bone_low == 'head':
                 head_loc = (float(tf.translation.x), float(tf.translation.y), float(tf.translation.z))
                 break
 
     missing_split_head = bool(extra_comps and 'head' in bones_lower and head_loc is None)
-    needs_update = (
-        force
-        or missing_split_head
-        or is_aux_map_stale(existing_map.keys() if existing_map else (), bone_names, head_loc)
-    )
-    changed = False
-
-    if needs_update:
+    changes = {}
+    if force or missing_split_head or is_aux_map_stale(existing_map.keys(), bone_names, head_loc):
         extra_maps = [build_aux_collision_map(c) for c in extra_comps]
         new_map = merge_split_aux_maps(build_aux_collision_map(main), extra_maps, bone_names)
         if new_map:
-            actor.modify()
-            actor.set_editor_property('辅助碰撞箱', new_map)
-            changed = True
+            if comp_prefix:
+                new_map = {f'{comp_prefix}.{bn}': tf for bn, tf in new_map.items()}
+            changes['辅助碰撞箱'] = new_map
+    elif comp_prefix and any('.' not in str(k) for k in existing_map):
+        # 只缺宿主前缀时保留用户校准的变换。已有显式键优先。
+        changes['辅助碰撞箱'] = prefix_body_boxes(existing_map, comp_prefix)
 
     if enable is not None:
-        try:
-            cur_en = bool(actor.get_editor_property('启用辅助碰撞箱'))
-            if cur_en != bool(enable):
-                actor.modify()
-                actor.set_editor_property('启用辅助碰撞箱', bool(enable))
-                changed = True
-        except Exception:
-            pass
+        if bool(actor.get_editor_property('启用辅助碰撞箱')) != bool(enable):
+            changes['启用辅助碰撞箱'] = bool(enable)
+    if changes:
+        actor.modify()
+        actor.set_editor_properties(changes)
+    return bool(changes)
 
-    if changed:
-        _refresh_actor_construction(actor)
-    return changed
+
+def prefix_body_boxes(boxes, prefix):
+    """补齐裸骨名的组件前缀，保留显式指定的宿主及修饰符。"""
+    result = {str(k): v for k, v in boxes.items() if '.' in str(k)}
+    existing = {k.casefold() for k in result}
+    for key, tf in boxes.items():
+        if '.' not in str(key):
+            target = f'{prefix}.{key}'
+            if target.casefold() not in existing:
+                result[target] = tf
+    return result
